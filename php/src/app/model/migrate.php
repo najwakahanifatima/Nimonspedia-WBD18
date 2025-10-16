@@ -1,35 +1,13 @@
 <?php
+require_once __DIR__ . '/Database.php';
 
-$host = 'db';
-$db   = 'nimonspedia_db'; 
-$user = 'postgres';
-$pass = 'owen';
-$port = '5432';
-$schema_file =__DIR__ . '/../../database/schema.sql';
-
-function get_pdo_connection($host, $db, $user, $pass, $port) {
-    $dsn = "pgsql:host=$host;port=$port;dbname=$db";
-    $options = [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
-    ];
-    
-    try {
-        $pdo = new PDO($dsn, $user, $pass, $options);
-        echo "Koneksi database berhasil\n";
-        return $pdo;
-    } catch (\PDOException $e) {
-        echo "KONEKSI GAGAL: " . $e->getMessage() . "\n";
-        throw new \PDOException("Koneksi gagal ke database.", (int)$e->getCode());
-    }
-}
+$schema_file = __DIR__ . '/../../database/schema.sql';
 
 function run_migration($pdo, $schema_file) {
-    echo "Memulai proses migrasi skema\n";
+    echo "Mulai proses migrasi skema\n";
 
     if (!file_exists($schema_file)) {
-        throw new \Exception("File skema SQL tidak ditemukan: $schema_file");
+        throw new Exception("File skema SQL tidak ditemukan: $schema_file");
     }
 
     $sql_content = file_get_contents($schema_file);
@@ -52,7 +30,7 @@ function run_migration($pdo, $schema_file) {
         $pdo->commit();
         echo "Migrasi berhasil dijalankan (Total $executed_count statement)\n";
         
-    } catch (\Exception $e) {
+    } catch (Exception $e) {
         $pdo->rollBack();
         echo "ERROR: Migrasi GAGAL.\n";
         echo "Pesan: " . $e->getMessage() . "\n";
@@ -61,9 +39,16 @@ function run_migration($pdo, $schema_file) {
 }
 
 try {
-    $pdo = get_pdo_connection($host, $db, $user, $pass, $port);
+    $database = new Database();
+    $pdo = $database->connect();
+    
+    echo "Koneksi database berhasil\n";
+    
     run_migration($pdo, $schema_file);
-} catch (\Exception $e) {
+
+    echo "Migrasi Selesai\n";
+
+} catch (Exception $e) {
     echo "PROSES MIGRASI DIHENTIKAN: " . $e->getMessage() . "\n";
     exit(1);
 }
