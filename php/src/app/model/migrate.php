@@ -1,6 +1,6 @@
 <?php
 
-$host = 'localhost';
+$host = 'db';
 $db   = 'nimonspedia_db'; 
 $user = 'postgres';
 $pass = 'owen';
