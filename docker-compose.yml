@@ -3,6 +3,45 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # TODO
+    container_name: ecommerce_php
+    ports:
+      - "8080:80"
+    volumes:
+      - ./php/src:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ecommerce_network
+    environment:
+      - DB_HOST=db
+      - DB_NAME=nimonspedia_db
+      - DB_USER=postgres
+      - DB_PASSWORD=owen
+      - DB_PORT=5432
+
   db:
-# TODO
+    image: postgres:15
+    container_name: ecommerce_db
+    environment:
+      POSTGRES_DB: nimonspedia_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: owen
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ecommerce_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  ecommerce_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
