@@ -7,7 +7,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./php/src:/var/www/html
+      - ./php:/var/www/html
     depends_on:
       db:
         condition: service_healthy
