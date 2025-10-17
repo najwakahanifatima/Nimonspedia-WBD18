@@ -12,9 +12,6 @@ switch ($uri) {
     case '/app/controller/checkAuth.php':
         require __DIR__ . '/src/app/controller/checkAuth.php';
         break;
-    case '/app/controller/getSession.php':
-        require __DIR__ . '/src/app/controller/getSession.php';
-        break;
     
     default:
         $file = __DIR__ . '/src' . $uri;
