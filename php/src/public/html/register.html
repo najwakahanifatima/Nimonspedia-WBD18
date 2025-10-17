@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - Nimonspedia</title>
     <link rel="stylesheet" href="../css/style.css">
+    <script src="../javascript/checkAuth.js"></script>
 </head>
 <body>
     <div class="register-container">
@@ -51,7 +52,13 @@
             Already have an account? <a href="login.html">Login</a>
         </p>
     </div>
-    
+    <script>
+        checkAuth({
+            requireAuth: false,
+            redirectIfAuth: 'auto',
+            redirectIfNotAuth: null
+        });
+    </script>
     <script src="../javascript/register.js"></script>
 </body>
 </html>

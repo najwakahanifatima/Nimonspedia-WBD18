@@ -38,9 +38,9 @@ document.addEventListener('DOMContentLoaded', function() {
         submitButton.textContent = 'Registering...';
         
         const xhr = new XMLHttpRequest();
-        
-        xhr.open('POST', '/app/controller/Register.php', true);
-        
+        xhr.open('POST', '/app/controller/register.php', true);
+        xhr.withCredentials = true;
+
         xhr.onload = function() {
             submitButton.disabled = false;
             submitButton.textContent = originalText;

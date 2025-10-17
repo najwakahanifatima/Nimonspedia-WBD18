@@ -1,7 +1,6 @@
 <?php
 session_start();
-
-require_once __DIR__ . '/../model/Database.php';
+require_once __DIR__ . '/../model/database.php';
 
 header('Content-Type: application/json');
 
@@ -78,8 +77,11 @@ try {
             'success' => true,
             'message' => 'Registration successful',
             'user_id' => $result['user_id'],
-            'redirect' => $role === 'SELLER' ? '../../public/html/seller.html' : '../../public/html/buyer.html'
+            'redirect' => $role === 'SELLER' ? '/public/html/seller.html' : '/public/html/buyer.html'
         ]);
+
+        exit;
+
     } else {
         throw new Exception('Registration failed');
     }
