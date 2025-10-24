@@ -31,6 +31,9 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # init schema and dummy data
+      - ./php/src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./php/src/database/dummy.sql:/docker-entrypoint-initdb.d/02-dummy.sql
     networks:
       - ecommerce_network
     healthcheck:
