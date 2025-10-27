@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -24,7 +25,7 @@
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER'],
-            redirectIfNotAuth: '/public/html/guest.html',
+            redirectIfNotAuth: '/app/view/guest.php',
             onSuccess: function(data) {
                 document.getElementById('userName').textContent = data.user.name;
                 document.getElementById('userEmail').textContent = data.user.email;

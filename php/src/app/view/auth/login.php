@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -40,11 +41,11 @@
         </form>
         
         <div class="register-link">
-            Don't have an account? <a href="/public/html/register.html">Register here</a>
+            Don't have an account? <a href="/public/register.php">Register here</a>
         </div>
-        
+
         <div class="register-link">
-            <a href="/public/html/guest.html">Back to Home</a>
+            <a href="/public/guest.php">Back to Home</a>
         </div>
     </div>
     
