@@ -30,7 +30,7 @@ function checkAuth(options) {
                 if (!requireAuth && response.authenticated && redirectIfAuth) {
                     if (redirectIfAuth === 'auto') {
                         var url = response.user.role === 'SELLER' 
-                            ? '/public/seller.php' 
+                            ? '/seller/dashboard' 
                             : '/public/buyer.php';
                         window.location.href = url;
                     } else {
