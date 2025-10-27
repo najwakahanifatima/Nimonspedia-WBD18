@@ -3,7 +3,7 @@ function checkAuth(options) {
     
     var requireAuth = options.requireAuth !== undefined ? options.requireAuth : true;
     var allowedRoles = options.allowedRoles || [];
-    var redirectIfNotAuth = options.redirectIfNotAuth || '/public/html/guest.html';
+    var redirectIfNotAuth = options.redirectIfNotAuth || '/public/guest.php';
     var redirectIfAuth = options.redirectIfAuth || null;
     var onSuccess = options.onSuccess || null;
     var showLoading = options.showLoading !== undefined ? options.showLoading : true;
@@ -21,19 +21,17 @@ function checkAuth(options) {
             try {
                 console.log('Auth response:', xhr.responseText);
                 var response = JSON.parse(xhr.responseText);
-                // Requires auth but not authenticated
+                
                 if (requireAuth && !response.authenticated) {
                     window.location.href = redirectIfNotAuth;
                     return;
                 }
                 
-                // Does not require auth but is authenticated
                 if (!requireAuth && response.authenticated && redirectIfAuth) {
-                    
                     if (redirectIfAuth === 'auto') {
                         var url = response.user.role === 'SELLER' 
-                            ? '/public/html/seller.html' 
-                            : '/public/html/buyer.html';
+                            ? '/public/seller.php' 
+                            : '/public/buyer.php';
                         window.location.href = url;
                     } else {
                         window.location.href = redirectIfAuth;
@@ -41,7 +39,6 @@ function checkAuth(options) {
                     return;
                 }
                 
-                // Require auth and is authenticated => check roles
                 if (response.authenticated && allowedRoles.length > 0) {
                     var hasAllowedRole = false;
                     for (var i = 0; i < allowedRoles.length; i++) {
@@ -55,10 +52,8 @@ function checkAuth(options) {
                         window.location.href = redirectIfNotAuth;
                         return;
                     }
-
-                    
                 }
-
+                
                 if (showLoading) {
                     document.body.style.opacity = '1';
                 }
