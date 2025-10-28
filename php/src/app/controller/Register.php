@@ -77,7 +77,7 @@ try {
             'success' => true,
             'message' => 'Registration successful',
             'user_id' => $result['user_id'],
-            'redirect' => $role === 'SELLER' ? '/public/html/seller.html' : '/public/html/buyer.html'
+            'redirect' => $role === 'SELLER' ? '/public/seller.php' : '/public/buyer.php'
         ]);
 
         exit;

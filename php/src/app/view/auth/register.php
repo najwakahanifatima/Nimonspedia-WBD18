@@ -49,7 +49,7 @@
         </form>
         
         <p class="login-link">
-            Already have an account? <a href="login.html">Login</a>
+            Already have an account? <a href="/public/login.php">Login</a>
         </p>
     </div>
     <script>

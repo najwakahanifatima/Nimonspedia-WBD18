@@ -14,7 +14,7 @@
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER', 'SELLER'],
-            redirectIfNotAuth: '/public/html/guest.html',
+            redirectIfNotAuth: '/app/view/guest.php',
             onSuccess: function(data) {
                 document.body.insertAdjacentHTML('beforeend', '<p>Nama: ' + data.user.name + '</p>');
                 document.body.insertAdjacentHTML('beforeend', '<p>Email: ' + data.user.email + '</p>');
