@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profil</title>
-    <script src="../javascript/checkAuth.js"></script>
+    <link rel="icon" href="/public/img/favicon.svg">
+    <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
     <h1>Profil Pengguna</h1>

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/Database.php';
+require_once __DIR__ . '/database.php';
 
 $schema_file = __DIR__ . '/../../database/schema.sql';
 $schema_file_dummy  = __DIR__ . '/../../database/dummy.sql';

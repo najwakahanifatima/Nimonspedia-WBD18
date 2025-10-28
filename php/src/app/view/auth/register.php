@@ -4,16 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar - Nimonspedia</title>
-    <link rel="stylesheet" href="../../../public/css/register.css">
+    <link rel="icon" href="/public/favicon.ico">
+    <link rel="stylesheet" href="/public/css/register.css">
+    <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
     <div class="register-bg"></div>
     
-    <img src="../../../public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="register-logo-outside">
+    <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="register-logo-outside">
 
     <div class="register-outer">
         <div class="register-left">
-            <img src="../../../public/img/tokpedBG.svg" alt="Tokped Left" class="register-bg-left">
+            <img src="/public/img/tokpedBG.svg" alt="Tokped Left" class="register-bg-left">
                 <h3 class="register-left-title">Jual Beli Mudah Hanya di Nimonspedia</h3>
                 <p class="register-left-desc">Gabung dan rasakan kemudahan bertransaksi di Nimonspedia</p>
         </div>
@@ -25,7 +27,7 @@
                         Sudah punya akun Nimonspedia? <a href="/app/view/auth/login.php">Masuk</a>
                     </span>
                 </div>
-                <form id="registerForm" class="register-form" method="POST" action="/app/controller/register.php">
+                <form id="registerForm" class="register-form" method="POST">
                     <div class="form-group">
                         <label for="name">Nama Lengkap</label>
                         <input type="text" id="name" name="name" required>
@@ -71,7 +73,7 @@
             redirectIfNotAuth: null
         });
     </script>
-    <script src="../../../public/javascript/register.js"></script>
+    <script src="/public/javascript/register.js"></script>
     
 </body>
 </html>

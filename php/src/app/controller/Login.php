@@ -45,8 +45,8 @@ try {
     session_write_close();
 
     $redirectPath = $user['role'] === 'SELLER' 
-        ? '/public/html/seller.php' 
-        : '/public/html/buyer.php';
+        ? '/app/view/seller/seller.php' 
+        : '/app/view/buyer/buyer.php';
 
     echo json_encode([
         'success' => true,
