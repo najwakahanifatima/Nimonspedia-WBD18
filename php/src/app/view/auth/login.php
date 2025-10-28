@@ -1,62 +1,62 @@
 <!DOCTYPE html>
-
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-    <script src="../javascript/checkAuth.js"></script>
+    <title>Masuk ke Nimonspedia</title>
+    <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/login.css">
+    <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-    <div class="login-container">
-        <h1>Login to Nimonspedia</h1>
-        
-        <form id="loginForm">
-            <div class="form-group">
-                <label for="email">Email:</label>
+    <div class="login-bg"></div>
+    <div class="login-center">
+        <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="login-logo-outside">
+        <div class="login-card">
+            <div class="login-header-row">
+                <h1 class="login-title">Masuk ke Nimonspedia</h1>
+                <a href="/app/view/auth/register.php" class="login-register">Daftar</a>
+            </div>
+            <form id="loginForm" class="login-form">
+                <label for="email" class="login-label">Email dan Password</label>
                 <input 
-                    type="email" 
+                    type="text" 
                     id="email" 
                     name="email"
-                    placeholder="Enter your email"
+                    class="login-input"
+                    placeholder="Email"
                     required
                     autocomplete="email"
                 >
-            </div>
-            
-            <div class="form-group">
-                <label for="password">Password:</label>
                 <input 
                     type="password" 
                     id="password" 
                     name="password"
-                    placeholder="Enter your password"
+                    class="login-input"
+                    placeholder="Password"
                     required
                     autocomplete="current-password"
-                    minlength="8"
                 >
-            </div>
-            
-            <button type="submit">Login</button>
-        </form>
-        
-        <div class="register-link">
-            Don't have an account? <a href="/public/register.php">Register here</a>
-        </div>
-
-        <div class="register-link">
-            <a href="/public/guest.php">Back to Home</a>
+                <div class="login-help">
+                    <a href="#" class="login-help-link">Butuh bantuan?</a>
+                </div>
+                <button type="submit" class="login-btn" disabled>Selanjutnya</button>
+            </form>
         </div>
     </div>
-    
-    <script src="../javascript/checkAuth.js"></script>
-    <script>
+    <div id="help-popup" class="help-popup" style="display:none;">
+        <div class="help-popup-content">
+        <span class="help-popup-close">&times;</span>
+        <p>Silahkan hubungi <b>0812900800</b></p>
+    </div>
+    </div>
+        <script>
         checkAuth({
             requireAuth: false,
             redirectIfAuth: 'auto',
             redirectIfNotAuth: null
         });
     </script>
-    <script src="../javascript/login.js"></script>
+    <script src="/public/javascript/login.js"></script>
 </body>
 </html>

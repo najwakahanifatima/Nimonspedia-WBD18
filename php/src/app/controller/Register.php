@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once __DIR__ . '/../model/database.php';
+require_once '/../model/database.php';
 
 header('Content-Type: application/json');
 
@@ -77,7 +77,7 @@ try {
             'success' => true,
             'message' => 'Registration successful',
             'user_id' => $result['user_id'],
-            'redirect' => $role === 'SELLER' ? '/public/seller.php' : '/public/buyer.php'
+            'redirect' => $role === 'SELLER' ? '/app/view/seller/seller.php' : '/app/view/buyer/buyer.php'
         ]);
 
         exit;

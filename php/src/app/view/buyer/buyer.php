@@ -5,8 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buyer Dashboard</title>
-    <link rel="stylesheet" href="../css/style.css">
-    <script src="../javascript/checkAuth.js"></script>
+    <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/style.css">
+    <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
     <div class="dashboard-container">

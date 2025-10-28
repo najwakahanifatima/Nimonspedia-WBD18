@@ -1,57 +1,71 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Nimonspedia</title>
-    <link rel="stylesheet" href="../css/style.css">
-    <script src="../javascript/checkAuth.js"></script>
+    <title>Daftar - Nimonspedia</title>
+    <link rel="icon" href="/public/favicon.ico">
+    <link rel="stylesheet" href="/public/css/register.css">
+    <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-    <div class="register-container">
-        <h1>Create Account</h1>
-        <form id="registerForm" method="POST" action="/app/controller/Register.php">
-            <div class="form-group">
-                <label for="name">Full Name</label>
-                <input type="text" id="name" name="name" required>
+    <div class="register-bg"></div>
+    
+    <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="register-logo-outside">
+
+    <div class="register-outer">
+        <div class="register-left">
+            <img src="/public/img/tokpedBG.svg" alt="Tokped Left" class="register-bg-left">
+                <h3 class="register-left-title">Jual Beli Mudah Hanya di Nimonspedia</h3>
+                <p class="register-left-desc">Gabung dan rasakan kemudahan bertransaksi di Nimonspedia</p>
+        </div>
+        <div class="register-right">
+            <div class="register-card">
+                <div class="register-header-row">
+                    <h1 class="register-title">Daftar Sekarang</h1>
+                    <span class="register-login-link">
+                        Sudah punya akun Nimonspedia? <a href="/app/view/auth/login.php">Masuk</a>
+                    </span>
+                </div>
+                <form id="registerForm" class="register-form" method="POST">
+                    <div class="form-group">
+                        <label for="name">Nama Lengkap</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email atau Nomor HP</label>
+                        <input type="text" id="email" name="email" required placeholder="Contoh: email@nimonspedia.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required minlength="8">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm_password">Konfirmasi Password</label>
+                        <input type="password" id="confirm_password" name="confirm_password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="role">Daftar sebagai</label>
+                        <select id="role" name="role" required>
+                            <option value="">-- Pilih Peran --</option>
+                            <option value="BUYER">Pembeli</option>
+                            <option value="SELLER">Penjual</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Alamat</label>
+                        <textarea id="address" name="address" rows="2" required></textarea>
+                    </div>
+                    <button type="submit" class="register-btn">Daftar</button>
+                </form>
+                <div class="register-terms">
+                    Dengan mendaftar, saya menyetujui <a href="#">Syarat &amp; Ketentuan</a> serta <a href="#">Kebijakan Privasi Nimonspedia</a>.
+                </div>
             </div>
-            
-            <div class="form-group">
-                <label for="email">Email Address</label>
-                <input type="email" id="email" name="email" required>
-            </div>
-            
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" required minlength="8">
-            </div>
-            
-            <div class="form-group">
-                <label for="confirm_password">Confirm Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" required>
-            </div>
-            
-            <div class="form-group">
-                <label for="role">Register as</label>
-                <select id="role" name="role" required>
-                    <option value="">-- Select Role --</option>
-                    <option value="BUYER">Buyer</option>
-                    <option value="SELLER">Seller</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label for="address">Address</label>
-                <textarea id="address" name="address" rows="3" required></textarea>
-            </div>
-            
-            <button type="submit">Register</button>
-        </form>
-        
-        <p class="login-link">
-            Already have an account? <a href="/public/login.php">Login</a>
-        </p>
+        </div>
+
     </div>
+
     <script>
         checkAuth({
             requireAuth: false,
@@ -59,6 +73,7 @@
             redirectIfNotAuth: null
         });
     </script>
-    <script src="../javascript/register.js"></script>
+    <script src="/public/javascript/register.js"></script>
+    
 </body>
 </html>
