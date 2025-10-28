@@ -206,12 +206,12 @@
 
             products.forEach(product => {
                 const row = document.createElement('tr');
+                const imageHtml = product.main_image_path 
+                    ? `<img src="${product.main_image_path}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">`
+                    : `<div style="width: 50px; height: 50px; background: #eee; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px;">No Image</div>`;
+                
                 row.innerHTML = `
-                    <td>
-                        <div style="width: 50px; height: 50px; background: #eee; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px;">
-                            No Image
-                        </div>
-                    </td>
+                    <td>${imageHtml}</td>
                     <td><strong>${product.product_name}</strong></td>
                     <td>${product.categories || 'Uncategorized'}</td>
                     <td>Rp ${new Intl.NumberFormat('id-ID').format(product.price)}</td>

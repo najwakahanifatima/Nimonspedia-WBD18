@@ -106,16 +106,11 @@ class ProductController {
             echo json_encode(['success' => false, 'message' => 'Store not found']);
             return;
         }
-
+    
         $stmt = $this->pdo->prepare('
-            SELECT p.*, 
-                   array_agg(c.category_id) as category_ids,
-                   array_agg(c.name) as category_names
+            SELECT p.*
             FROM product p 
-            LEFT JOIN category_item ci ON p.product_id = ci.product_id
-            LEFT JOIN category c ON ci.category_id = c.category_id
             WHERE p.product_id = ? AND p.store_id = ? AND p.deleted_at IS NULL
-            GROUP BY p.product_id
         ');
         $stmt->execute([$productId, $storeId]);
         
@@ -126,7 +121,20 @@ class ProductController {
             echo json_encode(['success' => false, 'message' => 'Product not found']);
             return;
         }
-
+    
+        // Get category IDs
+        $stmt = $this->pdo->prepare('
+            SELECT c.category_id, c.name 
+            FROM category_item ci 
+            JOIN category c ON ci.category_id = c.category_id 
+            WHERE ci.product_id = ?
+        ');
+        $stmt->execute([$productId]);
+        $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $product['category_ids'] = array_column($categories, 'category_id');
+        $product['category_names'] = array_column($categories, 'name');
+    
         echo json_encode([
             'success' => true,
             'data' => $product
@@ -142,73 +150,87 @@ class ProductController {
             echo json_encode(['success' => false, 'message' => 'Store not found']);
             return;
         }
-
+    
         $name = trim($_POST['name'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $price = (int)($_POST['price'] ?? 0);
         $stock = (int)($_POST['stock'] ?? 0);
         $categoryIds = $_POST['category_ids'] ?? [];
-
+    
         // Validation
         if (empty($name) || strlen($name) > 200) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Product name is required and must not exceed 200 characters']);
             return;
         }
-
+    
         if (empty($description) || strlen($description) > 1000) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Product description is required and must not exceed 1000 characters']);
             return;
         }
-
+    
         if ($price < 1000) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Price must be at least 1000']);
             return;
         }
-
+    
         if ($stock < 0) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Stock cannot be negative']);
             return;
         }
-
+    
+        $imagePath = null;
+        if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
+            $imagePath = $this->handleImageUpload($_FILES['photo']);
+            if (!$imagePath) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Image upload failed']);
+                return;
+            }
+        }
+    
         try {
             $this->pdo->beginTransaction();
-
+    
             $stmt = $this->pdo->prepare('
-                INSERT INTO product (store_id, product_name, description, price, stock, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+                INSERT INTO product (store_id, product_name, description, price, stock, main_image_path, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())
                 RETURNING product_id
             ');
             
-            $stmt->execute([$storeId, $name, $description, $price, $stock]);
+            $stmt->execute([$storeId, $name, $description, $price, $stock, $imagePath]);
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if (!$result) {
                 throw new Exception('Failed to create product');
             }
-
+    
             $productId = $result['product_id'];
-
+    
             if (!empty($categoryIds)) {
                 foreach ($categoryIds as $categoryId) {
                     $stmt = $this->pdo->prepare('INSERT INTO category_item (category_id, product_id) VALUES (?, ?)');
                     $stmt->execute([$categoryId, $productId]);
                 }
             }
-
+    
             $this->pdo->commit();
-
+    
             echo json_encode([
                 'success' => true,
                 'message' => 'Product created successfully',
                 'data' => ['product_id' => $productId]
             ]);
-
+    
         } catch (Exception $e) {
             $this->pdo->rollBack();
+            // Delete uploaded image if database operation failed
+            if ($imagePath && file_exists(__DIR__ . '/../../..' . $imagePath)) {
+                unlink(__DIR__ . '/../../..' . $imagePath);
+            }
             http_response_code(500);
             echo json_encode(['success' => false, 'message' => $e->getMessage()]);
         }
@@ -223,75 +245,113 @@ class ProductController {
             echo json_encode(['success' => false, 'message' => 'Store not found']);
             return;
         }
-
-        $stmt = $this->pdo->prepare('SELECT product_id FROM product WHERE product_id = ? AND store_id = ? AND deleted_at IS NULL');
+    
+        // Check if product exists
+        $stmt = $this->pdo->prepare('
+            SELECT product_id, main_image_path 
+            FROM product 
+            WHERE product_id = ? AND store_id = ? AND deleted_at IS NULL
+        ');
         $stmt->execute([$productId, $storeId]);
-        if (!$stmt->fetch()) {
+        $existingProduct = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if (!$existingProduct) {
             http_response_code(404);
             echo json_encode(['success' => false, 'message' => 'Product not found']);
             return;
         }
-
+    
         $name = trim($_POST['name'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $price = (int)($_POST['price'] ?? 0);
         $stock = (int)($_POST['stock'] ?? 0);
         $categoryIds = $_POST['category_ids'] ?? [];
-
+    
+        // Validation
         if (empty($name) || strlen($name) > 200) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Product name is required and must not exceed 200 characters']);
             return;
         }
-
+    
         if (empty($description) || strlen($description) > 1000) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Product description is required and must not exceed 1000 characters']);
             return;
         }
-
+    
         if ($price < 1000) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Price must be at least 1000']);
             return;
         }
-
+    
         if ($stock < 0) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Stock cannot be negative']);
             return;
         }
-
+    
+        $newImagePath = null;
+        $oldImagePath = $existingProduct['main_image_path'];
+        
+        if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
+            $newImagePath = $this->handleImageUpload($_FILES['photo']);
+            if (!$newImagePath) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Image upload failed']);
+                return;
+            }
+        }
+    
         try {
             $this->pdo->beginTransaction();
-
-            $stmt = $this->pdo->prepare('
-                UPDATE product 
-                SET name = ?, description = ?, price = ?, stock = ?, updated_at = NOW()
-                WHERE product_id = ? AND store_id = ?
-            ');
-            
-            $stmt->execute([$name, $description, $price, $stock, $productId, $storeId]);
-
+    
+            // Update product data
+            if ($newImagePath) {
+                $stmt = $this->pdo->prepare('
+                    UPDATE product 
+                    SET product_name = ?, description = ?, price = ?, stock = ?, main_image_path = ?, updated_at = NOW()
+                    WHERE product_id = ? AND store_id = ?
+                ');
+                $stmt->execute([$name, $description, $price, $stock, $newImagePath, $productId, $storeId]);
+            } else {
+                $stmt = $this->pdo->prepare('
+                    UPDATE product 
+                    SET product_name = ?, description = ?, price = ?, stock = ?, updated_at = NOW()
+                    WHERE product_id = ? AND store_id = ?
+                ');
+                $stmt->execute([$name, $description, $price, $stock, $productId, $storeId]);
+            }
+    
             $stmt = $this->pdo->prepare('DELETE FROM category_item WHERE product_id = ?');
             $stmt->execute([$productId]);
-
+    
             if (!empty($categoryIds)) {
                 foreach ($categoryIds as $categoryId) {
                     $stmt = $this->pdo->prepare('INSERT INTO category_item (category_id, product_id) VALUES (?, ?)');
                     $stmt->execute([$categoryId, $productId]);
                 }
             }
-
+    
             $this->pdo->commit();
-
+    
+            if ($newImagePath && !empty($oldImagePath)) {
+                $this->deleteImageFile($oldImagePath);
+            }
+    
             echo json_encode([
                 'success' => true,
                 'message' => 'Product updated successfully'
             ]);
-
+    
         } catch (Exception $e) {
             $this->pdo->rollBack();
+            
+            if ($newImagePath) {
+                $this->deleteImageFile($newImagePath);
+            }
+            
             http_response_code(500);
             echo json_encode(['success' => false, 'message' => $e->getMessage()]);
         }
@@ -306,24 +366,73 @@ class ProductController {
             echo json_encode(['success' => false, 'message' => 'Store not found']);
             return;
         }
-
-        $stmt = $this->pdo->prepare('
-            UPDATE product 
-            SET deleted_at = NOW(), updated_at = NOW() 
-            WHERE product_id = ? AND store_id = ? AND deleted_at IS NULL
-        ');
-        
-        $stmt->execute([$productId, $storeId]);
-        
-        if ($stmt->rowCount() > 0) {
-            echo json_encode([
-                'success' => true,
-                'message' => 'Product deleted successfully'
-            ]);
-        } else {
-            http_response_code(404);
-            echo json_encode(['success' => false, 'message' => 'Product not found']);
+    
+        try {
+            $this->pdo->beginTransaction();
+    
+            $stmt = $this->pdo->prepare('
+                SELECT product_id, main_image_path 
+                FROM product 
+                WHERE product_id = ? AND store_id = ? AND deleted_at IS NULL
+            ');
+            $stmt->execute([$productId, $storeId]);
+            $product = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+            if (!$product) {
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Product not found']);
+                return;
+            }
+    
+            // Soft delete product
+            $stmt = $this->pdo->prepare('
+                UPDATE product 
+                SET deleted_at = NOW(), updated_at = NOW() 
+                WHERE product_id = ? AND store_id = ?
+            ');
+            $stmt->execute([$productId, $storeId]);
+    
+            if ($stmt->rowCount() > 0) {
+                $this->pdo->commit();
+                
+                $this->deleteImageFile($product['main_image_path']);
+                
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Product and associated image deleted successfully'
+                ]);
+            } else {
+                $this->pdo->rollBack();
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Product not found']);
+            }
+    
+        } catch (Exception $e) {
+            $this->pdo->rollBack();
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
         }
+    }
+
+    private function deleteImageFile($imagePath) {
+        if (empty($imagePath)) {
+            return true; 
+        }
+    
+        $fullPath = __DIR__ . '/../../..' . $imagePath;
+        
+        if (file_exists($fullPath)) {
+            if (unlink($fullPath)) {
+                error_log("Successfully deleted image: " . $fullPath);
+                return true;
+            } else {
+                error_log("Failed to delete image: " . $fullPath);
+                return false;
+            }
+        }
+        
+        error_log("Image file not found: " . $fullPath);
+        return true; 
     }
 
     public function getCategories() {
@@ -335,6 +444,34 @@ class ProductController {
             'success' => true,
             'data' => $categories
         ]);
+    }
+
+    private function handleImageUpload($file) {
+        $allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        $maxSize = 2 * 1024 * 1024; // 2MB
+    
+        if (!in_array($file['type'], $allowedTypes)) {
+            return false;
+        }
+    
+        if ($file['size'] > $maxSize) {
+            return false;
+        }
+    
+        $uploadDir = __DIR__ . '/../../../public/uploads/products/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+    
+        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $filename = uniqid('product_') . '.' . $extension;
+        $filepath = $uploadDir . $filename;
+    
+        if (move_uploaded_file($file['tmp_name'], $filepath)) {
+            return '/public/uploads/products/' . $filename;
+        }
+    
+        return false;
     }
 }
 
@@ -355,11 +492,19 @@ switch ($method) {
             $controller->getProducts();
         }
         break;
-    case 'POST':
-        $controller->createProduct();
-        break;
+        case 'POST':
+            if (isset($_POST['_method']) && $_POST['_method'] === 'PUT') {
+                if (!empty($segments) && is_numeric(end($segments))) {
+                    $controller->updateProduct(end($segments));
+                } else {
+                    http_response_code(400);
+                    echo json_encode(['success' => false, 'message' => 'Product ID required']);
+                }
+            } else {
+                $controller->createProduct();
+            }
+            break;
     case 'PUT':
-        parse_str(file_get_contents("php://input"), $_POST);
         if (!empty($segments) && is_numeric(end($segments))) {
             $controller->updateProduct(end($segments));
         } else {

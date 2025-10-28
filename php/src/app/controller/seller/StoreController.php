@@ -111,7 +111,7 @@ class StoreController {
             $storeId = $store['store_id'];
             
             // Get total products
-            $productStmt = $this->pdo->prepare('SELECT COUNT(*) FROM "product" WHERE store_id = ?');
+            $productStmt = $this->pdo->prepare('SELECT COUNT(*) FROM "product" WHERE store_id = ? AND deleted_at IS NULL');
             $productStmt->execute([$storeId]);
             $totalProducts = $productStmt->fetchColumn();
             
@@ -121,7 +121,7 @@ class StoreController {
             $pendingOrders = $pendingStmt->fetchColumn();
             
             // Get low stock products
-            $lowStockStmt = $this->pdo->prepare('SELECT COUNT(*) FROM "product" WHERE store_id = ? AND stock < ?');
+            $lowStockStmt = $this->pdo->prepare('SELECT COUNT(*) FROM "product" WHERE store_id = ? AND stock < ? AND deleted_at IS NULL');
             $lowStockStmt->execute([$storeId, 5]);
             $lowStockProducts = $lowStockStmt->fetchColumn();
             
