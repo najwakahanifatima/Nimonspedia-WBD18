@@ -6,12 +6,13 @@
     <title>Kelola Orders - Seller</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
-        .navbar { background: #333; color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; }
-        .navbar a { color: white; text-decoration: none; margin: 0 1rem; }
+        /* HAPUS styling .navbar dari sini */
         .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
         .tabs { display: flex; background: white; border-radius: 8px; overflow: hidden; margin-bottom: 1rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .tab { flex: 1; padding: 1rem; text-align: center; cursor: pointer; border: none; background: #f8f9fa; }
+        .tab { padding: 1rem 1.5rem; background: white; border: none; cursor: pointer; flex: 1; text-align: center; }
         .tab.active { background: #007bff; color: white; }
+        .tab:hover { background: #f8f9fa; }
+        .tab.active:hover { background: #0056b3; }
         .controls { background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center; }
         .controls input, .controls select { padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; }
         .table-container { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
@@ -43,19 +44,7 @@
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-    <!-- Navbar -->
-    <nav class="navbar">
-        <div>
-            <a href="/seller/dashboard"><strong>🏪 Nimonspedia Seller</strong></a>
-            <a href="/seller/dashboard">Dashboard</a>
-            <a href="/seller/products">Produk</a>
-            <a href="/seller/orders">Orders</a>
-        </div>
-        <div>
-            <a href="/public/guest.php" onclick="logout()">Logout</a>
-        </div>
-    </nav>
-
+    <?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
     <div class="container">
         <h1>Kelola Orders</h1>
 
@@ -294,6 +283,10 @@
                     if (data.success) {
                         alert('Order berhasil disetujui');
                         loadOrders();
+
+                        if (window.loadNavbarBalance) {
+                            window.loadNavbarBalance();
+                        }
                     } else {
                         alert('Error: ' + data.message);
                     }

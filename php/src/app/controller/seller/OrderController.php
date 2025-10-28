@@ -1,7 +1,6 @@
 <?php
-session_start();
-require_once __DIR__ . '/../middleware/authMiddleware.php';
-require_once __DIR__ . '/../model/database.php';
+require_once __DIR__ . '/../../middleware/authMiddleware.php';
+require_once __DIR__ . '/../../model/Database.php';
 
 header('Content-Type: application/json');
 
@@ -86,7 +85,7 @@ class OrderController {
 
         foreach ($orders as &$order) {
             $itemsStmt = $this->pdo->prepare('
-                SELECT oi.*, p.name as product_name 
+                SELECT oi.*, p.p.product_name as product_name 
                 FROM order_items oi 
                 JOIN product p ON oi.product_id = p.product_id
                 WHERE oi.order_id = ?
@@ -134,7 +133,7 @@ class OrderController {
         }
 
         $itemsStmt = $this->pdo->prepare('
-            SELECT oi.*, p.name as product_name, p.description as product_description
+            SELECT oi.*, p.product_name as product_name, p.description as product_description
             FROM order_items oi 
             JOIN product p ON oi.product_id = p.product_id
             WHERE oi.order_id = ?
