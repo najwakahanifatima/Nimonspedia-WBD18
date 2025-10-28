@@ -3,7 +3,7 @@ function checkAuth(options) {
     
     var requireAuth = options.requireAuth !== undefined ? options.requireAuth : true;
     var allowedRoles = options.allowedRoles || [];
-    var redirectIfNotAuth = options.redirectIfNotAuth || '/public/guest.php';
+    var redirectIfNotAuth = options.redirectIfNotAuth || '../guest.php';
     var redirectIfAuth = options.redirectIfAuth || null;
     var onSuccess = options.onSuccess || null;
     var showLoading = options.showLoading !== undefined ? options.showLoading : true;
@@ -30,8 +30,8 @@ function checkAuth(options) {
                 if (!requireAuth && response.authenticated && redirectIfAuth) {
                     if (redirectIfAuth === 'auto') {
                         var url = response.user.role === 'SELLER' 
-                            ? '/public/seller.php' 
-                            : '/public/buyer.php';
+                            ? '../seller/seller.php' 
+                            : '../buyer/buyer.php';
                         window.location.href = url;
                     } else {
                         window.location.href = redirectIfAuth;
