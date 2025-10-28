@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar - Nimonspedia</title>
+    <title>Daftar | Nimonspedia</title>
     <link rel="icon" href="/public/favicon.ico">
     <link rel="stylesheet" href="/public/css/register.css">
     <script src="/public/javascript/checkAuth.js"></script>
