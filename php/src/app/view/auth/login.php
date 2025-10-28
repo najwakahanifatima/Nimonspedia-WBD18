@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk ke Nimonspedia</title>
     <link rel="stylesheet" href="../../../public/css/login.css">
+    <script src="../../../public/javascript/checkAuth.js"></script>
 </head>
 <body>
     <div class="login-bg"></div>
@@ -42,13 +43,19 @@
             </form>
         </div>
     </div>
-    <script src="../../../public/javascript/login.js"></script>
-    <script>
-        const emailInput = document.getElementById('email');
-        const loginBtn = document.querySelector('.login-btn');
-        emailInput.addEventListener('input', function() {
-            loginBtn.disabled = !emailInput.value.trim();
+    <div id="help-popup" class="help-popup" style="display:none;">
+        <div class="help-popup-content">
+        <span class="help-popup-close">&times;</span>
+        <p>Silahkan hubungi <b>0812900800</b></p>
+    </div>
+    </div>
+        <script>
+        checkAuth({
+            requireAuth: false,
+            redirectIfAuth: 'auto',
+            redirectIfNotAuth: null
         });
     </script>
+    <script src="../../../public/javascript/login.js"></script>
 </body>
 </html>

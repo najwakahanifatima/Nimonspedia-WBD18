@@ -1,8 +1,30 @@
 document.addEventListener('DOMContentLoaded', function() {
     const loginForm = document.getElementById('loginForm');
     if (!loginForm) return;
+
     const submitButton = loginForm.querySelector('button[type="submit"]');
-    
+    const emailInput = document.getElementById('email');
+    const loginBtn = document.querySelector('.login-btn');
+    const helpLink = document.querySelector('.login-help-link');
+    const helpPopup = document.getElementById('help-popup');
+    const helpClose = document.querySelector('.help-popup-close');
+
+    emailInput.addEventListener('input', function (e) {
+        loginBtn.disabled = !emailInput.value.trim();
+    });
+
+        if (helpLink && helpPopup) {
+        helpLink.addEventListener('click', function (e) {
+            e.preventDefault();
+            helpPopup.style.display = 'flex';
+        });
+    }
+    if (helpClose && helpPopup) {
+        helpClose.addEventListener('click', function () {
+            helpPopup.style.display = 'none';
+        });
+    }
+
     loginForm.addEventListener('submit', function(e) {
         e.preventDefault();
         
