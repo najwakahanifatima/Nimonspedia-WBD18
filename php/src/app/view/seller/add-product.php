@@ -6,37 +6,28 @@
     <title>Tambah Produk - Seller</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
-        .navbar { background: #333; color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; }
-        .navbar a { color: white; text-decoration: none; margin: 0 1rem; }
+        /* HAPUS styling .navbar dari sini */
         .container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
         .form-container { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .form-group { margin-bottom: 1.5rem; }
         .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
-        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; box-sizing: border-box; }
         .form-group textarea { resize: vertical; min-height: 100px; }
-        .btn { padding: 0.75rem 1.5rem; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; }
-        .btn:hover { background: #0056b3; }
-        .btn:disabled { background: #6c757d; cursor: not-allowed; }
-        .btn-secondary { background: #6c757d; }
-        .btn-secondary:hover { background: #545b62; }
+        .form-group small { color: #666; font-size: 0.875rem; }
         .actions { display: flex; gap: 1rem; margin-top: 2rem; }
-        .file-preview { margin-top: 0.5rem; max-width: 200px; }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-primary:disabled { background: #6c757d; cursor: not-allowed; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .file-preview { margin-top: 0.5rem; }
         .loading { text-align: center; padding: 1rem; }
     </style>
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div>
-            <a href="/seller/dashboard"><strong>🏪 Nimonspedia Seller</strong></a>
-            <a href="/seller/dashboard">Dashboard</a>
-            <a href="/seller/products">Produk</a>
-            <a href="/seller/orders">Orders</a>
-        </div>
-        <div>
-            <a href="/public/guest.php" onclick="logout()">Logout</a>
-        </div>
-    </nav>
+    <?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
 
     <div class="container">
         <div class="form-container">
@@ -69,8 +60,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="quantity">Stok *</label>
-                    <input type="number" id="quantity" name="quantity" required min="0" placeholder="Jumlah stok tersedia">
+                    <label for="stock">Stok *</label>
+                    <input type="number" id="stock" name="stock" required min="0" placeholder="Jumlah stok tersedia">
                 </div>
 
                 <div class="form-group">

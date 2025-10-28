@@ -1,7 +1,6 @@
 <?php
-session_start();
-require_once __DIR__ . '/../middleware/authMiddleware.php';
-require_once __DIR__ . '/../model/database.php';
+require_once __DIR__ . '/../../middleware/authMiddleware.php';
+require_once __DIR__ . '/../../model/Database.php';
 
 header('Content-Type: application/json');
 
@@ -45,7 +44,7 @@ class ProductController {
         $params = [$storeId];
 
         if (!empty($search)) {
-            $whereConditions[] = 'p.name ILIKE ?';
+            $whereConditions[] = 'p.product_name ILIKE ?';
             $params[] = '%' . $search . '%';
         }
 
@@ -55,8 +54,8 @@ class ProductController {
         }
 
         $whereClause = 'WHERE ' . implode(' AND ', $whereConditions);
-        $allowedSorts = ['name', 'price', 'quantity'];
-        $sortBy = in_array($sortBy, $allowedSorts) ? $sortBy : 'name';
+        $allowedSorts = ['product_name', 'price', 'stock'];
+        $sortBy = in_array($sortBy, $allowedSorts) ? $sortBy : 'product_name';
         $sortOrder = strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC';
 
         $countSql = "SELECT COUNT(*) FROM product p $whereClause";
@@ -147,7 +146,7 @@ class ProductController {
         $name = trim($_POST['name'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $price = (int)($_POST['price'] ?? 0);
-        $quantity = (int)($_POST['quantity'] ?? 0);
+        $stock = (int)($_POST['stock'] ?? 0);
         $categoryIds = $_POST['category_ids'] ?? [];
 
         // Validation
@@ -169,9 +168,9 @@ class ProductController {
             return;
         }
 
-        if ($quantity < 0) {
+        if ($stock < 0) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Quantity cannot be negative']);
+            echo json_encode(['success' => false, 'message' => 'Stock cannot be negative']);
             return;
         }
 
@@ -179,12 +178,12 @@ class ProductController {
             $this->pdo->beginTransaction();
 
             $stmt = $this->pdo->prepare('
-                INSERT INTO product (store_id, name, description, price, quantity, created_at, updated_at)
+                INSERT INTO product (store_id, product_name, description, price, stock, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, NOW(), NOW())
                 RETURNING product_id
             ');
             
-            $stmt->execute([$storeId, $name, $description, $price, $quantity]);
+            $stmt->execute([$storeId, $name, $description, $price, $stock]);
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if (!$result) {
@@ -236,7 +235,7 @@ class ProductController {
         $name = trim($_POST['name'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $price = (int)($_POST['price'] ?? 0);
-        $quantity = (int)($_POST['quantity'] ?? 0);
+        $stock = (int)($_POST['stock'] ?? 0);
         $categoryIds = $_POST['category_ids'] ?? [];
 
         if (empty($name) || strlen($name) > 200) {
@@ -257,9 +256,9 @@ class ProductController {
             return;
         }
 
-        if ($quantity < 0) {
+        if ($stock < 0) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Quantity cannot be negative']);
+            echo json_encode(['success' => false, 'message' => 'Stock cannot be negative']);
             return;
         }
 
@@ -268,11 +267,11 @@ class ProductController {
 
             $stmt = $this->pdo->prepare('
                 UPDATE product 
-                SET name = ?, description = ?, price = ?, quantity = ?, updated_at = NOW()
+                SET name = ?, description = ?, price = ?, stock = ?, updated_at = NOW()
                 WHERE product_id = ? AND store_id = ?
             ');
             
-            $stmt->execute([$name, $description, $price, $quantity, $productId, $storeId]);
+            $stmt->execute([$name, $description, $price, $stock, $productId, $storeId]);
 
             $stmt = $this->pdo->prepare('DELETE FROM category_item WHERE product_id = ?');
             $stmt->execute([$productId]);

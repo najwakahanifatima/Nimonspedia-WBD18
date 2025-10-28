@@ -6,8 +6,7 @@
     <title>Kelola Produk - Seller</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
-        .navbar { background: #333; color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; }
-        .navbar a { color: white; text-decoration: none; margin: 0 1rem; }
+        /* HAPUS styling .navbar dari sini */
         .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
         .btn { padding: 0.5rem 1rem; background: #007bff; color: white; text-decoration: none; border: none; border-radius: 4px; cursor: pointer; }
@@ -30,18 +29,7 @@
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div>
-            <a href="/seller/dashboard"><strong>🏪 Nimonspedia Seller</strong></a>
-            <a href="/seller/dashboard">Dashboard</a>
-            <a href="/seller/products">Produk</a>
-            <a href="/seller/orders">Orders</a>
-        </div>
-        <div>
-            <span id="storeBalance">Balance: Loading...</span>
-            <a href="/public/guest.php" onclick="logout()">Logout</a>
-        </div>
-    </nav>
+    <?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
 
     <div class="container">
         <div class="header">
@@ -49,7 +37,6 @@
             <a href="/seller/products/add" class="btn">➕ Tambah Produk Baru</a>
         </div>
 
-        <!-- Controls -->
         <div class="controls">
             <input type="text" id="searchInput" placeholder="Cari produk..." style="min-width: 200px;">
             
@@ -58,9 +45,9 @@
             </select>
             
             <select id="sortBy">
-                <option value="name">Urutkan: Nama</option>
+                <option value="product_name">Urutkan: Nama</option>
                 <option value="price">Urutkan: Harga</option>
-                <option value="quantity">Urutkan: Stok</option>
+                <option value="stock">Urutkan: Stok</option>
             </select>
             
             <select id="sortOrder">
@@ -225,17 +212,17 @@
                             No Image
                         </div>
                     </td>
-                    <td><strong>${product.name}</strong></td>
+                    <td><strong>${product.product_name}</strong></td>
                     <td>${product.categories || 'Uncategorized'}</td>
                     <td>Rp ${new Intl.NumberFormat('id-ID').format(product.price)}</td>
                     <td>
-                        <span style="color: ${product.quantity < 10 ? 'red' : 'black'}">
-                            ${product.quantity}
+                        <span style="color: ${product.stock < 10 ? 'red' : 'black'}">
+                            ${product.stock}
                         </span>
                     </td>
                     <td>
-                        <span style="color: ${product.quantity > 0 ? 'green' : 'red'}">
-                            ${product.quantity > 0 ? 'Tersedia' : 'Habis'}
+                        <span style="color: ${product.stock > 0 ? 'green' : 'red'}">
+                            ${product.stock > 0 ? 'Tersedia' : 'Habis'}
                         </span>
                     </td>
                     <td>
