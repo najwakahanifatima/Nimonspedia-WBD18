@@ -28,15 +28,22 @@
                     required
                     autocomplete="email"
                 >
-                <input 
-                    type="password" 
-                    id="password" 
-                    name="password"
-                    class="login-input"
-                    placeholder="Password"
-                    required
-                    autocomplete="current-password"
-                >
+
+                <div class="input-password-wrapper">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password"
+                        class="login-input"
+                        placeholder="Password"
+                        required
+                        minlength="8"
+                        pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$"
+                        autocomplete="current-password"
+                    >
+                    <button type="button" class="toggle-password" data-target="password" aria-label="Tampilkan Password"></button>
+                </div>
+
                 <div class="login-help">
                     <a href="#" class="login-help-link">Butuh bantuan?</a>
                 </div>

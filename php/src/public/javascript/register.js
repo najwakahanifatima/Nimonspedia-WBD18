@@ -12,6 +12,19 @@ document.addEventListener('DOMContentLoaded', function() {
             this.setCustomValidity('');
         }
     });
+
+        document.querySelectorAll('.toggle-password').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const target = document.getElementById(btn.dataset.target);
+            if (target.type === 'password') {
+                target.type = 'text';
+                btn.classList.add('active');
+            } else {
+                target.type = 'password';
+                btn.classList.remove('active');
+            }
+        });
+    });
     
     registerForm.addEventListener('submit', function(e) {
         e.preventDefault();
