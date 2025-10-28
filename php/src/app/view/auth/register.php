@@ -36,14 +36,23 @@
                         <label for="email">Email atau Nomor HP</label>
                         <input type="text" id="email" name="email" required placeholder="Contoh: email@nimonspedia.com">
                     </div>
+
                     <div class="form-group">
                         <label for="password">Password</label>
-                        <input type="password" id="password" name="password" required minlength="8">
+                        <div class="input-password-wrapper">
+                            <input type="password" id="password" name="password" required minlength="8"
+                                pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$">
+                            <button type="button" class="toggle-password" data-target="password" aria-label="Tampilkan Password"></button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="confirm_password">Konfirmasi Password</label>
-                        <input type="password" id="confirm_password" name="confirm_password" required>
+                        <div class="input-password-wrapper">
+                            <input type="password" id="confirm_password" name="confirm_password" required>
+                            <button type="button" class="toggle-password" data-target="confirm_password" aria-label="Tampilkan Password"></button>
+                        </div>
                     </div>
+
                     <div class="form-group">
                         <label for="role">Daftar sebagai</label>
                         <select id="role" name="role" required>
