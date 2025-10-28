@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk ke Nimonspedia</title>
+    <title>Masuk | Nimonspedia</title>
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/login.css">
     <script src="/public/javascript/checkAuth.js"></script>
