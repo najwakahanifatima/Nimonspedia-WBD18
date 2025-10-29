@@ -275,6 +275,7 @@
 
         function approveOrder(orderId) {
             if (confirm('Apakah Anda yakin ingin menyetujui order ini?')) {
+                console.log('Approving order', orderId);
                 fetch(`/api/seller/orders/${orderId}?action=approve`, {
                     method: 'POST'
                 })

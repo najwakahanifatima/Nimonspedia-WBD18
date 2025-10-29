@@ -85,7 +85,7 @@ class OrderController {
 
         foreach ($orders as &$order) {
             $itemsStmt = $this->pdo->prepare('
-                SELECT oi.*, p.p.product_name as product_name 
+                SELECT oi.*, p.product_name as product_name 
                 FROM order_items oi 
                 JOIN product p ON oi.product_id = p.product_id
                 WHERE oi.order_id = ?
@@ -173,7 +173,7 @@ class OrderController {
 
             $stmt = $this->pdo->prepare('
                 UPDATE "order" 
-                SET status = ?, updated_at = NOW() 
+                SET status = ?, confirmed_at = NOW() 
                 WHERE order_id = ?
             ');
             $stmt->execute(['approved', $orderId]);
@@ -233,7 +233,7 @@ class OrderController {
 
             $stmt = $this->pdo->prepare('
                 UPDATE "order" 
-                SET status = ?, rejection_reason = ?, updated_at = NOW() 
+                SET status = ?, rejection_reason = ?
                 WHERE order_id = ?
             ');
             $stmt->execute(['rejected', $reason, $orderId]);
@@ -285,7 +285,7 @@ class OrderController {
 
             $stmt = $this->pdo->prepare('
                 UPDATE "order" 
-                SET status = ?, delivery_time = ?, updated_at = NOW() 
+                SET status = ?, delivery_time = ?
                 WHERE order_id = ?
             ');
             $stmt->execute(['on_delivery', $deliveryTime, $orderId]);
@@ -295,6 +295,63 @@ class OrderController {
             echo json_encode([
                 'success' => true,
                 'message' => 'Order shipped successfully'
+            ]);
+
+        } catch (Exception $e) {
+            $this->pdo->rollBack();
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        }
+    }
+
+    public function receiveOrder($orderId) {
+        AuthMiddleware::checkSeller();
+        
+        $storeId = $this->getStoreId();
+        if (!$storeId) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'message' => 'Store not found']);
+            return;
+        }
+
+        try {
+            $this->pdo->beginTransaction();
+
+            // Get order details
+            $stmt = $this->pdo->prepare('
+                SELECT o.order_id, o.total_price, o.status, s.user_id as seller_user_id
+                FROM "order" o 
+                JOIN "store" s ON o.store_id = s.store_id
+                WHERE o.order_id = ? AND o.store_id = ? AND o.status = ?
+            ');
+            $stmt->execute([$orderId, $storeId, 'on_delivery']);
+            
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$order) {
+                throw new Exception('Order not found or not in delivery status');
+            }
+
+            // Update order status to received
+            $stmt = $this->pdo->prepare('
+                UPDATE "order" 
+                SET status = ?, received_at = NOW(), updated_at = NOW() 
+                WHERE order_id = ?
+            ');
+            $stmt->execute(['received', $orderId]);
+
+            // Credit seller balance
+            $stmt = $this->pdo->prepare('
+                UPDATE "user" 
+                SET balance = balance + ?, updated_at = NOW() 
+                WHERE user_id = ?
+            ');
+            $stmt->execute([$order['total_price'], $order['seller_user_id']]);
+
+            $this->pdo->commit();
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Order marked as received, seller credited'
             ]);
 
         } catch (Exception $e) {
@@ -322,8 +379,8 @@ switch ($method) {
         }
         break;
     case 'POST':
-        if (!empty($segments) && is_numeric($segments[0])) {
-            $orderId = $segments[0];
+        if (!empty($segments) && is_numeric(end($segments))) {
+            $orderId = end($segments);
             switch ($action) {
                 case 'approve':
                     $controller->approveOrder($orderId);
@@ -333,6 +390,9 @@ switch ($method) {
                     break;
                 case 'ship':
                     $controller->shipOrder($orderId);
+                    break;
+                case 'receive':  
+                    $controller->receiveOrder($orderId);
                     break;
                 default:
                     http_response_code(400);
