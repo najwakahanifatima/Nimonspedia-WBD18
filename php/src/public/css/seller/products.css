@@ -1,0 +1,573 @@
+/* ============================================
+   Kelola Produk - Product Management Styles
+   ============================================ */
+
+   * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f5f5f5;
+    color: #333;
+  }
+  
+  .main-content {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+  }
+  
+  /* ============================================
+     Header Section
+     ============================================ */
+  
+  .header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    gap: 2rem;
+  }
+  
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  .header-title h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+  
+  .header-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  
+  /* ============================================
+     Buttons
+     ============================================ */
+  
+  .btn-primary {
+    background-color: #1ba098;
+    color: white;
+    border: none;
+    padding: 0.625rem 1.5rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  
+  .btn-primary:hover {
+    background-color: #158a82;
+  }
+  
+  .btn-secondary {
+    background-color: white;
+    color: #333;
+    border: 1px solid #ddd;
+    padding: 0.625rem 1.5rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  .btn-secondary:hover {
+    background-color: #f9f9f9;
+    border-color: #999;
+  }
+  
+  /* ============================================
+     Filter Section - Flattened
+     ============================================ */
+  
+  .filter-section {
+    background-color: white;
+    padding: 1.5rem;
+    margin-bottom: 0; /* Remove margin to connect with table */
+    border-bottom: 1px solid #eee;
+  }
+  
+  .filter-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  
+  .search-box {
+    position: relative;
+    flex: 1;
+    min-width: 250px;
+    margin-right: 0.5rem;
+  }
+  
+  .sort-actions {
+    margin-left: auto;
+    margin-left: 2rem;
+  }
+  
+  .search-input {
+    width: 100%;
+    padding: 0.625rem 1rem 0.625rem 2.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    transition: border-color 0.2s;
+  }
+  
+  .search-input:focus {
+    outline: none;
+    border-color: #0099cc;
+  }
+  
+  .search-icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #999;
+  }
+  
+  .filter-select {
+    padding: 0.625rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    background-color: white;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    min-width: 150px;
+  }
+  
+  .filter-select:focus {
+    outline: none;
+    border-color: #0099cc;
+  }
+  
+  /* ============================================
+     Status Tabs - Updated with counters
+     ============================================ */
+  
+  .status-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    border-bottom: none;
+    margin-bottom: 0;
+  }
+  
+  .tab-item {
+    background: none;
+    border: none;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .tab-item:hover {
+    color: #333;
+  }
+  
+  .tab-item.active {
+    color: #1ba098;
+    border-bottom-color: #1ba098;
+  }
+  
+  .tab-count {
+    background-color: #f0f0f0;
+    color: #666;
+    padding: 0.125rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  
+  .tab-item.active .tab-count {
+    background-color: #e6f7f5;
+    color: #1ba098;
+  }
+  
+  /* ============================================
+     Table Section - Connected to filter
+     ============================================ */
+  
+  .table-section {
+    background-color: white;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  
+  .table-wrapper {
+    overflow-x: auto;
+  }
+  
+  .products-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  
+  .products-table thead {
+    background-color: #f8f8f8;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .products-table th {
+    padding: 1rem;
+    text-align: left;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #666;
+    white-space: nowrap;
+  }
+  
+  .products-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #eee;
+    font-size: 0.875rem;
+    vertical-align: middle;
+  }
+  
+  .products-table tbody tr:hover {
+    background-color: #fafafa;
+  }
+  
+  /* Column Widths - Adjusted for better spacing */
+  .col-product {
+    width: 45%;
+  }
+  
+  .col-stock {
+    width: 15%;
+    text-align: center;
+  }
+  
+  .col-price {
+    width: 25%;
+    text-align: center;
+  }
+  
+  .col-actions {
+    width: 15%;
+    text-align: center;
+  }
+  
+  /* ============================================
+     Product Info
+     ============================================ */
+  
+  .product-info {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  
+  .product-image {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  
+  .product-image-placeholder {
+    width: 50px;
+    height: 50px;
+    background-color: #eee;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    color: #999;
+    flex-shrink: 0;
+  }
+  
+  .product-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    flex: 1;
+  }
+  
+  .product-name {
+    font-weight: 500;
+    color: #1a1a1a;
+    line-height: 1.4;
+  }
+  
+  .product-id {
+    font-size: 0.75rem;
+    color: #999;
+  }
+  
+  /* ============================================
+     Stock & Price
+     ============================================ */
+  
+  .stock-value {
+    color: #1a1a1a;
+    font-weight: 500;
+  }
+  
+  .price-value {
+    color: #1a1a1a;
+    font-weight: 500;
+  }
+  
+  /* ============================================
+     Action Buttons
+     ============================================ */
+  
+  .col-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .action-btn {
+    background: none;
+    border: none;
+    padding: 0.5rem;
+    cursor: pointer;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+  
+  .action-btn:hover {
+    background-color: #f0f0f0;
+    color: #1a1a1a;
+  }
+  
+  .edit-btn:hover {
+    color: #0099cc;
+  }
+  
+  .delete-btn:hover {
+    color: #dc3545;
+  }
+  
+  /* ============================================
+     Loading & Empty States
+     ============================================ */
+  
+  .loading-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: #666;
+    background-color: white;
+  }
+  
+  .empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    background-color: white;
+  }
+  
+  .empty-state h3 {
+    font-size: 1.125rem;
+    color: #1a1a1a;
+    margin-bottom: 0.5rem;
+  }
+  
+  .empty-state p {
+    color: #666;
+    margin-bottom: 1.5rem;
+  }
+  
+  /* ============================================
+     Pagination Section - Connected to table
+     ============================================ */
+  
+  .pagination-section {
+    background-color: white;
+    padding: 1.5rem;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    border-top: 1px solid #eee;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  
+  .pagination-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .pagination-btn {
+    background: none;
+    border: none;
+    padding: 0.5rem;
+    cursor: pointer;
+    color: #666;
+    font-size: 1rem;
+    transition: color 0.2s;
+    border-radius: 4px;
+  }
+  
+  .pagination-btn:hover {
+    color: #333;
+    background-color: #f5f5f5;
+  }
+  
+  .pagination-btn:disabled {
+    color: #ccc;
+    cursor: not-allowed;
+  }
+  
+  .page-numbers {
+    display: flex;
+    gap: 0.25rem;
+  }
+  
+  .page-btn {
+    background-color: transparent;
+    border: none;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: #666;
+    transition: all 0.2s;
+    min-width: 36px;
+  }
+  
+  .page-btn:hover {
+    background-color: #f5f5f5;
+    color: #333;
+  }
+  
+  .page-btn.active {
+    background-color: #666;
+    color: white;
+  }
+  
+  .limit-select {
+    padding: 0.5rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    background-color: white;
+    cursor: pointer;
+    margin-left: 1rem;
+  }
+  
+  /* ============================================
+     Responsive Design
+     ============================================ */
+  
+  @media (max-width: 1024px) {
+    .header-section {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  
+    .header-actions {
+      width: 100%;
+    }
+  
+    .filter-row {
+      flex-direction: column;
+    }
+  
+    .search-box {
+      min-width: 100%;
+    }
+  
+    .filter-select {
+      width: 100%;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    .main-content {
+      padding: 1rem;
+    }
+  
+    .header-title h1 {
+      font-size: 1.5rem;
+    }
+  
+    .filter-section {
+      padding: 1rem;
+    }
+  
+    .status-tabs {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  
+    .tab-item {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+    }
+  
+    .products-table th,
+    .products-table td {
+      padding: 0.75rem 0.5rem;
+      font-size: 0.8rem;
+    }
+  
+    .product-image {
+      width: 40px;
+      height: 40px;
+    }
+  
+    .product-image-placeholder {
+      width: 40px;
+      height: 40px;
+    }
+  
+    .col-product {
+      width: 50%;
+    }
+  
+    .col-stock {
+      width: 15%;
+    }
+  
+    .col-price {
+      width: 20%;
+    }
+  
+    .col-actions {
+      width: 15%;
+    }
+
+  }

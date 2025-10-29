@@ -30,39 +30,75 @@ class ProductController {
             echo json_encode(['success' => false, 'message' => 'Store not found']);
             return;
         }
-
+    
         $page = max(1, (int)($_GET['page'] ?? 1));
         $limit = in_array((int)($_GET['limit'] ?? 8), [4, 8, 12, 20]) ? (int)$_GET['limit'] : 8;
         $search = trim($_GET['search'] ?? '');
         $category = trim($_GET['category'] ?? '');
-        $sortBy = $_GET['sort'] ?? 'name';
-        $sortOrder = $_GET['order'] ?? 'asc';
-
+        $status = trim($_GET['status'] ?? '');
+        $stockEmpty = ($_GET['stock_empty'] ?? '') === '1';
+        $sort = $_GET['sort'] ?? 'updated_desc';
+    
         $offset = ($page - 1) * $limit;
-
-        $whereConditions = ['p.store_id = ?', 'p.deleted_at IS NULL'];
+    
+        $whereConditions = ['p.store_id = ?'];
         $params = [$storeId];
-
+    
+        // Filter by status
+        if (!empty($status)) {
+            if ($status === 'deleted') {
+                $whereConditions[] = 'p.deleted_at IS NOT NULL';
+            } else if ($status === 'active') {
+                $whereConditions[] = 'p.deleted_at IS NULL';
+            }
+        } else {
+            $whereConditions[] = 'p.deleted_at IS NULL';
+        }
+    
         if (!empty($search)) {
             $whereConditions[] = 'p.product_name ILIKE ?';
             $params[] = '%' . $search . '%';
         }
-
+    
         if (!empty($category)) {
             $whereConditions[] = 'EXISTS (SELECT 1 FROM category_item ci JOIN category c ON ci.category_id = c.category_id WHERE ci.product_id = p.product_id AND c.name = ?)';
             $params[] = $category;
         }
-
+    
+        if ($stockEmpty) {
+            $whereConditions[] = 'p.stock = 0';
+        }
+    
         $whereClause = 'WHERE ' . implode(' AND ', $whereConditions);
-        $allowedSorts = ['product_name', 'price', 'stock'];
-        $sortBy = in_array($sortBy, $allowedSorts) ? $sortBy : 'product_name';
-        $sortOrder = strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC';
-
+    
+        // Handle sorting
+        $orderBy = 'p.updated_at DESC'; // default
+        switch ($sort) {
+            case 'updated_asc':
+                $orderBy = 'p.updated_at ASC';
+                break;
+            case 'updated_desc':
+                $orderBy = 'p.updated_at DESC';
+                break;
+            case 'price_asc':
+                $orderBy = 'p.price ASC';
+                break;
+            case 'price_desc':
+                $orderBy = 'p.price DESC';
+                break;
+            case 'sold_asc':
+                $orderBy = 'p.product_name ASC'; // placeholder for sold logic
+                break;
+            case 'sold_desc':
+                $orderBy = 'p.product_name DESC'; // placeholder for sold logic
+                break;
+        }
+    
         $countSql = "SELECT COUNT(*) FROM product p $whereClause";
         $countStmt = $this->pdo->prepare($countSql);
         $countStmt->execute($params);
         $totalItems = $countStmt->fetchColumn();
-
+    
         $sql = "
             SELECT p.*, 
                    COALESCE(
@@ -74,17 +110,17 @@ class ProductController {
                    ) as categories
             FROM product p 
             $whereClause
-            ORDER BY p.$sortBy $sortOrder
+            ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ";
-
+    
         $params[] = $limit;
         $params[] = $offset;
-
+    
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+    
         echo json_encode([
             'success' => true,
             'data' => $products,
@@ -138,6 +174,41 @@ class ProductController {
         echo json_encode([
             'success' => true,
             'data' => $product
+        ]);
+    }
+
+    public function getProductCounts() {
+        AuthMiddleware::checkSeller();
+        
+        $storeId = $this->getStoreId();
+        if (!$storeId) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'message' => 'Store not found']);
+            return;
+        }
+
+        // Count all products
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM product WHERE store_id = ?');
+        $stmt->execute([$storeId]);
+        $allCount = $stmt->fetchColumn();
+
+        // Count active products (not deleted)
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM product WHERE store_id = ? AND deleted_at IS NULL');
+        $stmt->execute([$storeId]);
+        $activeCount = $stmt->fetchColumn();
+
+        // Count deleted products
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM product WHERE store_id = ? AND deleted_at IS NOT NULL');
+        $stmt->execute([$storeId]);
+        $deletedCount = $stmt->fetchColumn();
+
+        echo json_encode([
+            'success' => true,
+            'data' => [
+                'all' => (int)$allCount,
+                'active' => (int)$activeCount,
+                'deleted' => (int)$deletedCount
+            ]
         ]);
     }
 
@@ -486,6 +557,8 @@ switch ($method) {
     case 'GET':
         if (end($segments) === 'categories') {
             $controller->getCategories();
+        } elseif (end($segments) === 'counts') {
+            $controller->getProductCounts();
         } elseif (!empty($segments) && is_numeric(end($segments))) {
             $controller->getProduct(end($segments));
         } else {
