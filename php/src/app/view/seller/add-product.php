@@ -1,173 +1,163 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tambah Produk - Seller</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
-        /* HAPUS styling .navbar dari sini */
-        .container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-        .form-container { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .form-group { margin-bottom: 1.5rem; }
-        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; box-sizing: border-box; }
-        .form-group textarea { resize: vertical; min-height: 100px; }
-        .form-group small { color: #666; font-size: 0.875rem; }
-        .actions { display: flex; gap: 1rem; margin-top: 2rem; }
-        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; }
-        .btn-primary { background: #007bff; color: white; }
-        .btn-primary:hover { background: #0056b3; }
-        .btn-primary:disabled { background: #6c757d; cursor: not-allowed; }
-        .btn-secondary { background: #6c757d; color: white; }
-        .btn-secondary:hover { background: #5a6268; }
-        .file-preview { margin-top: 0.5rem; }
-        .loading { text-align: center; padding: 1rem; }
-    </style>
-    <script src="/public/javascript/checkAuth.js"></script>
+    <title>Tambah Produk</title>
+    <link rel="stylesheet" href="../../../public/css/seller/add-product.css">
 </head>
+<?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
-
-    <div class="container">
-        <div class="form-container">
-            <h1>Tambah Produk Baru</h1>
-
-            <form id="productForm">
-                <div class="form-group">
-                    <label for="name">Nama Produk *</label>
-                    <input type="text" id="name" name="name" required maxlength="200">
-                    <small>Maksimal 200 karakter</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="description">Deskripsi Produk *</label>
-                    <textarea id="description" name="description" required maxlength="1000" placeholder="Jelaskan produk Anda secara detail..."></textarea>
-                    <small>Maksimal 1000 karakter</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="category">Kategori *</label>
-                    <select id="category" name="category_ids[]" required>
-                        <option value="">Pilih Kategori</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="price">Harga *</label>
-                    <input type="number" id="price" name="price" required min="1000" placeholder="Minimal Rp 1.000">
-                    <small>Minimal Rp 1.000</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="stock">Stok *</label>
-                    <input type="number" id="stock" name="stock" required min="0" placeholder="Jumlah stok tersedia">
-                </div>
-
-                <div class="form-group">
-                    <label for="photo">Foto Produk</label>
-                    <input type="file" id="photo" name="photo" accept="image/*">
-                    <small>Format: JPG, PNG, WEBP. Maksimal 2MB</small>
-                    <div id="photoPreview" class="file-preview"></div>
-                </div>
-
-                <div class="actions">
-                    <button type="submit" class="btn" id="submitBtn">Simpan Produk</button>
-                    <button type="button" class="btn btn-secondary" onclick="goBack()">Batal</button>
-                </div>
-            </form>
+    <div class="page-header">
+        <div class="header-content">
+            <h1 class="page-title">Tambah Produk</h1>
+            <!-- Removed help button and draft button, kept only submit button -->
+            <div class="header-actions">
+            <button type="submit" class="btn btn-primary" id="submitFormBtn">Kirim</button>
+            </div>
         </div>
     </div>
 
-    <script>
-        checkAuth({
-            requireAuth: true,
-            allowedRoles: ['SELLER'],
-            redirectIfNotAuth: '/public/guest.php',
-            onSuccess: function(data) {
-                loadCategories();
-            }
-        });
+    <div class="main-container">
+        <!-- Sidebar Kiri -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">
+                    <span class="icon">💡</span>
+                    <span>Saran</span>
+                </div>
+                <p class="sidebar-text">Melengkapi informasi produk bisa membantu meningkatkan eksposur produk.</p>
+            </div>
 
-        document.getElementById('photo').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            const preview = document.getElementById('photoPreview');
-            
-            if (file) {
-                if (file.size > 2 * 1024 * 1024) {
-                    alert('File terlalu besar. Maksimal 2MB');
-                    this.value = '';
-                    preview.innerHTML = '';
-                    return;
-                }
+            <!-- Changed from navigation tabs to progress indicator -->
+            <div class="progress-section">
+                <h3 class="progress-title">Progress Pengisian</h3>
+                <div class="progress-list">
+                    <div class="progress-item" data-section="informasi-dasar">
+                        <div class="progress-indicator">
+                            <span class="progress-number">1</span>
+                        </div>
+                        <div class="progress-info">
+                            <p class="progress-label">Informasi dasar</p>
+                            <p class="progress-status" id="status-informasi-dasar">Belum lengkap</p>
+                        </div>
+                    </div>
+                    <div class="progress-item" data-section="detail-produk">
+                        <div class="progress-indicator">
+                            <span class="progress-number">2</span>
+                        </div>
+                        <div class="progress-info">
+                            <p class="progress-label">Detail produk</p>
+                            <p class="progress-status" id="status-detail-produk">Belum lengkap</p>
+                        </div>
+                    </div>
+                    <div class="progress-item" data-section="info-penjualan">
+                        <div class="progress-indicator">
+                            <span class="progress-number">3</span>
+                        </div>
+                        <div class="progress-info">
+                            <p class="progress-label">Info penjualan</p>
+                            <p class="progress-status" id="status-info-penjualan">Belum lengkap</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.innerHTML = `<img src="${e.target.result}" style="max-width: 200px; max-height: 200px; border-radius: 4px;">`;
-                };
-                reader.readAsDataURL(file);
-            } else {
-                preview.innerHTML = '';
-            }
-        });
+            <!-- Preview Produk -->
+            <div class="preview-section">
+                <h3 class="preview-title">Pratinjau</h3>
+                <div class="preview-card">
+                    <div class="preview-image" id="previewImage">
+                        <span class="placeholder-icon">📦</span>
+                    </div>
+                    <div class="preview-content">
+                        <h4 class="preview-name" id="previewName">Nama Produk</h4>
+                        <p class="preview-price" id="previewPrice">Rp 0</p>
+                        <p class="preview-stock" id="previewStock">Stok: 0</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
 
-        function loadCategories() {
-            fetch('/api/seller/products/categories')
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    const select = document.getElementById('category');
-                    data.data.forEach(category => {
-                        const option = document.createElement('option');
-                        option.value = category.category_id;
-                        option.textContent = category.name;
-                        select.appendChild(option);
-                    });
-                }
-            })
-            .catch(error => console.error('Error loading categories:', error));
-        }
+        <!-- Konten Utama -->
+        <main class="content">
+            <form id="productForm">
+                <!-- All sections now displayed together, not as tabs -->
+                <!-- Section: Informasi Dasar -->
+                <section id="informasi-dasar" class="form-section">
+                    <h2 class="section-title">Informasi dasar</h2>
 
-        document.getElementById('productForm').addEventListener('submit', function(e) {
-            e.preventDefault();
+                    <!-- Gambar Produk -->
+                    <div class="form-group">
+                        <label for="gambar" class="label-required">Gambar</label>
+                        <p class="form-hint">Dimensi: 600 x 600 piksel. Ukuran maks. file: 10 MB (Maks. 9 file). Format: JPG, JPEG, PNG.</p>
+                        
+                        <div class="image-upload-area" id="imageUploadArea">
+                            <div class="upload-placeholder">
+                                <span class="upload-icon">📤</span>
+                                <p>Unggah gambar utama</p>
+                            </div>
+                            <input type="file" id="gambar" name="gambar" accept="image/*" style="display: none;">
+                        </div>
 
-            const submitBtn = document.getElementById('submitBtn');
-            const originalText = submitBtn.textContent;
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Menyimpan...';
+                        <div id="imagePreview" class="image-preview"></div>
+                    </div>
 
-            const formData = new FormData(this);
+                    <!-- Nama Produk -->
+                    <div class="form-group">
+                        <label for="nama_produk" class="label-required">Nama produk</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="nama_produk" name="nama_produk" placeholder="" maxlength="255" required>
+                            <span class="char-count"><span id="namaCount">0</span>/255</span>
+                        </div>
+                    </div>
 
-            fetch('/api/seller/products', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Produk berhasil ditambahkan!');
-                    window.location.href = '/seller/products';
-                } else {
-                    alert('Error: ' + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Network error. Silakan coba lagi.');
-            })
-            .finally(() => {
-                submitBtn.disabled = false;
-                submitBtn.textContent = originalText;
-            });
-        });
+                    <!-- Kategori -->
+                    <div class="form-group">
+                        <label for="kategori" class="label-required">Kategori</label>
+                        <select id="kategori" name="kategori" required>
+                            <option value="">Pilih Kategori</option>
+                        </select>
+                    </div>
+                </section>
 
-        function goBack() {
-            window.location.href = '/seller/products';
-        }
+                <!-- Section: Detail Produk -->
+                <section id="detail-produk" class="form-section">
+                    <h2 class="section-title">Detail produk</h2>
 
-        function logout() {
-            window.location.href = '/public/guest.php';
-        }
-    </script>
+                    <!-- Deskripsi -->
+                    <div class="form-group">
+                        <label for="deskripsi" class="label-required">Deskripsi</label>
+                        <textarea id="deskripsi" name="deskripsi" placeholder="Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk." maxlength="2000" required></textarea>
+                        <p class="form-hint"><span id="deskripsiCount">0</span>/2000 karakter</p>
+                    </div>
+                </section>
+
+                <!-- Section: Info Penjualan -->
+                <section id="info-penjualan" class="form-section">
+                    <h2 class="section-title">Info penjualan</h2>
+
+                    <div class="form-row">
+                        <!-- Harga Jual -->
+                        <div class="form-group">
+                            <label for="harga_jual" class="label-required">Harga Jual</label>
+                            <div class="input-wrapper">
+                                <span class="currency">Rp</span>
+                                <input type="number" id="harga_jual" name="harga_jual" placeholder="0" min="0" required>
+                            </div>
+                        </div>
+
+                        <!-- Kuantitas -->
+                        <div class="form-group">
+                            <label for="kuantitas" class="label-required">Kuantitas</label>
+                            <input type="number" id="kuantitas" name="kuantitas" placeholder="0" min="0" required>
+                        </div>
+                    </div>
+                </section>
+            </form>
+        </main>
+    </div>
+
+    <script src="../../../public/javascript/seller/add-product.js"></script>
 </body>
 </html>
