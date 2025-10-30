@@ -3,16 +3,60 @@ const imageUploadArea = document.getElementById("imageUploadArea")
 const imageInput = document.getElementById("gambar")
 const imagePreview = document.getElementById("imagePreview")
 
+let quillEditor;
+
 checkAuth({
     requireAuth: true,
     allowedRoles: ['SELLER'],
     redirectIfNotAuth: '/public/guest.php',
     onSuccess: function(data) {
+        initializeQuillEditor();
         loadCategories();
         loadStoreInfo();
         updateProgress();
     }
 });
+
+function initializeQuillEditor() {
+    quillEditor = new Quill('#quill-editor', {
+        theme: 'snow',
+        placeholder: 'Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk...',
+        modules: {
+            toolbar: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                [{ 'color': [] }, { 'background': [] }],
+                [{ 'align': [] }],
+                ['link'],
+                ['clean']
+            ]
+        }
+    });
+
+    // Update hidden textarea when content changes
+    quillEditor.on('text-change', function() {
+        const htmlContent = quillEditor.root.innerHTML;
+        const textContent = quillEditor.getText();
+        
+        // Update hidden textarea
+        document.getElementById('deskripsi').value = htmlContent;
+        
+        // Update character count (using text length, not HTML)
+        const charCount = textContent.trim().length;
+        document.getElementById('deskripsiCount').textContent = charCount;
+        
+        // Check if exceeds limit
+        if (charCount > 2000) {
+            document.querySelector('.form-hint').style.color = '#dc3545';
+        } else {
+            document.querySelector('.form-hint').style.color = '#999';
+        }
+        
+        updateProgress();
+    });
+}
+
 
 imageUploadArea.addEventListener("click", () => imageInput.click())
 
@@ -62,12 +106,6 @@ document.getElementById("nama_produk").addEventListener("input", function () {
   updateProgress()
 })
 
-// Deskripsi character counter
-document.getElementById("deskripsi").addEventListener("input", function () {
-  document.getElementById("deskripsiCount").textContent = this.value.length
-  updateProgress()
-})
-
 // Harga jual formatter
 document.getElementById("harga_jual").addEventListener("input", function () {
   const harga = Number.parseInt(this.value) || 0
@@ -94,9 +132,10 @@ function updateProgress() {
   const hasKategori = document.getElementById("kategori").value !== ""
   const infoDasarComplete = hasImage && hasNama && hasKategori
 
-  // Check Detail Produk
-  const hasDeskripsi = document.getElementById("deskripsi").value.trim() !== ""
-  const detailProdukComplete = hasDeskripsi
+    // Check Detail Produk
+    const quillText = quillEditor ? quillEditor.getText().trim() : '';
+    const hasDeskripsi = quillText.length > 0
+    const detailProdukComplete = hasDeskripsi
 
   // Check Info Penjualan
   const hasHarga =
@@ -187,6 +226,13 @@ document.getElementById("productForm").addEventListener("submit", function (e) {
     alert("Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
     return
   }
+
+    // Validate Quill content
+    const quillText = quillEditor.getText().trim();
+    if (quillText.length > 2000) {
+        alert("Deskripsi terlalu panjang! Maksimal 2000 karakter.");
+        return;
+    }
 
   const originalText = submitBtn.textContent
   submitBtn.disabled = true

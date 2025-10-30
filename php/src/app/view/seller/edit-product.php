@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Produk</title>
     <link rel="stylesheet" href="../../../public/css/seller/edit-product.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
@@ -148,7 +149,8 @@
                     <!-- Deskripsi -->
                     <div class="form-group">
                         <label for="deskripsi" class="label-required">Deskripsi</label>
-                        <textarea id="deskripsi" name="description" placeholder="Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk." maxlength="2000" required></textarea>
+                        <div id="quill-editor" class="quill-editor"></div>
+                        <textarea id="deskripsi" name="description" style="display: none;" required></textarea>
                         <p class="form-hint"><span id="deskripsiCount">0</span>/2000 karakter</p>
                     </div>
                 </section>
@@ -178,6 +180,7 @@
         </main>
     </div>
 
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
     <script src="../../../public/javascript/seller/edit-product.js"></script>
 </body>
 </html>

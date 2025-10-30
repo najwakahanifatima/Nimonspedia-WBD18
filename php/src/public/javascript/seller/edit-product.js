@@ -1,4 +1,5 @@
 let productId = null;
+let quillEditor;
 
 const imageUploadArea = document.getElementById("imageUploadArea");
 const imageInput = document.getElementById("gambar");
@@ -22,10 +23,49 @@ function initEditProduct() {
         return;
     }
 
+    initializeQuillEditor();
     loadCategories();
     loadStoreInfo(); 
     loadProductData();
     setupEventListeners();
+}
+
+function initializeQuillEditor() {
+    quillEditor = new Quill('#quill-editor', {
+        theme: 'snow',
+        placeholder: 'Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk...',
+        modules: {
+            toolbar: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                [{ 'color': [] }, { 'background': [] }],
+                [{ 'align': [] }],
+                ['link'],
+                ['clean']
+            ]
+        }
+    });
+
+    // Update hidden textarea when content changes
+    quillEditor.on('text-change', function() {
+        const htmlContent = quillEditor.root.innerHTML;
+        const textContent = quillEditor.getText();
+        
+        // Update hidden textarea
+        document.getElementById('deskripsi').value = htmlContent;
+        
+        // Update character count
+        const charCount = textContent.trim().length;
+        document.getElementById('deskripsiCount').textContent = charCount;
+        
+        // Check if exceeds limit
+        if (charCount > 2000) {
+            document.querySelector('.form-hint').style.color = '#dc3545';
+        } else {
+            document.querySelector('.form-hint').style.color = '#999';
+        }
+    });
 }
 
 function loadStoreInfo() {
@@ -112,6 +152,16 @@ function populateForm(product) {
     document.getElementById('deskripsi').value = product.description || '';
     document.getElementById('harga_jual').value = product.price || '';
     document.getElementById('kuantitas').value = product.stock || '';
+
+
+    // Populate Quill editor
+    if (product.description) {
+        quillEditor.root.innerHTML = product.description;
+        document.getElementById('deskripsi').value = product.description;
+        
+        const textContent = quillEditor.getText();
+        document.getElementById('deskripsiCount').textContent = textContent.trim().length;
+    }
 
     // Set category
     if (product.category_ids && product.category_ids.length > 0) {

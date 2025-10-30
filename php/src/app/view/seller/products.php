@@ -10,7 +10,7 @@
 <body>
 <?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
     <div class="main-content">
-        <!-- Header Section WITHOUT Back Button -->
+        <!-- Header Section -->
         <div class="header-section">
             <div class="header-title">
                 <h1>Kelola produk</h1>

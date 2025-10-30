@@ -6,6 +6,7 @@
     <title>Daftar Toko | Nimonspedia</title>
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/register-toko.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
@@ -34,7 +35,8 @@
                         </div>
                         <div class="register-toko-group">
                             <label for="deskripsi_toko">Deskripsi Toko</label>
-                            <textarea id="deskripsi_toko" name="deskripsi_toko" rows="5" required placeholder="Deskripsi toko, produk, layanan, dll"></textarea>
+                            <div id="quill-editor-toko" class="quill-editor-toko"></div>
+                            <textarea id="deskripsi_toko" name="deskripsi_toko" style="display: none;" required></textarea>
                         </div>
                         <div class="register-toko-group">
                             <label for="logo_toko">Logo Toko</label>
@@ -58,6 +60,7 @@
             redirectIfNotAuth: null
         });
     </script>
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
     <script src="/public/javascript/register-toko.js"></script>
     
 </body>
