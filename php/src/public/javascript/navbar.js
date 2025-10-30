@@ -26,6 +26,63 @@ function GetBalanceAndUpdate(role) {
     xhr.send();
 }
 
+// Toggle dropdown saat balance diklik
+document.addEventListener('click', function(e) {
+    const balanceElem = document.getElementById('buyer-balance');
+    const dropdown = document.getElementById('topupDropdown');
+    if (balanceElem && dropdown) {
+        if (balanceElem.contains(e.target)) {
+            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        }
+        else if (dropdown.contains(e.target)) {
+        } 
+        else {
+            dropdown.style.display = 'none';
+        }
+    }
+});
+
+// Handler tombol Confirm
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('topup-confirm-btn')) {
+        const input = e.target.closest('.topup-dropdown').querySelector('.topup-input');
+        const nominal = parseInt(input.value, 10);
+        if (isNaN(nominal) || nominal < 1) {
+            alert('Masukkan nominal topup yang valid!');
+            return;
+        }
+
+        // POST endpoint navbar.php
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/app/controller/Layout/navbar.php', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.withCredentials = true;
+        xhr.onload = function() {
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    // Update balance di navbar
+                    var balanceElem = document.getElementById('buyer-balance');
+                    if (balanceElem) {
+                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+                    }
+                    alert('Topup berhasil!');
+                } else {
+                    alert(response.message || 'Topup gagal!');
+                }
+            } catch (err) {
+                alert('Topup gagal!');
+            }
+            input.value = '';
+            e.target.closest('.topup-dropdown').style.display = 'none';
+        };
+        xhr.onerror = function() {
+            alert('Network error!');
+        };
+        xhr.send('amount=' + encodeURIComponent(nominal));
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     isAuthenticated(function(isAuth, role, user) {
         const center = document.getElementById('navbar-center');
@@ -41,9 +98,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <a href="#" class="navbar-icon">
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
                 </a>
-                <a href="#" class="navbar-balance" id="buyer-balance" onclick="openTopupModal()">
-                    Balance: Rp ...
-                </a>
+                <span class="navbar-balance-wrapper">
+                    <span class="navbar-balance" id="buyer-balance">
+                        Balance: Rp ...
+                    </span>
+                    <div class="topup-dropdown" id="topupDropdown" >
+                        <input type="number" min="1" placeholder="Nominal Topup" class="topup-input">
+                        <button type="button" class="topup-confirm-btn">Confirm</button>
+                    </div>
+                </span>
                 <span class="navbar-divider"></span>
                 <div class="navbar-dropdown">
                     <button class="navbar-user-btn">
@@ -72,9 +135,5 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.formatRupiah = function(num) {
         return num.toLocaleString('id-ID');
-    };
-
-    window.openTopupModal = function() {
-        alert('Modal top-up balance!');
     };
 });

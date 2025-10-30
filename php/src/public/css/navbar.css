@@ -35,6 +35,11 @@
   cursor: pointer;
 }
 
+.navbar-balance-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
 .navbar-divider {
   display: inline-block;
   width: 1px;
@@ -86,6 +91,46 @@
 }
 .navbar-dropdown-content a:hover {
   background: #f0f0f0;
+}
+
+.topup-dropdown {
+  display: none;
+  position: absolute;
+  top: 110%;
+  left: 0;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 180px;
+  z-index: 20;
+}
+
+.topup-input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 1em;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  box-sizing: border-box;
+}
+
+.topup-confirm-btn {
+  width: 100%;
+  padding: 10px 0;
+  background: #03ac0e;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.topup-confirm-btn:hover {
+  background: #02960c;
 }
 
 .navbar-link:hover,
