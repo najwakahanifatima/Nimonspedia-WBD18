@@ -49,7 +49,7 @@ try {
     $stmtStore->execute([$storeName]);
     $store = $stmtStore->fetch();
 
-    if ($user && $store) {
+    if ($user) {
         throw new Exception('User and store already exist');
     }
 
