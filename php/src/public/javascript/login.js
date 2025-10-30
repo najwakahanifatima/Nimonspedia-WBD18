@@ -1,8 +1,52 @@
 document.addEventListener('DOMContentLoaded', function() {
     const loginForm = document.getElementById('loginForm');
     if (!loginForm) return;
+
     const submitButton = loginForm.querySelector('button[type="submit"]');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.querySelector('.login-btn');
+    const helpLink = document.querySelector('.login-help-link');
+    const helpPopup = document.getElementById('help-popup');
+    const helpClose = document.querySelector('.help-popup-close');
+
+    function checkLoginValidity() {
+        const emailValid = emailInput.value.trim().length > 0;
+        const passwordValid = passwordInput && passwordInput.value.trim().length > 0;
+        loginBtn.disabled = !(emailValid && passwordValid);
+    }
+
+    emailInput.addEventListener('input', checkLoginValidity);
+    passwordInput.addEventListener('input', checkLoginValidity);
     
+
+
+
+    if (helpLink && helpPopup) {
+        helpLink.addEventListener('click', function (e) {
+            e.preventDefault();
+            helpPopup.style.display = 'flex';
+        });
+    }
+    if (helpClose && helpPopup) {
+        helpClose.addEventListener('click', function () {
+            helpPopup.style.display = 'none';
+        });
+    }
+
+    document.querySelectorAll('.toggle-password').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const target = document.getElementById(btn.dataset.target);
+            if (target.type === 'password') {
+                target.type = 'text';
+                btn.classList.add('active');
+            } else {
+                target.type = 'password';
+                btn.classList.remove('active');
+            }
+        });
+    });
+
     loginForm.addEventListener('submit', function(e) {
         e.preventDefault();
         

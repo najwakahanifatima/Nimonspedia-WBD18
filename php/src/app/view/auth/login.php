@@ -1,65 +1,64 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Nimonspedia</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; padding: 2rem; }
-        .login-container { max-width: 400px; margin: 0 auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .form-group { margin-bottom: 1rem; }
-        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
-        .form-group input { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; box-sizing: border-box; }
-        button { width: 100%; padding: 0.75rem; background: #007bff; color: white; border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; }
-        button:hover { background: #0056b3; }
-        button:disabled { background: #6c757d; cursor: not-allowed; }
-        .register-link { text-align: center; margin-top: 1rem; }
-        .register-link a { color: #007bff; text-decoration: none; }
-    </style>
+    <title>Masuk | Nimonspedia</title>
+    <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/login.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-    <div class="login-container">
-        <h1>Login to Nimonspedia</h1>
-        
-        <form id="loginForm">
-            <div class="form-group">
-                <label for="email">Email:</label>
+    <div class="login-bg"></div>
+    <div class="login-center">
+        <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="login-logo-outside">
+        <div class="login-card">
+            <div class="login-header-row">
+                <h1 class="login-title">Masuk ke Nimonspedia</h1>
+                <a href="/app/view/auth/register.php" class="login-register">Daftar</a>
+            </div>
+            <form id="loginForm" class="login-form">
+                <label for="email" class="login-label">Email dan Password</label>
                 <input 
-                    type="email" 
+                    type="text" 
                     id="email" 
                     name="email"
-                    placeholder="Enter your email"
+                    class="login-input"
+                    placeholder="Email"
                     required
                     autocomplete="email"
                 >
-            </div>
-            
-            <div class="form-group">
-                <label for="password">Password:</label>
-                <input 
-                    type="password" 
-                    id="password" 
-                    name="password"
-                    placeholder="Enter your password"
-                    required
-                    autocomplete="current-password"
-                    minlength="8"
-                >
-            </div>
-            
-            <button type="submit">Login</button>
-        </form>
-        
-        <div class="register-link">
-            Don't have an account? <a href="/public/register.php">Register here</a>
-        </div>
-        
-        <div class="register-link">
-            <a href="/public/guest.php">Back to Home</a>
+
+                <div class="input-password-wrapper">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password"
+                        class="login-input"
+                        placeholder="Password"
+                        required
+                        minlength="8"
+                        pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$"
+                        autocomplete="current-password"
+                    >
+                    <button type="button" class="toggle-password" data-target="password" aria-label="Tampilkan Password"></button>
+                </div>
+
+                <div class="login-help">
+                    <a href="#" class="login-help-link">Butuh bantuan?</a>
+                </div>
+                <button type="submit" class="login-btn" disabled>Selanjutnya</button>
+            </form>
         </div>
     </div>
+    <div id="help-popup" class="help-popup" style="display:none;">
+        <div class="help-popup-content">
+        <span class="help-popup-close">&times;</span>
+        <p>Silahkan hubungi <b>0812900800</b></p>
+    </div>
+    </div>
     
+    <script src="../javascript/checkAuth.js"></script>
     <script>
         checkAuth({
             requireAuth: false,

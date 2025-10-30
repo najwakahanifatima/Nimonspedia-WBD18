@@ -1,6 +1,5 @@
 <?php
-// DEBUG
-error_log("INDEX.PHP LOADED: " . $_SERVER['REQUEST_URI']);
+$baseDir = __DIR__; // Selalu php/src/
 
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
@@ -19,16 +18,19 @@ switch ($uri) {
         
     // API Controller routes
     case '/app/controller/register.php':
-        require __DIR__ . '/app/controller/Register.php';
+        require $baseDir . '/app/controller/Register.php';
         break;
     case '/app/controller/login.php':
-        require __DIR__ . '/app/controller/Login.php';
+        require $baseDir . '/app/controller/Login.php';
+        break;
+    case '/app/controller/logout.php':
+        require __DIR__ . '/app/controller/Logout.php';
         break;
     case '/app/controller/logout.php':
         require __DIR__ . '/app/controller/Logout.php';
         break;
     case '/app/controller/checkAuth.php':
-        require __DIR__ . '/app/controller/checkAuth.php';
+        require $baseDir . '/app/controller/checkAuth.php';
         break;
     
     // Seller API routes
@@ -74,55 +76,28 @@ switch ($uri) {
             error_log("Guest file not found: $file");
             echo "Guest file not found: $file";
         }
+    case '/app/view/guest.php':
+        require $baseDir . '/app/view/guest.php';
         break;
-    case '/public/login.php':
-        $file = __DIR__ . '/app/view/auth/login.php';
-        if (file_exists($file)) {
-            require $file;
-        } else {
-            echo "Login file not found: $file";
-        }
+    case '/app/view/auth/login.php':
+        require $baseDir . '/app/view/auth/login.php';
         break;
-    case '/public/register.php':
-        $file = __DIR__ . '/app/view/auth/register.php';
-        if (file_exists($file)) {
-            require $file;
-        } else {
-            echo "Register file not found: $file";
-        }
+    case '/app/view/auth/register.php':
+        require $baseDir . '/app/view/auth/register.php';
         break;
-    case '/public/buyer.php':
-        require __DIR__ . '/app/view/buyer/buyer.php';
+    case '/app/view/buyer/buyer.php':
+        require $baseDir . '/app/view/buyer/buyer.php';
         break;
-    case '/public/seller.php':
-        require __DIR__ . '/app/view/seller/seller.php';
+    case '/app/view/seller/seller.php':
+        require $baseDir . '/app/view/seller/seller.php';
         break;
-    case '/public/profil.php':
-        require __DIR__ . '/app/view/auth/profil.php';
+    case '/app/view/auth/profil.php':
+        require $baseDir . '/app/view/auth/profil.php';
         break;
-   
-    // Testing routes
-    case '/test':
-    case '/test/':
-        require __DIR__ . '/app/view/test-api.php';
-        break;
-    case '/app/view/test-db.php':
-        require __DIR__ . '/app/view/test-db.php';
-        break;
-    case '/app/view/reset-test.php':
-        require __DIR__ . '/app/view/reset-test.php';
-        break;
-    case '/test-session':
-        require __DIR__ . '/app/view/test-session.php';
-        break;
-    
     default:
-        error_log("DEFAULT CASE HIT: $uri");
-        $file = __DIR__ . $uri;
-        
+        $file = $baseDir . $uri;
         if (file_exists($file) && is_file($file)) {
             $ext = pathinfo($file, PATHINFO_EXTENSION);
-            
             $types = [
                 'html' => 'text/html',
                 'css' => 'text/css',
@@ -135,11 +110,9 @@ switch ($uri) {
                 'svg' => 'image/svg+xml',
                 'ico' => 'image/x-icon',
             ];
-            
             if (isset($types[$ext])) {
                 header('Content-Type: ' . $types[$ext]);
             }
-            
             readfile($file);
         } else {
             // 404 Page

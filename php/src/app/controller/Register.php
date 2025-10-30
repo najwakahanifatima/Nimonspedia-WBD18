@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once __DIR__ . '/../model/database.php';
+require_once __DIR__.'/../model/database.php';
 
 header('Content-Type: application/json');
 
@@ -39,7 +39,7 @@ try {
         throw new Exception('Passwords do not match');
     }
 
-    if (!in_array($role, ['BUYER', 'SELLER'])) {
+    if ($role !== 'BUYER') {
         throw new Exception('Invalid role selected');
     }
 

@@ -1,0 +1,101 @@
+document.addEventListener('DOMContentLoaded', function() {
+    const tokoForm = document.getElementById('registerTokoForm');
+    const submitButton = tokoForm.querySelector('button[type="submit"]');
+    const namaInput = document.getElementById('nama_toko');
+    const deskripsiInput = document.getElementById('deskripsi_toko');
+    const logoInput = document.getElementById('logo_toko');
+    const logoPreview = document.getElementById('logoPreview');
+
+    // Preview logo
+    logoInput.addEventListener('change', function(e) {
+        logoPreview.innerHTML = '';
+        const file = e.target.files[0];
+        if (file) {
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            logoPreview.appendChild(img);
+        }
+    });
+
+    // Validasi sudah terisi semua atau belum
+    function checkFormValidity() {
+        const namaValid = namaInput.value.trim().length > 0 && namaInput.value.trim().length <= 100;
+        const deskripsiValid = deskripsiInput.value.trim().length > 0;
+        const logoValid = logoInput.files.length > 0;
+        submitButton.disabled = !(namaValid && deskripsiValid && logoValid);
+    }
+
+    [namaInput, deskripsiInput, logoInput].forEach(input => {
+        input.addEventListener('input', checkFormValidity);
+    });
+
+
+
+    tokoForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const userData = JSON.parse(sessionStorage.getItem('registerData') || '{}');
+        // Cek jika userData ada yang kosong (sessionStorage hilang / dihapus)
+        if (!userData || !userData.email || !userData.name || !userData.role || !userData.password || !userData.address) {
+            alert('User Data is required. Please register first at the previous page.');
+            return;
+        }
+
+        if( userData.role !== 'SELLER') {
+            alert('Only users with SELLER role can register a store.');
+            return;
+        }
+
+        const tokoData = {};
+        new FormData(tokoForm).forEach((value, key) => tokoData[key] = value);
+
+        const allData = {...userData, ...tokoData};
+
+        const formData = new FormData();
+        Object.keys(allData).forEach(key => {
+            if (key === 'logo_toko') {
+                if (logoInput.files[0]) {
+                    formData.append('logo_toko', logoInput.files[0]);
+                }
+            } else {
+                formData.append(key, allData[key]);
+            }
+        });
+
+        submitButton.disabled = true;
+        submitButton.textContent = 'Mendaftarkan...';
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/app/controller/Register-toko.php', true);
+
+        xhr.onload = function() {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Daftar Toko';
+            if (xhr.status === 200) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        // Hapus sessionStorage
+                        sessionStorage.removeItem('registerData');
+                        alert(response.message);
+                        window.location.href = response.redirect;
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                } catch (e) {
+                    alert('An Error Occurred. Please Try Again.');
+                }
+            } else {
+                alert('Failed to register store. Please try again.');
+            }
+        };
+
+        xhr.onerror = function() {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Daftar Toko';
+            alert('Network error. Please try again.');
+        };
+
+        xhr.send(formData);
+    });
+});
