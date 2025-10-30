@@ -9,5 +9,20 @@
         <!-- Dynamic content -->
     </div>
 </nav>
+
+<div class="navbar-mobile-header">
+    <a href="#" class="navbar-logo-mobile">
+        <img src="/public/img/nimonspedia.svg" alt="Nimonspedia" height="32">
+    </a>
+    <button class="navbar-hamburger" id="navbarHamburgerBtn">
+        <img src="/public/img/hamburger.svg" alt="Menu" height="32">
+    </button>
+</div>
+<div class="navbar-mobile-menu" id="navbarMobileMenu">
+    <!-- Dynamic content -->
+</div>
+
+<div class="topup-popup-overlay" id="topupPopupOverlay"></div>
+
 <script src="/public/javascript/checkAuth.js"></script>
 <script src="/public/javascript/navbar.js"></script>
