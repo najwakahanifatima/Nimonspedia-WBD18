@@ -46,7 +46,7 @@ try {
     echo "Koneksi database berhasil\n";
     
     run_migration($pdo, $schema_file);
-    run_migration($pdo, $schema_file_dummy);
+    // run_migration($pdo, $schema_file_dummy);
 
     echo "Migrasi Selesai\n";
 
