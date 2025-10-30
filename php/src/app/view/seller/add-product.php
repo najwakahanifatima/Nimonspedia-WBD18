@@ -5,15 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tambah Produk</title>
     <link rel="stylesheet" href="../../../public/css/seller/add-product.css">
+    <script src="/public/javascript/checkAuth.js"></script>
 </head>
-<?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
 <body>
+<?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
     <div class="page-header">
         <div class="header-content">
-            <h1 class="page-title">Tambah Produk</h1>
-            <!-- Removed help button and draft button, kept only submit button -->
+            <div class="header-left">
+                <button type="button" class="btn-back" onclick="goBack()" title="Kembali">
+                    ←
+                </button>
+                <h1 class="page-title">Tambah Produk</h1>
+            </div>
             <div class="header-actions">
-            <button type="submit" class="btn btn-primary" id="submitFormBtn">Kirim</button>
+                <button type="submit" class="btn btn-primary" id="submitFormBtn" disabled>Kirim</button>
             </div>
         </div>
     </div>

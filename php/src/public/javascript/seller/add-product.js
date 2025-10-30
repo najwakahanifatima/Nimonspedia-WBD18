@@ -5,6 +5,15 @@ const imageUploadArea = document.getElementById("imageUploadArea")
 const imageInput = document.getElementById("gambar")
 const imagePreview = document.getElementById("imagePreview")
 
+checkAuth({
+    requireAuth: true,
+    allowedRoles: ['SELLER'],
+    redirectIfNotAuth: '/public/guest.php',
+    onSuccess: function(data) {
+        loadCategories();
+        updateProgress();
+    }
+});
 
 imageUploadArea.addEventListener("click", () => imageInput.click())
 
