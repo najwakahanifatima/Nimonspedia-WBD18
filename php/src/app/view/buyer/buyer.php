@@ -10,6 +10,7 @@
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
+    <?php include __DIR__ . '/../layout/navbar.php'; ?>
     <div class="dashboard-container">
         <header>
             <h1>Welcome, <span id="userName">Loading...</span>!</h1>
