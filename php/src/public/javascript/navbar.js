@@ -115,7 +115,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="navbar-dropdown-content">
                         <a href="/app/view/auth/profil.php">Profile</a>
                         <a href="#">Order History</a>
-                        <a href="#">Logout</a>
+                        <a href="/app/controller/logout.php">Logout</a>
                     </div>
                 </div>
             `;
@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     Balance: Rp ...
                 </span>
                 <span class="navbar-divider"></span>
-                <a href="#" class="navbar-link">Logout</a>
+                <a href="/app/controller/logout.php" class="navbar-link">Logout</a>
             `;
             GetBalanceAndUpdate('SELLER');
         }
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </span>
                 <a href="/app/view/auth/profil.php" class="navbar-mobile-item">Profile</a>
                 <a href="#" class="navbar-mobile-item">Order History</a>
-                <a href="#" class="navbar-mobile-item">Logout</a>
+                <a href="/app/controller/logout.php" class="navbar-mobile-item">Logout</a>
             `;
         } else if (role === 'SELLER') {
             mobileMenuHtml = `
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span class="navbar-mobile-balance" style="background:#f5f7fa;cursor:default;">
                     Balance: Rp ...
                 </span>
-                <a href="#" class="navbar-mobile-item">Logout</a>
+                <a href="/app/controller/logout.php" class="navbar-mobile-item">Logout</a>
             `;
         }
         // Isi menu, tapi belum ditampilkan
