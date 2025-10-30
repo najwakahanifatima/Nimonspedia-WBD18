@@ -57,7 +57,9 @@
         <p>Silahkan hubungi <b>0812900800</b></p>
     </div>
     </div>
-        <script>
+    
+    <script src="../javascript/checkAuth.js"></script>
+    <script>
         checkAuth({
             requireAuth: false,
             redirectIfAuth: 'auto',

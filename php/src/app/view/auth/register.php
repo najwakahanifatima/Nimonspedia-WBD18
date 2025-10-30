@@ -74,14 +74,6 @@
         </div>
 
     </div>
-
-    <script>
-        checkAuth({
-            requireAuth: false,
-            redirectIfAuth: 'auto',
-            redirectIfNotAuth: null
-        });
-    </script>
     <script src="/public/javascript/register.js"></script>
     
 </body>

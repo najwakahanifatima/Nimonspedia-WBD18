@@ -59,13 +59,13 @@ try {
 
     // Handle upload logo
     if (isset($_FILES['logo_toko']) && $_FILES['logo_toko']['error'] === UPLOAD_ERR_OK) {
-        $uploadDir = __DIR__ . '/../../public/img/store_logo/';
+        $uploadDir = __DIR__ . '/../../public/uploads/store_logo/';
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0777, true);
         }
         $ext = pathinfo($_FILES['logo_toko']['name'], PATHINFO_EXTENSION);
         $logoFileName = 'store_' . $name . '_' . $storeName . '_' . '.' . $ext;
-        $logoPathRel = '/public/img/store_logo/' . $logoFileName;
+        $logoPathRel = '/public/uploads/store_logo/' . $logoFileName;
         $logoPathFull = $uploadDir . $logoFileName;
         move_uploaded_file($_FILES['logo_toko']['tmp_name'], $logoPathFull);
         $logoPath = $logoPathRel;

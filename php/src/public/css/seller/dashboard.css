@@ -1,0 +1,343 @@
+   * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f5f5f5;
+    color: #333;
+  }
+  
+  .container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+  }
+  
+  /* ============================================
+     Loading State
+     ============================================ */
+  
+  .loading {
+    text-align: center;
+    padding: 3rem;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .loading p {
+    color: #666;
+    font-size: 1.1rem;
+  }
+  
+  /* ============================================
+     Store Info with Logo
+     ============================================ */
+  
+  .store-info {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+    border: 1px solid #e0e0e0;
+  }
+  
+  .store-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  
+  .store-logo-container {
+    position: relative;
+    flex-shrink: 0;
+  }
+  
+  .store-logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #f0f0f0;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .store-logo-placeholder {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .store-details {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  .store-name {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0 0 0.5rem 0;
+    line-height: 1.2;
+  }
+  
+  .store-description {
+    color: #666;
+    line-height: 1.5;
+    margin: 0 0 0.75rem 0;
+    font-size: 1rem;
+  }
+  
+  .store-owner {
+    color: #888;
+    font-size: 0.9rem;
+    margin: 0;
+  }
+  
+  /* ============================================
+     Stats Grid
+     ============================================ */
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  
+  .stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  
+  .stat-icon {
+    font-size: 2.5rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  
+  .stat-content {
+    flex: 1;
+  }
+  
+  .stat-content h3 {
+    margin: 0 0 0.5rem 0;
+    color: #666;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .stat-content .value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1a1a1a;
+    line-height: 1;
+  }
+  
+  /* ============================================
+     Quick Actions
+     ============================================ */
+  
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+  
+  .action-card {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e0e0e0;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  
+  .action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  
+  .action-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+  
+  .action-card h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 0.75rem 0;
+  }
+  
+  .action-card p {
+    color: #666;
+    line-height: 1.5;
+    margin: 0 0 1.5rem 0;
+  }
+  
+  .btn {
+    display: inline-block;
+    padding: 0.75rem 2rem;
+    background: #1ba098;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: background 0.2s, transform 0.2s;
+    border: none;
+    cursor: pointer;
+  }
+  
+  .btn:hover {
+    background: #158a82;
+    transform: translateY(-1px);
+  }
+  
+  /* ============================================
+     Responsive Design
+     ============================================ */
+  
+  @media (max-width: 768px) {
+    .container {
+      padding: 0 0.5rem;
+      margin: 1rem auto;
+    }
+  
+    .store-info {
+      padding: 1.5rem;
+    }
+  
+    .store-header {
+      flex-direction: column;
+      text-align: center;
+      gap: 1rem;
+    }
+  
+    .store-logo,
+    .store-logo-placeholder {
+      width: 60px;
+      height: 60px;
+    }
+  
+    .store-logo-placeholder {
+      font-size: 1.5rem;
+    }
+  
+    .store-name {
+      font-size: 1.5rem;
+    }
+  
+    .stats-grid {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  
+    .stat-card {
+      padding: 1rem;
+    }
+  
+    .stat-icon {
+      width: 50px;
+      height: 50px;
+      font-size: 2rem;
+    }
+  
+    .stat-content .value {
+      font-size: 1.5rem;
+    }
+  
+    .actions {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  
+    .action-card {
+      padding: 1.5rem;
+    }
+  
+    .action-icon {
+      font-size: 2.5rem;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .store-header {
+      gap: 0.75rem;
+    }
+  
+    .store-name {
+      font-size: 1.25rem;
+    }
+  
+    .store-description {
+      font-size: 0.9rem;
+    }
+  
+    .stat-card {
+      flex-direction: column;
+      text-align: center;
+      gap: 0.75rem;
+    }
+  
+    .action-card {
+      padding: 1rem;
+    }
+  
+    .btn {
+      padding: 0.6rem 1.5rem;
+      font-size: 0.9rem;
+    }
+  }
+  
+  /* ============================================
+     Animation
+     ============================================ */
+  
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  #content {
+    animation: fadeIn 0.5s ease-out;
+  }

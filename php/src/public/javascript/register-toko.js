@@ -2,9 +2,32 @@ document.addEventListener('DOMContentLoaded', function() {
     const tokoForm = document.getElementById('registerTokoForm');
     const submitButton = tokoForm.querySelector('button[type="submit"]');
     const namaInput = document.getElementById('nama_toko');
-    const deskripsiInput = document.getElementById('deskripsi_toko');
     const logoInput = document.getElementById('logo_toko');
     const logoPreview = document.getElementById('logoPreview');
+    
+    let quillEditorToko; 
+    initializeQuillEditor();
+
+    function initializeQuillEditor() {
+        quillEditorToko = new Quill('#quill-editor-toko', {
+            theme: 'snow',
+            placeholder: 'Deskripsi toko, produk, layanan, dll...',
+            modules: {
+                toolbar: [
+                    ['bold', 'italic', 'underline'],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ 'color': [] }],
+                    ['clean']
+                ]
+            }
+        });
+
+        quillEditorToko.on('text-change', function() {
+            const htmlContent = quillEditorToko.root.innerHTML;
+            document.getElementById('deskripsi_toko').value = htmlContent;
+            checkFormValidity();
+        });
+    }
 
     // Preview logo
     logoInput.addEventListener('change', function(e) {
@@ -15,21 +38,20 @@ document.addEventListener('DOMContentLoaded', function() {
             img.src = URL.createObjectURL(file);
             logoPreview.appendChild(img);
         }
+        checkFormValidity();
     });
 
     // Validasi sudah terisi semua atau belum
     function checkFormValidity() {
         const namaValid = namaInput.value.trim().length > 0 && namaInput.value.trim().length <= 100;
-        const deskripsiValid = deskripsiInput.value.trim().length > 0;
+        const deskripsiValid = quillEditorToko.getText().trim().length > 0; // Use Quill text
         const logoValid = logoInput.files.length > 0;
+        
         submitButton.disabled = !(namaValid && deskripsiValid && logoValid);
     }
 
-    [namaInput, deskripsiInput, logoInput].forEach(input => {
-        input.addEventListener('input', checkFormValidity);
-    });
-
-
+    // Add input listeners
+    namaInput.addEventListener('input', checkFormValidity);
 
     tokoForm.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -41,7 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        if( userData.role !== 'SELLER') {
+        if(userData.role !== 'SELLER') {
             alert('Only users with SELLER role can register a store.');
             return;
         }
