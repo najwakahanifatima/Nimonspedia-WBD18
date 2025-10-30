@@ -7,9 +7,11 @@
     <link rel="stylesheet" href="/public/css/profil.css">
     <link rel="stylesheet" href="/public/css/register.css">
     <link rel="stylesheet" href="/public/css/alert.css">
+    <link rel="stylesheet" href="/public/css/loading.css">
     <link rel="icon" href="/public/img/favicon.svg">
     <script src="/public/javascript/changePassword.js"></script>
     <script src="/public/javascript/alert.js"></script>
+    <script src="/public/javascript/loading.js"></script>
 </head>
 <body>
     <?php include __DIR__ . '/../layout/navbar.php'; ?>
