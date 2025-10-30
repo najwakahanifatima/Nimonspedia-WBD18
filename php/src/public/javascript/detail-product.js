@@ -1,0 +1,158 @@
+window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
+    let productData = null;
+    console.log('id: ', id);
+
+    if (!id) {
+        document.body.innerHTML = "<h2>Product not found</h2>";
+        return;
+    }
+
+    const xhr = new XMLHttpRequest();
+        xhr.open("GET", `/app/controller/buyer/product.php?action=get&id=${id}`, true);
+        xhr.onload = function () {
+            if (xhr.status === 200) {
+                try {
+                const data = JSON.parse(xhr.responseText);
+                console.log("retrieved: ", data.info);
+                    if (data.success && data.info) {
+                        productData = data.info;
+                        renderProduct(data.info);
+                    } else {
+                        document.body.innerHTML = "<h2>Product not found</h2>";
+                    }
+                    console.log("debug")
+                } catch (err) {
+                    console.error("Invalid JSON:", xhr.responseText);
+                }
+        }
+        };
+    xhr.send();
+
+    // Render Product
+    function renderProduct(product) {
+        document.getElementById("product-image").src = '/public/assets/images/products/' + product.main_image_path;
+        document.getElementById("product-title").textContent = product.product_name;
+        document.getElementById("product-description").textContent = product.description || "";
+        document.getElementById("product-price").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
+        document.getElementById("product-stock").textContent = `${product.stock}`;
+        document.getElementById("subtotal").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
+        document.getElementById("shop-logo").src = '/public/assets/images/shops/' + product.store_logo_path;
+        document.getElementById("shop-name").textContent = product.store_name;
+        document.getElementById("product-category").textContent = product.category_name;
+        document.getElementById("shop-desc").textContent = product.store_description;
+
+        if (!window.isAuthenticated) {
+            const addCartButton = document.getElementById("btn-add-cart");
+            addCartButton.textContent = "Login untuk Tambah ke Keranjang";
+            addCartButton.classList.remove('btn-cart');
+            addCartButton.classList.add('btn-inactive-cart');
+        }
+
+    }
+
+    // Quantity Controls
+    document.getElementById('decrease').addEventListener('click', () => {
+        const qtyInput = document.getElementById('quantity');
+        const currentQty = parseInt(qtyInput.value);
+        if (currentQty >= 1) {
+            qtyInput.value = currentQty - 1;
+            updateSubtotal();
+        }
+    });
+
+    document.getElementById('increase').addEventListener('click', () => {
+        const qtyInput = document.getElementById('quantity');
+        const currentQty = parseInt(qtyInput.value);
+        if (currentQty < productData.stock) {
+            qtyInput.value = currentQty + 1;
+            updateSubtotal();
+        }
+    });
+
+    document.getElementById('quantity').addEventListener('change', (e) => {
+        let qty = parseInt(e.target.value);
+        if (qty < productData.minOrder) {
+        qty = productData.minOrder;
+        } else if (qty > productData.stock) {
+        qty = productData.stock;
+        }
+        e.target.value = qty;
+        updateSubtotal();
+    });
+
+    // Update subtotal
+    function updateSubtotal() {
+        const qtyEl = document.getElementById('quantity');
+        let qty = parseInt(qtyEl.value);
+        if (isNaN(qty) || qty <= 0) {
+            qty = 1;
+            qtyEl.value = 1;
+        }
+        const subtotal = productData.price * qty;
+        const curStockEl = document.getElementById('product-stock');
+        document.getElementById('subtotal').textContent = formatCurrency(subtotal);
+    }
+
+    function formatCurrency(amount) {
+        return 'Rp' + amount.toLocaleString('id-ID');
+    }
+
+    // Tab Switching
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            e.target.classList.add('active');
+
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+            const targetTab = e.target.getAttribute('data-tab');
+
+            const targetPane = document.getElementById(`${targetTab}-tab`);
+            if (targetPane) {
+                targetPane.classList.add('active');
+            }
+        });
+    });
+
+    document.getElementById('btn-add-cart').addEventListener('click', () => {
+        if (!window.isAuthenticated) {
+            // alert("You must log in to add items to your cart."); // CHANGE add toaser (opt)
+            window.location.href = '/app/view/auth/login.php';
+            return;
+        }
+        const quantityEl = document.getElementById('quantity');
+        const qty = quantityEl.value;
+        addToCart(qty);
+    });
+
+    // Add to Cart
+    function addToCart(quantity) {
+        // CHANGE - samain either pake XHR atau lgsg
+        fetch('/app/controller/cart.php?action=add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                buyer_id: window.user['user_id'],
+                product_id: id,
+                quantity: quantity
+            })
+        })
+            .then(res => res.json())
+            .then(data => {
+            if (data.success) {
+                alert("Item added to cart!"); //CHANGE ke toast notification
+                console.log("Item added to cart: ", id, " with quantity ", quantity);
+            } else {
+                alert("Failed to add item: " + data.message); //CHANGE ke toast notification
+            }
+            })
+            .catch(err => console.error("Error adding to cart:", err));
+    }
+
+    document.querySelector('.see-shop-btn').addEventListener('click', () => {
+        const url = `detail-shop.php?id=${productData.store_id}`;
+        console.log(url)
+        window.location.href = url;
+    })
+});
