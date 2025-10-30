@@ -10,8 +10,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Marketplace</title>
-
+    <title>Nimonspedia</title>
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/guest.css">
     <link rel="stylesheet" href="/public/css/components/guest-skeleton.css">
