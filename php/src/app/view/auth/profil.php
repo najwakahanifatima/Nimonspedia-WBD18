@@ -1,25 +1,3 @@
-<?php
-// Seller routes
-case '/seller/dashboard':
-    require __DIR__ . '/app/view/seller/dashboard.php';
-    break;
-case '/seller/products':
-    require __DIR__ . '/app/view/seller/products.php';
-    break;
-case '/seller/products/add':
-    require __DIR__ . '/app/view/seller/add-product.php';
-    break;
-case '/seller/products/edit':
-    require __DIR__ . '/app/view/seller/edit-product.php';
-    break;
-case '/seller/orders':
-    require __DIR__ . '/app/view/seller/orders.php';
-    break;
-case '/seller/store':
-    require __DIR__ . '/app/view/seller/store.php';
-    break;
-?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
