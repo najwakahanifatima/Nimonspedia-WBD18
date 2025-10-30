@@ -102,7 +102,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
         <div class="shipping-info">
             <h3>Pengiriman</h3>
             <p>📍 Dikirim dari <strong>Kota Bandung</strong></p>
-            <p>🚚 <strong>Ongkir mulai Rp4.500</strong></p>
+            <p>🚚 <strong>Ongkir mulai Rp9.500</strong></p>
             <p class="shipping-estimate">Reguler • Estimasi tiba besok - 3 hari kedepan</p>
         </div>
         </div>
