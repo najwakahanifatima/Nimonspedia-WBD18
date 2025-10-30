@@ -5,7 +5,7 @@
     <title>Edit Profil | Nimonspedia</title>
     <link rel="stylesheet" href="/public/css/login.css">
     <link rel="stylesheet" href="/public/css/profil.css">
-    <script src="/public/javascript/profil.js"></script>
+    <script src="/public/javascript/editProfil.js"></script>
     <link rel="icon" href="/public/img/favicon.svg">
 </head>
 <body>
@@ -19,7 +19,7 @@
             </div>
             <div class="profile-row">
                 <span class="profile-label">Nama</span>
-                <input type="text" class="profile-value" id="editName" name="name" required>
+                <input type="text" class="profile-value" id="editName" name="name">
             </div>
             <div class="profile-row">
                 <span class="profile-label">Email</span>
@@ -27,7 +27,7 @@
             </div>
             <div class="profile-row">
                 <span class="profile-label">Alamat</span>
-                <input type="text" class="profile-value" id="editAddress" name="address" required>
+                <input type="text" class="profile-value" id="editAddress" name="address">
             </div>
             <div class="profile-actions">
                 <button type="submit" class="Edit-Profile">Simpan Perubahan</button>
@@ -39,10 +39,11 @@
 <script>
 checkAuth({
     requireAuth: true,
-    allowedRoles: ['BUYER', 'SELLER'],
+    allowedRoles: ['BUYER'],
     redirectIfNotAuth: '/app/view/guest.php',
     onSuccess: function(data) {
         document.getElementById('editEmail').value = data.user.email;
+        document.getElementById('editAddress').value = data.user.address || '';
     }
 });
 </script>
