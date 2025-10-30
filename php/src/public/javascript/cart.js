@@ -243,7 +243,7 @@ function renderEmpty() {
   cartListEl.innerHTML = "";
   const empty = emptyTemplate.cloneNode(true);
   empty.querySelector("#start-shopping").addEventListener("click", () => {
-    window.location.href = "guest.html";
+    window.location.href = "product-disovery.php";
   });
   cartListEl.appendChild(empty);
   grandTotalEl.textContent = "Rp0";
@@ -304,5 +304,5 @@ checkoutBtn.addEventListener('click', () => {
   sessionStorage.setItem('checkout_selected_items', JSON.stringify(selectedItems));
 
   // Redirect ke halaman checkout
-  window.location.href = 'checkout.html';
+  window.location.href = 'checkout.php';
 });
