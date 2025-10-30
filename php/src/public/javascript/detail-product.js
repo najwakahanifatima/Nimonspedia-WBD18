@@ -129,23 +129,22 @@ window.addEventListener("DOMContentLoaded", () => {
     // Add to Cart
     function addToCart(quantity) {
         // CHANGE - samain either pake XHR atau lgsg
-        fetch('/app/controller/cart.php?action=add', {
+        fetch('/app/controller/buyer/cart.php?action=add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-                buyer_id: window.user['user_id'],
                 product_id: id,
                 quantity: quantity
             })
         })
             .then(res => res.json())
             .then(data => {
-            if (data.success) {
-                alert("Item added to cart!"); //CHANGE ke toast notification
-                console.log("Item added to cart: ", id, " with quantity ", quantity);
-            } else {
-                alert("Failed to add item: " + data.message); //CHANGE ke toast notification
-            }
+                if (data.success) {
+                    alert("Item added to cart!"); //CHANGE ke toast notification
+                    console.log("Item added to cart: ", id, " with quantity ", quantity);
+                } else {
+                    alert("Failed to add item: " + data.message); //CHANGE ke toast notification
+                }
             })
             .catch(err => console.error("Error adding to cart:", err));
     }
