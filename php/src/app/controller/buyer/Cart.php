@@ -1,0 +1,327 @@
+<?php
+require_once __DIR__ . '/../../model/database.php';
+require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
+$user = AuthMiddleware::getUser();
+
+if (!$user) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+    exit;
+}
+
+$buyer_id = $user['user_id'];
+$action = $_GET['action'] ?? '';
+
+try {
+    $db = new Database();
+    $pdo = $db->connect();
+
+    switch ($action) {
+
+        case 'get':
+            $stmt = $pdo->prepare("
+                SELECT 
+                    ci.cart_item_id,
+                    ci.quantity,
+                    p.product_id,
+                    p.product_name,
+                    p.description,
+                    p.price,
+                    p.main_image_path,
+                    s.store_id,
+                    s.store_name
+                FROM cart_item ci
+                JOIN product p ON p.product_id = ci.product_id
+                JOIN store s ON s.store_id = p.store_id
+                WHERE ci.buyer_id = ?
+                ORDER BY s.store_name;
+            ");
+            $stmt->execute([$buyer_id]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $cart = [];
+            foreach ($rows as $r) {
+                $store = $r['store_name'];
+                if (!isset($cart[$store])) {
+                    $cart[$store] = [
+                        'store_id' => $r['store_id'],
+                        'store_name' => $r['store_name'],
+                        'items' => []
+                    ];
+                };
+                $cart[$store]['items'][] = $r;
+            }
+
+            echo json_encode([
+                'success' => true,
+                'infos' => $cart,
+                'buyer_id' => $buyer_id
+            ]);
+            break;
+
+        case 'add':
+            $input = json_decode(file_get_contents("php://input"), true);
+            $product_id = $input['product_id'] ?? null;
+            $quantity = $input['quantity'] ?? 1;
+
+            if (!$buyer_id || !$product_id) {
+                echo json_encode(['success' => false, 'message' => 'Missing buyer_id or product_id']);
+                break;
+            }
+
+            $checkStmt = $pdo->prepare("
+                SELECT cart_item_id, quantity 
+                FROM cart_item 
+                WHERE buyer_id = :buyer_id AND product_id = :product_id
+            ");
+            $checkStmt->execute([':buyer_id' => $buyer_id, ':product_id' => $product_id]);
+            $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($existing) {
+                $newQty = $existing['quantity'] + $quantity;
+                $updateStmt = $pdo->prepare("
+                    UPDATE cart_item
+                    SET quantity = :quantity, updated_at = NOW()
+                    WHERE cart_item_id = :id
+                ");
+                $updateStmt->execute([':quantity' => $newQty, ':id' => $existing['cart_item_id']]);
+                echo json_encode(['success' => true, 'message' => 'Quantity updated', 'quantity' => $newQty]);
+            } else {
+                $insertStmt = $pdo->prepare("
+                    INSERT INTO cart_item (buyer_id, product_id, quantity, created_at, updated_at)
+                    VALUES (:buyer_id, :product_id, :quantity, NOW(), NOW())
+                ");
+                $insertStmt->execute([
+                    ':buyer_id' => $buyer_id,
+                    ':product_id' => $product_id,
+                    ':quantity' => $quantity
+                ]);
+                echo json_encode(['success' => true, 'message' => 'Item added']);
+            }
+            break;
+
+        case 'delete':
+            $input = json_decode(file_get_contents("php://input"), true);
+            $cart_id = $input['cart_id'] ?? null;
+
+            if (!$cart_id) {
+                echo json_encode(['success' => false, 'message' => 'Missing cart_id']);
+                break;
+            }
+
+            $stmt = $pdo->prepare("
+                DELETE FROM cart_item
+                WHERE cart_item_id = :cart_id AND buyer_id = :buyer_id
+            ");
+            $stmt->execute([
+                ':cart_id' => $cart_id,
+                ':buyer_id' => $buyer_id
+            ]);
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Item removed from cart'
+            ]);
+            break;
+
+        case 'update':
+            $input = json_decode(file_get_contents("php://input"), true);
+            $cart_id = $input['cart_id'] ?? null;
+            $quantity = $input['quantity'] ?? null;
+
+            if (!$cart_id || !$quantity || $quantity < 1) {
+                echo json_encode(['success' => false, 'message' => 'Invalid cart_id or quantity']);
+                break;
+            }
+
+            $stmt = $pdo->prepare("
+                UPDATE cart_item
+                SET quantity = :quantity, updated_at = NOW()
+                WHERE cart_item_id = :cart_id AND buyer_id = :buyer_id
+            ");
+            $stmt->execute([
+                ':quantity' => $quantity,
+                ':cart_id' => $cart_id,
+                ':buyer_id' => $buyer_id
+            ]);
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Cart item updated',
+                'cart_id' => $cart_id,
+                'new_quantity' => $quantity
+            ]);
+            break;
+
+        case 'checkout':
+        $input = json_decode(file_get_contents("php://input"), true);
+        $cartItems = $input['cart'] ?? [];
+        $userId = $buyer_id;
+        $address = $input['shippingAddress'] ?? '';
+
+        if (empty($cartItems)) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'Cart is empty'
+            ]);
+            break;
+        }
+
+        if (empty($address)) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'Shipping address is required'
+            ]);
+            break;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            # Validasi semua products & hitung total dari database
+            $productIds = array_column($cartItems, 'product_id');
+            $placeholders = str_repeat('?,', count($productIds) - 1) . '?';
+            
+            $stmt = $pdo->prepare("
+                SELECT product_id, price, stock, product_name
+                FROM product
+                WHERE product_id IN ($placeholders)
+                FOR UPDATE
+            ");
+            $stmt->execute($productIds);
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            $productMap = [];
+            foreach ($products as $p) {
+                $productMap[$p['product_id']] = $p;
+            }
+
+            # Validasi dan hitung total yang sebenarnya
+            $calculatedTotal = 0;
+            $stores = [];
+            
+            foreach ($cartItems as $item) {
+                $productId = $item['product_id'];
+                
+                # Validasi product exists
+                if (!isset($productMap[$productId])) {
+                    throw new Exception("Product ID {$productId} not found");
+                }
+                
+                $dbProduct = $productMap[$productId];
+                
+                # Validasi stock
+                if ($dbProduct['stock'] < $item['quantity']) {
+                    throw new Exception("Stok tidak cukup untuk {$dbProduct['product_name']}. Tersedia: {$dbProduct['stock']}, diminta: {$item['quantity']}");
+                }
+                
+                # Use price dari database
+                $realPrice = $dbProduct['price'];
+                $subtotal = $realPrice * $item['quantity'];
+                $calculatedTotal += $subtotal;
+                
+                # Enrich item dengan data yang benar
+                $item['price'] = $realPrice;
+                $item['subtotal'] = $subtotal;
+                $item['product_name'] = $dbProduct['product_name'];
+                
+                # Group by store
+                $stores[$item['store_id']][] = $item;
+            }
+
+            # Cek saldo user
+            $stmt = $pdo->prepare('SELECT balance FROM "user" WHERE user_id = ? FOR UPDATE');
+            $stmt->execute([$userId]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$user) {
+                throw new Exception('User not found');
+            }
+            
+            if ($user['balance'] < $calculatedTotal) {
+                throw new Exception("Saldo tidak cukup. Saldo Anda: {$user['balance']}, Total belanja: {$calculatedTotal}");
+            }
+
+            # Process orders per store
+            $orderIds = [];
+
+            foreach ($stores as $storeId => $items) {
+                # Hitung total per toko
+                $storeTotal = array_sum(array_column($items, 'subtotal'));
+
+                # Insert order
+                $stmt = $pdo->prepare('
+                    INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, NOW())
+                    RETURNING order_id
+                ');
+                $stmt->execute([$userId, $storeId, $storeTotal, $address, 'waiting_approval']);
+                $orderId = $stmt->fetchColumn();
+                $orderIds[] = $orderId;
+
+                # Insert order items dan update stock
+                $stmtItem = $pdo->prepare('
+                    INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+                    VALUES (?, ?, ?, ?, ?)
+                ');
+                
+                $stmtStock = $pdo->prepare('
+                    UPDATE product 
+                    SET stock = stock - ? 
+                    WHERE product_id = ?
+                ');
+
+                foreach ($items as $item) {
+                    # Insert order item
+                    $stmtItem->execute([
+                        $orderId,
+                        $item['product_id'],
+                        $item['quantity'],
+                        $item['price'],
+                        $item['subtotal']
+                    ]);
+                    
+                    # Update stock
+                    $stmtStock->execute([
+                        $item['quantity'],
+                        $item['product_id']
+                    ]);
+                }
+
+                # Delete from cart
+                $cartIds = array_column($items, 'cart_item_id');
+                $in = str_repeat('?,', count($cartIds) - 1) . '?';
+                $stmtDel = $pdo->prepare("
+                    DELETE FROM cart_item 
+                    WHERE cart_item_id IN ($in) AND buyer_id = ?
+                ");
+                $stmtDel->execute([...$cartIds, $userId]);
+            }
+
+            $pdo->commit();
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Checkout berhasil',
+                'orders' => $orderIds,
+                'total_paid' => $calculatedTotal,
+                'remaining_balance' => $user['balance'] - $calculatedTotal
+            ]);
+
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            echo json_encode([
+                'success' => false, 
+                'message' => 'Checkout gagal: ' . $e->getMessage()
+            ]);
+        }
+        break;
+
+        default:
+            echo json_encode(['success' => false, 'message' => 'Invalid Action']);
+    }
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Database Error: ' . $e->getMessage()]);
+}
+?>
