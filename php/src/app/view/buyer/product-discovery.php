@@ -1,10 +1,10 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 
-// Check if user is authenticated and is a BUYER
-$authenticated = isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'BUYER';
-$user = $authenticated ? $_SESSION['user'] : null;
+$user = AuthMiddleware::getUser();
+$authenticated = AuthMiddleware::isAuthenticated();
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
