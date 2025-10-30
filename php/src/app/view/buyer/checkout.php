@@ -19,6 +19,34 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
     <!-- Load JS -->
     <script src="/public/javascript/checkAuth.js"></script>
-<script type="module" src="/public/javascript/checkout.js"></script>
+    <script type="module" src="/public/javascript/checkout.js"></script>
+    <script type="module">
+        import { renderCheckout } from '/public/javascript/checkout.js';
+
+        window.user = <?= json_encode($user) ?>;
+
+        checkAuth({
+            requireAuth: true,
+            allowedRoles: ['BUYER'],
+            redirectIfNotAuth: '/app/view/buyer/product-discovery.php',
+            onSuccess: function() {
+                // Render stlh checked
+                fetch('/app/controller/buyer/Get_checkout_items.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: selectedItems })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    window.userData = data.userData;
+                    renderCheckout(data.infos);
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('Terjadi kesalahan saat memuat data checkout.');
+                });
+            }
+        });
+    </script>
 </body>
 </html>
