@@ -1,0 +1,104 @@
+<?php
+require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
+
+$user = AuthMiddleware::getUser();
+$authenticated = AuthMiddleware::isAuthenticated();
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nimonspedia</title>
+    <link rel="stylesheet" href="/public/css/global.css">
+    <link rel="stylesheet" href="/public/css/guest.css">
+    <link rel="stylesheet" href="/public/css/components/guest-skeleton.css">
+    <link rel="stylesheet" href="/public/css/components/filter-bar.css">
+    <link rel="stylesheet" href="/public/css/components/product-card.css">
+</head>
+
+<body class="<?= $authenticated ? 'authenticated' : 'guest' ?>">
+    <!-- Product Skeleton Template -->
+    <template id="product-card-skeleton">
+        <div class="product-card skeleton">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-text w-80"></div>
+            <div class="skeleton-text w-60"></div>
+            <div class="skeleton-text w-40"></div>
+        </div>
+    </template>
+
+    <!-- Header -->
+    <header>
+        <?php if ($authenticated): ?>
+            <h1 class="auth-only">Welcome back, <span id="user-name"><?= htmlspecialchars($user['name']) ?></span>!</h1>
+        <?php else: ?>
+            <h1 class="guest-only">Welcome, Guest!</h1>
+            <p class="guest-only">You are currently not logged in. Please log in to access more features.</p>
+            <div class="guest-only">
+                <a href="/app/view/auth/login.php">Login</a> | 
+                <a href="/app/view/auth/register.php">Register</a>
+            </div>
+        <?php endif; ?>
+    </header>
+
+    <div class="product-page">
+        <!-- Category Filter -->
+        <section id="category-filter" class="category-bar">
+            <h2 class="category-title">Kategori Pilihan</h2>
+        </section>
+
+        <!-- Product Section -->
+        <section id="product-list" class="product-grid"></section>
+
+        <!-- Pagination -->
+        <div id="pagination" class="pagination-bar"></div>
+    </div>
+
+    <!-- JS -->
+    <script type="module">
+        import { fetchCategories, renderCategoryBar, refreshProducts } from "/public/javascript/components/filter-bar.js";
+        import { loadProductCardTemplate } from "/public/javascript/components/product-card.js";
+
+        const isAuthenticated = <?= $authenticated ? 'true' : 'false' ?>;
+
+        function showSkeletonCards(count = 6) {
+            const template = document.getElementById("product-card-skeleton");
+            const container = document.getElementById("product-list");
+            container.innerHTML = "";
+            for (let i = 0; i < count; i++) {
+                const clone = template.content.cloneNode(true);
+                container.appendChild(clone);
+            }
+        }
+
+        function hideSkeleton() {
+            document.getElementById("product-list").innerHTML = "";
+        }
+
+        document.body.style.opacity = '0';
+
+        (async () => {
+            await loadProductCardTemplate();
+
+            // Load Categories
+            const categories = await fetchCategories();
+            categories.unshift({ category_id: 0, name: "All" });
+            renderCategoryBar("category-filter", categories, isAuthenticated);
+
+            const params = new URLSearchParams(window.location.search);
+            const categoryId = params.get("category");
+
+            showSkeletonCards();
+            try {
+                await refreshProducts(categoryId, isAuthenticated);
+            } finally {
+                hideSkeleton();
+            }
+
+            document.body.style.opacity = '1';
+        })();
+    </script>
+</body>
+</html>

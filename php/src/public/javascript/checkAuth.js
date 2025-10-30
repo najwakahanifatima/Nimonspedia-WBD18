@@ -1,3 +1,5 @@
+
+// Fungsi untuk ngecek autentikasi user dan redirect (Untuk Page)
 function checkAuth(options) {
     options = options || {};
     
@@ -85,5 +87,34 @@ function checkAuth(options) {
         }
     };
     
+    xhr.send();
+}
+
+// Untuk nge cek saja (navbar)
+function isAuthenticated(callback) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/app/controller/checkAuth.php', true);
+    xhr.withCredentials = true;
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                if (response.authenticated) {
+                    // Sudah login, callback dengan role
+                    callback(true, response.user.role, response.user);
+                } else {
+                    // Belum login
+                    callback(false, null, null);
+                }
+            } catch (e) {
+                callback(false, null, null);
+            }
+        } else {
+            callback(false, null, null);
+        }
+    };
+    xhr.onerror = function() {
+        callback(false, null, null);
+    };
     xhr.send();
 }
