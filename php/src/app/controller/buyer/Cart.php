@@ -1,9 +1,15 @@
 <?php
 require_once __DIR__ . '/../../model/database.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
-AuthMiddleware::checkBuyer();
+$user = AuthMiddleware::getUser();
 
-$buyer_id = $_SESSION['user_id'];
+if (!$user) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+    exit;
+}
+
+$buyer_id = $user['user_id'];
 $action = $_GET['action'] ?? '';
 
 try {
