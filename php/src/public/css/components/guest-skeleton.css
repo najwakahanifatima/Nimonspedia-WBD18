@@ -1,0 +1,30 @@
+.skeleton {
+  animation: pulse 1.5s infinite ease-in-out;
+  background-color: #f3f3f3;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.skeleton-img {
+  height: 180px;
+  background: #e5e5e5;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.skeleton-text {
+  height: 16px;
+  background: #e0e0e0;
+  border-radius: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.w-80 { width: 80%; }
+.w-60 { width: 60%; }
+.w-40 { width: 40%; }
+
+@keyframes pulse {
+  0% { background-color: #f0f0f0; }
+  50% { background-color: #e0e0e0; }
+  100% { background-color: #f0f0f0; }
+}

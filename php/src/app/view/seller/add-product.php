@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Produk</title>
+    <link rel="stylesheet" href="../../../public/css/seller/add-product.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="/public/javascript/checkAuth.js"></script>
+</head>
+<body>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
+    <div class="page-header">
+        <div class="header-content">
+            <div class="header-left">
+                <button type="button" class="btn-back" onclick="goBack()" title="Kembali">
+                    ←
+                </button>
+                <h1 class="page-title">Tambah Produk</h1>
+            </div>
+            <div class="header-actions">
+                <button type="submit" class="btn btn-primary" id="submitFormBtn" disabled>Kirim</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Sidebar Kiri -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">
+                    <span class="icon">💡</span>
+                    <span>Saran</span>
+                </div>
+                <p class="sidebar-text">Melengkapi informasi produk bisa membantu meningkatkan eksposur produk.</p>
+            </div>
+
+            <!-- Changed from navigation tabs to progress indicator -->
+            <div class="progress-section">
+                <h3 class="progress-title">Progress Pengisian</h3>
+                <div class="progress-list">
+                    <div class="progress-item" data-section="informasi-dasar">
+                        <div class="progress-indicator">
+                            <span class="progress-number">1</span>
+                        </div>
+                        <div class="progress-info">
+                            <p class="progress-label">Informasi dasar</p>
+                            <p class="progress-status" id="status-informasi-dasar">Belum lengkap</p>
+                        </div>
+                    </div>
+                    <div class="progress-item" data-section="detail-produk">
+                        <div class="progress-indicator">
+                            <span class="progress-number">2</span>
+                        </div>
+                        <div class="progress-info">
+                            <p class="progress-label">Detail produk</p>
+                            <p class="progress-status" id="status-detail-produk">Belum lengkap</p>
+                        </div>
+                    </div>
+                    <div class="progress-item" data-section="info-penjualan">
+                        <div class="progress-indicator">
+                            <span class="progress-number">3</span>
+                        </div>
+                        <div class="progress-info">
+                            <p class="progress-label">Info penjualan</p>
+                            <p class="progress-status" id="status-info-penjualan">Belum lengkap</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Produk -->
+            <div class="preview-section">
+                <h3 class="preview-title">Pratinjau</h3>
+                <div class="preview-card">
+                    <div class="preview-image" id="previewImage">
+                        <span class="placeholder-icon">📦</span>
+                    </div>
+                    <div class="preview-content">
+                        <h4 class="preview-name" id="previewName">Nama Produk</h4>
+                        <p class="preview-price" id="previewPrice">Rp 0</p>
+                        <p class="preview-store" id="previewStore">Nama Toko</p>
+                        <span class="preview-category" id="previewCategory">Kategori</span>
+                        <p class="preview-stock" id="previewStock">Stok: 0</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="content">
+            <form id="productForm">
+                <!-- Section: Informasi Dasar -->
+                <section id="informasi-dasar" class="form-section">
+                    <h2 class="section-title">Informasi dasar</h2>
+
+                    <!-- Gambar Produk -->
+                    <div class="form-group">
+                        <label for="gambar" class="label-required">Gambar</label>
+                        <p class="form-hint">Dimensi: 600 x 600 piksel. Ukuran maks. file: 10 MB (Maks. 9 file). Format: JPG, JPEG, PNG.</p>
+                        
+                        <div class="image-upload-area" id="imageUploadArea">
+                            <div class="upload-placeholder">
+                                <span class="upload-icon">📤</span>
+                                <p>Unggah gambar utama</p>
+                            </div>
+                            <input type="file" id="gambar" name="photo" accept="image/*" style="display: none;">
+                        </div>
+
+                        <div id="imagePreview" class="image-preview"></div>
+                    </div>
+
+                    <!-- Nama Produk -->
+                    <div class="form-group">
+                        <label for="nama_produk" class="label-required">Nama produk</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="nama_produk" name="name" placeholder="" maxlength="255" required>
+                            <span class="char-count"><span id="namaCount">0</span>/255</span>
+                        </div>
+                    </div>
+
+                    <!-- Kategori -->
+                    <div class="form-group">
+                        <label for="kategori" class="label-required">Kategori</label>
+                        <select id="kategori" name="category_ids[]" required>
+                            <option value="">Pilih Kategori</option>
+                        </select>
+                    </div>
+                </section>
+
+                <!-- Section: Detail Produk -->
+                <section id="detail-produk" class="form-section">
+                    <h2 class="section-title">Detail produk</h2>
+
+                    <!-- Deskripsi -->
+                    <div class="form-group">
+                        <label for="deskripsi" class="label-required">Deskripsi</label>
+                        <div id="quill-editor" class="quill-editor"></div>
+                        <textarea id="deskripsi" name="description" style="display: none;" required></textarea>
+                        <p class="form-hint"><span id="deskripsiCount">0</span>/2000 karakter</p>
+                    </div>
+                </section>
+
+                <!-- Section: Info Penjualan -->
+                <section id="info-penjualan" class="form-section">
+                    <h2 class="section-title">Info penjualan</h2>
+
+                    <div class="form-row">
+                        <!-- Harga Jual -->
+                        <div class="form-group">
+                            <label for="harga_jual" class="label-required">Harga Jual</label>
+                            <div class="input-wrapper">
+                                <span class="currency">Rp</span>
+                                <input type="number" id="harga_jual" name="price" placeholder="0" min="0" required>
+                            </div>
+                        </div>
+
+                        <!-- Kuantitas -->
+                        <div class="form-group">
+                            <label for="kuantitas" class="label-required">Kuantitas</label>
+                            <input type="number" id="kuantitas" name="stock" placeholder="0" min="0" required>
+                        </div>
+                    </div>
+                </section>
+            </form>
+        </main>
+    </div>
+
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <script src="../../../public/javascript/seller/add-product.js"></script>
+</body>
+</html>
