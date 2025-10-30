@@ -1,0 +1,98 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #fff;
+  padding: 0 32px;
+  height: 56px;
+  border-bottom: 2px solid #eee;
+}
+.navbar-logo img {
+  height: 32px;
+}
+.navbar-link {
+  margin: 0 16px;
+  color: #222;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.navbar-icon {
+  position: relative;
+  margin: 0 16px;
+}
+.cart-img {
+  height: 24px;
+  width: 24px;
+  vertical-align: middle;
+}
+
+.navbar-balance {
+  margin: 0 16px;
+  color: #222;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.navbar-divider {
+  display: inline-block;
+  width: 1px;
+  height: 28px;
+  background: #e0e0e0;
+  margin: 0 12px;
+  vertical-align: middle;
+}
+
+.navbar-dropdown {
+  position: relative;
+  display: inline-block;
+}
+.navbar-user-btn {
+  background: none;
+  border: none;
+  font-size: 1em;
+  cursor: pointer;
+  color: #222;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.navbar-user-img {
+  height: 24px;
+  width: 24px;
+  margin-right: 6px;
+}
+.navbar-dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background: #fff;
+  min-width: 140px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  z-index: 10;
+}
+.navbar-dropdown:hover .navbar-dropdown-content {
+  display: block;
+}
+.navbar-dropdown-content a {
+  display: block;
+  padding: 10px 16px;
+  color: #222;
+  text-decoration: none;
+  font-size: 0.98em;
+}
+.navbar-dropdown-content a:hover {
+  background: #f0f0f0;
+}
+
+.navbar-link:hover,
+.navbar-icon:hover,
+.navbar-balance:hover,
+.navbar-user-btn:hover {
+  background: #e0e0e0;
+  border-radius: 8px;
+  transition: background 0.3s;
+}
