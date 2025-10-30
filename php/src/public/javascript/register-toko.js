@@ -97,10 +97,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 try {
                     const response = JSON.parse(xhr.responseText);
                     if (response.success) {
-                        // Hapus sessionStorage
-                        sessionStorage.removeItem('registerData');
-                        
-                        window.location.href = response.redirect;
+                        showLoading();
+                        setTimeout(function() {
+                            hideLoading();
+                            sessionStorage.removeItem('registerData');
+                            window.location.href = response.redirect;
+                        }, 2000);
                     } else {
                         showCustomAlert('error', 'Error: ' + response.message);
                     }
