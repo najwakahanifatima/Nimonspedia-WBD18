@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Toko | Nimonspedia</title>
     <link rel="icon" href="/public/img/favicon.svg">
-    <link rel="stylesheet" href="/public/css/register.css">
+    <link rel="stylesheet" href="/public/css/register-toko.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
@@ -27,17 +27,22 @@
                         <a href="/app/view/auth/register.php">Back</a>
                     </span>
                 </div>
-                <form id="registerForm" class="register-form" method="POST">
-                    <div class="form-group">
-                        <label for="name">Nama Toko</label>
-                        <input type="text" id="name" name="name" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="email">Deskripsi Toko</label>
-                        <input type="text" id="email" name="email" required placeholder="Contoh: Toko Elektronik">
-                    </div>
-                    <button type="submit" class="register-btn">Daftar</button>
-                </form>
+                    <form id="registerTokoForm" class="register-toko-form" method="POST" enctype="multipart/form-data">
+                        <div class="register-toko-group">
+                            <label for="nama_toko">Nama Toko</label>
+                            <input type="text" id="nama_toko" name="nama_toko" maxlength="100" required placeholder="Nama Toko">
+                        </div>
+                        <div class="register-toko-group">
+                            <label for="deskripsi_toko">Deskripsi Toko</label>
+                            <textarea id="deskripsi_toko" name="deskripsi_toko" rows="5" required placeholder="Deskripsi toko, produk, layanan, dll"></textarea>
+                        </div>
+                        <div class="register-toko-group">
+                            <label for="logo_toko">Logo Toko</label>
+                            <input type="file" id="logo_toko" name="logo_toko" accept="image/*" required>
+                            <div class="register-toko-logo-preview" id="logoPreview"></div>
+                        </div>
+                        <button type="submit" class="register-toko-btn">Daftar Toko</button>
+                    </form>
                 <div class="register-terms">
                     Dengan mendaftar, saya menyetujui <a href="#">Syarat &amp; Ketentuan</a> serta <a href="#">Kebijakan Privasi Nimonspedia</a>.
                 </div>
@@ -53,7 +58,7 @@
             redirectIfNotAuth: null
         });
     </script>
-    <script src="/public/javascript/register.js"></script>
+    <script src="/public/javascript/register-toko.js"></script>
     
 </body>
 </html>

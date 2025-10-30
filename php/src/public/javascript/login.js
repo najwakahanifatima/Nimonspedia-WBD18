@@ -4,16 +4,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const submitButton = loginForm.querySelector('button[type="submit"]');
     const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
     const loginBtn = document.querySelector('.login-btn');
     const helpLink = document.querySelector('.login-help-link');
     const helpPopup = document.getElementById('help-popup');
     const helpClose = document.querySelector('.help-popup-close');
 
-    emailInput.addEventListener('input', function (e) {
-        loginBtn.disabled = !emailInput.value.trim();
-    });
+    function checkLoginValidity() {
+        const emailValid = emailInput.value.trim().length > 0;
+        const passwordValid = passwordInput && passwordInput.value.trim().length > 0;
+        loginBtn.disabled = !(emailValid && passwordValid);
+    }
 
-        if (helpLink && helpPopup) {
+    emailInput.addEventListener('input', checkLoginValidity);
+    passwordInput.addEventListener('input', checkLoginValidity);
+    
+
+
+
+    if (helpLink && helpPopup) {
         helpLink.addEventListener('click', function (e) {
             e.preventDefault();
             helpPopup.style.display = 'flex';

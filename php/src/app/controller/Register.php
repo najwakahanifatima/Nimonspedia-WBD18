@@ -35,7 +35,7 @@ try {
         throw new Exception('Passwords do not match');
     }
 
-    if (!in_array($role, ['BUYER', 'SELLER'])) {
+    if ($role !== 'BUYER') {
         throw new Exception('Invalid role selected');
     }
 

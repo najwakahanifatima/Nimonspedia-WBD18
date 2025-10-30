@@ -1,9 +1,21 @@
 document.addEventListener('DOMContentLoaded', function() {
     const registerForm = document.getElementById('registerForm');
     const submitButton = registerForm.querySelector('button[type="submit"]');
-    
     const passwordInput = document.getElementById('password');
     const confirmPasswordInput = document.getElementById('confirm_password');
+    const roleInput = registerForm.role;
+    const nameInput = registerForm.name;
+    const emailInput = registerForm.email;
+    const addressInput = registerForm.address;
+    
+    const savedData = sessionStorage.getItem('registerData');
+    if (savedData) {
+        const formData = JSON.parse(savedData);
+        Object.keys(formData).forEach(function(key) {
+            const input = document.querySelector('#registerForm [name="' + key + '"]');
+            if (input) input.value = formData[key];
+        });
+    }
     
     confirmPasswordInput.addEventListener('input', function() {
         if (this.value && passwordInput.value !== this.value) {
@@ -25,6 +37,24 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+
+    function checkFormValidity() {
+        const nameValid = nameInput.value.trim().length > 0;
+        const emailValid = emailInput.value.trim().length > 0;
+        const passwordValid = passwordInput.value.length >= 8;
+        const confirmPasswordValid = confirmPasswordInput.value === passwordInput.value && confirmPasswordInput.value.length >= 8;
+        const roleValid = roleInput.value.trim().length > 0;
+        const addressValid = addressInput.value.trim().length > 0;
+        submitButton.disabled = !(nameValid && emailValid && passwordValid && confirmPasswordValid && roleValid && addressValid);
+    }
+
+    [nameInput, emailInput, passwordInput, confirmPasswordInput, roleInput, addressInput].forEach(input => {
+        input.addEventListener('input', checkFormValidity);
+        input.addEventListener('change', checkFormValidity);
+    });
+
+    // Untuk enable jika sudah terisi oleh sessionStorage
+    checkFormValidity();
     
     registerForm.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -41,6 +71,17 @@ document.addEventListener('DOMContentLoaded', function() {
         if (password.length < 8) {
             alert('Password must be at least 8 characters!');
             passwordInput.focus();
+            return;
+        }
+
+        if (roleInput.value === 'SELLER') {
+            // Simpan data form ke sessionStorage
+            const formData = {};
+            new FormData(registerForm).forEach((value, key) => formData[key] = value);
+            sessionStorage.setItem('registerData', JSON.stringify(formData));
+
+            // Redirect ke halaman daftar toko
+            window.location.href = '/app/view/auth/register-toko.php';
             return;
         }
         
