@@ -104,8 +104,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     const response = JSON.parse(xhr.responseText);
                     
                     if (response.success) {
-                        
-                        window.location.href = response.redirect;
+                        showLoading();
+                        setTimeout(function() {
+                            hideLoading();
+                            window.location.href = response.redirect; 
+                        }, 2000);
                     } else {
                         showCustomAlert('error', 'Error: ' + response.message);
                     }

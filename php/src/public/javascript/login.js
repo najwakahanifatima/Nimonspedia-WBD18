@@ -73,7 +73,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     if (response.success) {
                         if (response.redirect) {
-                            window.location.href = response.redirect;
+                        showLoading();
+                        setTimeout(function() {
+                            hideLoading();
+                            window.location.href = response.redirect; 
+                        }, 2000); 
                         }
                     } else {
                         showCustomAlert('error', response.message || 'Login failed');
