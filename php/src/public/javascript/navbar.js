@@ -1,0 +1,299 @@
+function GetBalanceAndUpdate(role) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/app/controller/Layout/navbar.php', true);
+    xhr.withCredentials = true;
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    if (role === 'BUYER') {
+                        var balanceElem = document.getElementById('buyer-balance');
+                        if (balanceElem) {
+                            balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                        }
+                    } else if (role === 'SELLER') {
+                        var balanceElem = document.getElementById('seller-balance');
+                        if (balanceElem) {
+                            balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+    };
+    xhr.send();
+}
+
+// Toggle dropdown saat balance diklik (desktop)
+document.addEventListener('click', function(e) {
+    const balanceElem = document.getElementById('buyer-balance');
+    const dropdown = document.getElementById('topupDropdown');
+    if (balanceElem && dropdown) {
+        if (balanceElem.contains(e.target)) {
+            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        }
+        else if (dropdown.contains(e.target)) {
+            // Do nothing
+        } 
+        else {
+            dropdown.style.display = 'none';
+        }
+    }
+});
+
+// Handler tombol Confirm (desktop)
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('topup-confirm-btn')) {
+        const input = e.target.closest('.topup-dropdown').querySelector('.topup-input');
+        const nominal = parseInt(input.value, 10);
+        if (isNaN(nominal) || nominal < 1) {
+            alert('Masukkan nominal topup yang valid!');
+            return;
+        }
+
+        // POST endpoint navbar.php
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/app/controller/Layout/navbar.php', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.withCredentials = true;
+        xhr.onload = function() {
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    // Update balance di navbar
+                    var balanceElem = document.getElementById('buyer-balance');
+                    if (balanceElem) {
+                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+                    }
+                    alert('Topup berhasil!');
+                } else {
+                    alert(response.message || 'Topup gagal!');
+                }
+            } catch (err) {
+                alert('Topup gagal!');
+            }
+            input.value = '';
+            e.target.closest('.topup-dropdown').style.display = 'none';
+        };
+        xhr.onerror = function() {
+            alert('Network error!');
+        };
+        xhr.send('amount=' + encodeURIComponent(nominal));
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    isAuthenticated(function(isAuth, role, user) {
+        const center = document.getElementById('navbar-center');
+        center.innerHTML = '';
+
+        if (!isAuth) {
+            center.innerHTML = `
+                <a href="/app/view/auth/login.php" class="navbar-link">Login</a>
+                <a href="/app/view/auth/register.php" class="navbar-link">Daftar</a>
+            `;
+        } else if (role === 'BUYER') {
+            center.innerHTML = `
+                <a href="#" class="navbar-icon">
+                    <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
+                </a>
+                <span class="navbar-balance-wrapper">
+                    <span class="navbar-balance" id="buyer-balance">
+                        Balance: Rp ...
+                    </span>
+                    <div class="topup-dropdown" id="topupDropdown" >
+                        <input type="number" min="1" placeholder="Nominal Topup" class="topup-input">
+                        <button type="button" class="topup-confirm-btn">Confirm</button>
+                    </div>
+                </span>
+                <span class="navbar-divider"></span>
+                <div class="navbar-dropdown">
+                    <button class="navbar-user-btn">
+                        <img src="/public/img/profile.svg" class="navbar-user-img" alt="Profile"> ${user.name}
+                    </button>
+                    <div class="navbar-dropdown-content">
+                        <a href="/app/view/auth/profil.php">Profile</a>
+                        <a href="#">Order History</a>
+                        <a href="#">Logout</a>
+                    </div>
+                </div>
+            `;
+            GetBalanceAndUpdate('BUYER');
+        } else if (role === 'SELLER') {
+            center.innerHTML = `
+                <a href="#" class="navbar-link">Dashboard</a>
+                
+                <a href="#" class="navbar-link">Produk</a>
+                
+                <a href="#" class="navbar-link">Orders</a>
+                
+                <span class="navbar-balance" id="seller-balance">
+                    Balance: Rp ...
+                </span>
+                <span class="navbar-divider"></span>
+                <a href="#" class="navbar-link">Logout</a>
+            `;
+            GetBalanceAndUpdate('SELLER');
+        }
+    });
+
+    window.formatRupiah = function(num) {
+        return num.toLocaleString('id-ID');
+    };
+});
+
+// Mobile hamburger menu toggle & popup topup
+document.addEventListener('DOMContentLoaded', function() {
+    const hamburgerBtn = document.getElementById('navbarHamburgerBtn');
+    const mobileMenu = document.getElementById('navbarMobileMenu');
+    let mobileMenuHtml = '';
+
+    // Buat overlay popup di body jika belum ada
+    let overlay = document.getElementById('topupPopupOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'topup-popup-overlay';
+        overlay.id = 'topupPopupOverlay';
+        document.body.appendChild(overlay);
+    }
+
+    // Render isi menu mobile, tapi belum ditampilkan
+    isAuthenticated(function(isAuth, role, user) {
+        if (!isAuth) {
+            mobileMenuHtml = `
+                <a href="/app/view/auth/login.php" class="navbar-mobile-item">Login</a>
+                <a href="/app/view/auth/register.php" class="navbar-mobile-item">Daftar</a>
+            `;
+        } else if (role === 'BUYER') {
+            mobileMenuHtml = `
+                <a href="#" class="navbar-mobile-item">Cart</a>
+                <span class="navbar-mobile-balance" id="mobileBalanceBtn">
+                    Balance: Rp ...
+                </span>
+                <a href="/app/view/auth/profil.php" class="navbar-mobile-item">Profile</a>
+                <a href="#" class="navbar-mobile-item">Order History</a>
+                <a href="#" class="navbar-mobile-item">Logout</a>
+            `;
+        } else if (role === 'SELLER') {
+            mobileMenuHtml = `
+                <a href="#" class="navbar-mobile-item">Dashboard</a>
+                <a href="#" class="navbar-mobile-item">Produk</a>
+                <a href="#" class="navbar-mobile-item">Orders</a>
+                <span class="navbar-mobile-balance" style="background:#f5f7fa;cursor:default;">
+                    Balance: Rp ...
+                </span>
+                <a href="#" class="navbar-mobile-item">Logout</a>
+            `;
+        }
+        // Isi menu, tapi belum ditampilkan
+        mobileMenu.innerHTML = mobileMenuHtml;
+        mobileMenu.classList.remove('active');
+
+        // Ambil balance dari endpoint, update elemen di mobile
+        if (role === 'BUYER') {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/app/controller/Layout/navbar.php', true);
+            xhr.withCredentials = true;
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        var response = JSON.parse(xhr.responseText);
+                        if (response.success && response.role === 'BUYER') {
+                            var balanceElem = document.getElementById('mobileBalanceBtn');
+                            if (balanceElem) {
+                                balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                            }
+                        }
+                    } catch (e) {}
+                }
+            };
+            xhr.send();
+        }
+
+        // Popup topup untuk mobile balance
+        setTimeout(function() {
+            const balanceBtn = document.getElementById('mobileBalanceBtn');
+            if (balanceBtn && role === 'BUYER') {
+                balanceBtn.onclick = function(e) {
+                    e.stopPropagation();
+                    overlay.innerHTML = `
+                        <div class="topup-popup" style="position:relative;">
+                            <button class="topup-popup-close" id="topupPopupCloseBtn">&times;</button>
+                            <div class="topup-popup-title">Top Up Balance</div>
+                            <input type="number" min="1" placeholder="Nominal Topup" class="topup-popup-input" id="topupPopupInput">
+                            <button type="button" class="topup-popup-confirm-btn" id="topupPopupConfirmBtn">Confirm</button>
+                        </div>
+                    `;
+                    overlay.classList.add('active');
+                    document.getElementById('topupPopupCloseBtn').onclick = function() {
+                        overlay.classList.remove('active');
+                    };
+                    document.getElementById('topupPopupConfirmBtn').onclick = function() {
+                        const input = document.getElementById('topupPopupInput');
+                        const nominal = parseInt(input.value, 10);
+                        if (isNaN(nominal) || nominal < 1) {
+                            alert('Masukkan nominal topup yang valid!');
+                            return;
+                        }
+                        // AJAX POST ke endpoint navbar.php
+                        const xhr = new XMLHttpRequest();
+                        xhr.open('POST', '/app/controller/Layout/navbar.php', true);
+                        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                        xhr.withCredentials = true;
+                        xhr.onload = function() {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                if (response.success) {
+                                    // Update balance di mobile setelah topup
+                                    var balanceElem = document.getElementById('mobileBalanceBtn');
+                                    if (balanceElem) {
+                                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+                                    }
+                                    alert('Topup berhasil!');
+                                } else {
+                                    alert(response.message || 'Topup gagal!');
+                                }
+                            } catch (err) {
+                                alert('Topup gagal!');
+                            }
+                            input.value = '';
+                            overlay.classList.remove('active');
+                        };
+                        xhr.onerror = function() {
+                            alert('Network error!');
+                        };
+                        xhr.send('amount=' + encodeURIComponent(nominal));
+                    };
+                };
+            }
+        }, 200);
+    });
+
+    // Tampilkan menu saat hamburger diklik
+    if (hamburgerBtn) {
+        hamburgerBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            mobileMenu.classList.toggle('active');
+        });
+    }
+
+    // Hide menu on click outside
+    document.addEventListener('click', function(e) {
+        if (mobileMenu.classList.contains('active') && !mobileMenu.contains(e.target) && e.target !== hamburgerBtn) {
+            mobileMenu.classList.remove('active');
+        }
+        // Hide popup topup jika klik di luar
+        if (overlay.classList.contains('active') && !overlay.contains(e.target)) {
+            overlay.classList.remove('active');
+        }
+    });
+
+    // Jika lebar layar > 700px tutup mobile menu
+    window.addEventListener('resize', function() {
+        const mobileMenu = document.getElementById('navbarMobileMenu');
+        if (window.innerWidth > 700 && mobileMenu && mobileMenu.classList.contains('active')) {
+            mobileMenu.classList.remove('active');
+        }
+    });
+});
