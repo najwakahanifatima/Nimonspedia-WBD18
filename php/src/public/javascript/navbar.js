@@ -115,24 +115,24 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="navbar-dropdown-content">
                         <a href="/app/view/auth/profil.php">Profile</a>
                         <a href="#">Order History</a>
-                        <a href="#">Logout</a>
+                        <a href="/app/controller/logout.php">Logout</a>
                     </div>
                 </div>
             `;
             GetBalanceAndUpdate('BUYER');
         } else if (role === 'SELLER') {
             center.innerHTML = `
-                <a href="#" class="navbar-link">Dashboard</a>
+                <a href="/seller/dashboard" class="navbar-link">Dashboard</a>
                 
-                <a href="#" class="navbar-link">Produk</a>
+                <a href="/seller/products" class="navbar-link">Produk</a>
                 
-                <a href="#" class="navbar-link">Orders</a>
+                <a href="/seller/orders" class="navbar-link">Orders</a>
                 
                 <span class="navbar-balance" id="seller-balance">
                     Balance: Rp ...
                 </span>
                 <span class="navbar-divider"></span>
-                <a href="#" class="navbar-link">Logout</a>
+                <a href="/app/controller/logout.php" class="navbar-link">Logout</a>
             `;
             GetBalanceAndUpdate('SELLER');
         }
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </span>
                 <a href="/app/view/auth/profil.php" class="navbar-mobile-item">Profile</a>
                 <a href="#" class="navbar-mobile-item">Order History</a>
-                <a href="#" class="navbar-mobile-item">Logout</a>
+                <a href="/app/controller/logout.php" class="navbar-mobile-item">Logout</a>
             `;
         } else if (role === 'SELLER') {
             mobileMenuHtml = `
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span class="navbar-mobile-balance" style="background:#f5f7fa;cursor:default;">
                     Balance: Rp ...
                 </span>
-                <a href="#" class="navbar-mobile-item">Logout</a>
+                <a href="/app/controller/logout.php" class="navbar-mobile-item">Logout</a>
             `;
         }
         // Isi menu, tapi belum ditampilkan

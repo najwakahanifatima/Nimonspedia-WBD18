@@ -56,6 +56,7 @@ class AuthMiddleware {
             'email' => $_SESSION['email'] ?? '',
             'role' => $_SESSION['role'] ?? '',
             'name' => $_SESSION['name'] ?? '',
+            'address' => $_SESSION['address'] ?? '',
         ];
     }
     

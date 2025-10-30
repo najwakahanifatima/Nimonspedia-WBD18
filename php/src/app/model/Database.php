@@ -30,7 +30,7 @@ class Database {
                 throw new PDOException("Database connection failed: " . $e->getMessage());
             }
         }
-        
+
         return $this->pdo;
     }
 }
