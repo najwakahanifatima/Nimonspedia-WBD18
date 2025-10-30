@@ -1,27 +1,12 @@
 <?php
 session_start();
-
-header('Content-Type: application/json');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-    exit;
-}
-
+$_SESSION = [];
+session_unset();
 session_destroy();
 
-// Clear session cookie
-if (ini_get("session.use_cookies")) {
-    $params = session_get_cookie_params();
-    setcookie(session_name(), '', time() - 42000,
-        $params["path"], $params["domain"],
-        $params["secure"], $params["httponly"]
-    );
+foreach ($_COOKIE as $key => $value) {
+    setcookie($key, '', time() - 3600, '/');
 }
-
-echo json_encode([
-    'success' => true,
-    'message' => 'Logged out successfully'
-]);
+header('Location: ' . $_SERVER['HTTP_REFERER']);
+exit;
 ?>
