@@ -1,16 +1,9 @@
-// ============================================
-// Products Management JavaScript
-// ============================================
-
 let currentPage = 1;
 let currentLimit = 8;
 let searchTimeout;
 let currentStatus = '';
 let stockEmptyOnly = false;
 
-// ============================================
-// Initialization
-// ============================================
 
 // Initialize when page loads
 checkAuth({
@@ -24,10 +17,6 @@ checkAuth({
         loadProducts();
     }
 });
-
-// ============================================
-// Event Listeners Setup
-// ============================================
 
 function setupEventListeners() {
     // Search input with debounce
@@ -80,10 +69,6 @@ function setupEventListeners() {
     });
 }
 
-// ============================================
-// Data Loading Functions
-// ============================================
-
 // Load Product Counts for Tabs
 function loadProductCounts() {
     fetch('/api/seller/products/counts')
@@ -98,7 +83,6 @@ function loadProductCounts() {
     .catch(error => console.error('Error loading counts:', error));
 }
 
-// Load Categories
 function loadCategories() {
     fetch('/api/seller/products/categories')
     .then(response => response.json())
@@ -116,7 +100,6 @@ function loadCategories() {
     .catch(error => console.error('Error loading categories:', error));
 }
 
-// Load Products
 function loadProducts() {
     const search = document.getElementById('searchInput').value;
     const category = document.getElementById('categoryFilter').value;
@@ -164,11 +147,6 @@ function loadProducts() {
     });
 }
 
-// ============================================
-// Display Functions
-// ============================================
-
-// Display Products in Table
 function displayProducts(products) {
     const tbody = document.getElementById('productsBody');
     tbody.innerHTML = '';
@@ -218,7 +196,6 @@ function displayPagination(pagination) {
     const pageNumbers = document.getElementById('pageNumbers');
     pageNumbers.innerHTML = '';
 
-    // Show max 5 page numbers
     const startPage = Math.max(1, pagination.current_page - 2);
     const endPage = Math.min(pagination.total_pages, startPage + 4);
 
@@ -273,16 +250,10 @@ function showEmptyState() {
     document.getElementById('emptyState').style.display = 'block';
 }
 
-// ============================================
-// Action Functions
-// ============================================
-
-// Edit Product
 function editProduct(productId) {
     window.location.href = `/seller/products/edit?id=${productId}`;
 }
 
-// Delete Product
 function deleteProduct(productId) {
     if (confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
         fetch(`/api/seller/products/${productId}`, {
@@ -305,11 +276,6 @@ function deleteProduct(productId) {
     }
 }
 
-// ============================================
-// Utility Functions
-// ============================================
-
-// Escape HTML to prevent XSS
 function escapeHtml(text) {
     const map = {
         '&': '&amp;',
@@ -321,21 +287,15 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
-// Show Success Message
+
 function showSuccess(message) {
-    alert(message); // You can replace this with a better notification system
+    alert(message); 
 }
 
-// Show Error Message
 function showError(message) {
-    alert(message); // You can replace this with a better notification system
+    alert(message); 
 }
 
-// ============================================
-// Additional Styles for Stock Empty
-// ============================================
-
-// Add this CSS class dynamically if needed
 const style = document.createElement('style');
 style.textContent = `
     .stock-empty {

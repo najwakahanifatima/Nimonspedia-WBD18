@@ -1,5 +1,3 @@
-// Navigation antar section
-
 // Image upload handler
 const imageUploadArea = document.getElementById("imageUploadArea")
 const imageInput = document.getElementById("gambar")
@@ -11,6 +9,7 @@ checkAuth({
     redirectIfNotAuth: '/public/guest.php',
     onSuccess: function(data) {
         loadCategories();
+        loadStoreInfo();
         updateProgress();
     }
 });
@@ -21,14 +20,12 @@ imageInput.addEventListener("change", function (e) {
   const file = e.target.files[0]
 
   if (file) {
-    // Validasi ukuran file
     if (file.size > 10 * 1024 * 1024) {
       alert("File terlalu besar. Maksimal 10MB")
       this.value = ""
       return
     }
 
-    // Validasi tipe file
     if (!file.type.startsWith("image/")) {
       alert("File harus berupa gambar")
       this.value = ""
@@ -44,8 +41,6 @@ imageInput.addEventListener("change", function (e) {
                     <button type="button" class="remove-btn" onclick="removeImage()">×</button>
                 </div>
             `
-
-      // Update preview di sidebar
       document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`
       updateProgress()
     }
@@ -111,7 +106,7 @@ function updateProgress() {
     document.getElementById("kuantitas").value !== "" && Number.parseInt(document.getElementById("kuantitas").value) >= 0
   const infoPenjualanComplete = hasHarga && hasKuantitas
 
-  // Check if all sections are complete
+  // Check kalau kelar
   const allComplete = infoDasarComplete && detailProdukComplete && infoPenjualanComplete
 
   // Update submit button
@@ -120,7 +115,7 @@ function updateProgress() {
   submitBtn.style.background = allComplete ? "#1ba098" : "#666"
   submitBtn.style.cursor = allComplete ? "pointer" : "not-allowed"
 
-  // Update progress indicators
+  // Update progress indicator
   const progressItems = document.querySelectorAll(".progress-item")
 
   progressItems.forEach((item) => {
@@ -146,31 +141,48 @@ function updateProgress() {
   })
 }
 
-// Load categories
-function loadCategories() {
-  fetch("/api/seller/products/categories")
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.success) {
-        const select = document.getElementById("kategori")
-        data.data.forEach((category) => {
-          const option = document.createElement("option")
-          option.value = category.category_id
-          option.textContent = category.name
-          select.appendChild(option)
-        })
-      }
+function loadStoreInfo() {
+    fetch('/api/seller/store')
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('previewStore').textContent = data.data.store_name || 'Nama Toko';
+        }
     })
-    .catch((error) => console.error("Error loading categories:", error))
+    .catch(error => console.error('Error loading store info:', error));
 }
 
-// Form submission
+// Update kategori selection dengan preview
+document.getElementById("kategori").addEventListener("change", function () {
+    const selectedOption = this.options[this.selectedIndex];
+    const categoryText = selectedOption.text !== 'Pilih Kategori' ? selectedOption.text : 'Kategori';
+    document.getElementById("previewCategory").textContent = categoryText;
+    updateProgress();
+});
+
+// Load categories dengan update preview
+function loadCategories() {
+    fetch("/api/seller/products/categories")
+    .then((response) => response.json())
+    .then((data) => {
+        if (data.success) {
+            const select = document.getElementById("kategori");
+            data.data.forEach((category) => {
+                const option = document.createElement("option");
+                option.value = category.category_id;
+                option.textContent = category.name;
+                select.appendChild(option);
+            });
+        }
+    })
+    .catch((error) => console.error("Error loading categories:", error));
+}
+
 document.getElementById("productForm").addEventListener("submit", function (e) {
   e.preventDefault()
 
   const submitBtn = document.getElementById("submitFormBtn")
   
-  // Check if button is disabled
   if (submitBtn.disabled) {
     alert("Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
     return
@@ -205,7 +217,6 @@ document.getElementById("productForm").addEventListener("submit", function (e) {
     })
 })
 
-// Submit button click handler (untuk handle klik tombol di header)
 document.getElementById("submitFormBtn").addEventListener("click", function(e) {
   e.preventDefault()
   
@@ -214,16 +225,13 @@ document.getElementById("submitFormBtn").addEventListener("click", function(e) {
     return
   }
   
-  // Trigger form submission
   document.getElementById("productForm").dispatchEvent(new Event('submit'))
 })
 
-// Navigation functions
 function goBack() {
   window.location.href = "/seller/products"
 }
 
-// Load categories on page load
 document.addEventListener("DOMContentLoaded", () => {
   updateProgress()
 })

@@ -67,7 +67,7 @@
                     </div>
                 </div>
             </div>
-
+            
             <!-- Preview Produk -->
             <div class="preview-section">
                 <h3 class="preview-title">Pratinjau</h3>
@@ -78,6 +78,8 @@
                     <div class="preview-content">
                         <h4 class="preview-name" id="previewName">Nama Produk</h4>
                         <p class="preview-price" id="previewPrice">Rp 0</p>
+                        <p class="preview-store" id="previewStore">Nama Toko</p>
+                        <span class="preview-category" id="previewCategory">Kategori</span>
                         <p class="preview-stock" id="previewStock">Stok: 0</p>
                     </div>
                 </div>
@@ -102,7 +104,7 @@
                                 <span class="upload-icon">📤</span>
                                 <p>Unggah gambar utama</p>
                             </div>
-                            <input type="file" id="gambar" name="gambar" accept="image/*" style="display: none;">
+                            <input type="file" id="gambar" name="photo" accept="image/*" style="display: none;">
                         </div>
 
                         <div id="imagePreview" class="image-preview"></div>
@@ -112,7 +114,7 @@
                     <div class="form-group">
                         <label for="nama_produk" class="label-required">Nama produk</label>
                         <div class="input-wrapper">
-                            <input type="text" id="nama_produk" name="nama_produk" placeholder="" maxlength="255" required>
+                            <input type="text" id="nama_produk" name="name" placeholder="" maxlength="255" required>
                             <span class="char-count"><span id="namaCount">0</span>/255</span>
                         </div>
                     </div>
@@ -120,7 +122,7 @@
                     <!-- Kategori -->
                     <div class="form-group">
                         <label for="kategori" class="label-required">Kategori</label>
-                        <select id="kategori" name="kategori" required>
+                        <select id="kategori" name="category_ids[]" required>
                             <option value="">Pilih Kategori</option>
                         </select>
                     </div>
@@ -133,7 +135,7 @@
                     <!-- Deskripsi -->
                     <div class="form-group">
                         <label for="deskripsi" class="label-required">Deskripsi</label>
-                        <textarea id="deskripsi" name="deskripsi" placeholder="Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk." maxlength="2000" required></textarea>
+                        <textarea id="deskripsi" name="description" placeholder="Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk." maxlength="2000" required></textarea>
                         <p class="form-hint"><span id="deskripsiCount">0</span>/2000 karakter</p>
                     </div>
                 </section>
@@ -148,14 +150,14 @@
                             <label for="harga_jual" class="label-required">Harga Jual</label>
                             <div class="input-wrapper">
                                 <span class="currency">Rp</span>
-                                <input type="number" id="harga_jual" name="harga_jual" placeholder="0" min="0" required>
+                                <input type="number" id="harga_jual" name="price" placeholder="0" min="0" required>
                             </div>
                         </div>
 
                         <!-- Kuantitas -->
                         <div class="form-group">
                             <label for="kuantitas" class="label-required">Kuantitas</label>
-                            <input type="number" id="kuantitas" name="kuantitas" placeholder="0" min="0" required>
+                            <input type="number" id="kuantitas" name="stock" placeholder="0" min="0" required>
                         </div>
                     </div>
                 </section>

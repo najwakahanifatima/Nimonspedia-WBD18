@@ -28,11 +28,10 @@
     gap: 2rem;
   }
   
-  /* Updated header styling for new layout */
   .page-title {
     font-size: 1.5rem;
     font-weight: 700;
-    color: #000; /* Changed to white */
+    color: #000; 
     margin: 0;
     white-space: nowrap;
   }
@@ -70,7 +69,7 @@
   
   .posting-info {
     font-size: 0.875rem;
-    color: #ccc; /* Changed to light gray */
+    color: #ccc; 
   }
   
   .header-actions {
@@ -139,8 +138,7 @@
     color: #666;
     line-height: 1.5;
   }
-  
-  /* Added progress section styling */
+
   .progress-section {
     background: white;
     padding: 1.5rem;
@@ -221,8 +219,8 @@
     color: #1ba098;
   }
   
-  /* ===== PREVIEW SECTION ===== */
-  .preview-section {
+/* ===== PREVIEW SECTION ===== */
+.preview-section {
     background: white;
     padding: 1.5rem;
     border-radius: 8px;
@@ -280,7 +278,24 @@
   .preview-price {
     font-size: 1rem;
     font-weight: 700;
-    color: #1ba098;
+    color: #ff6b35; 
+  }
+  
+  .preview-store {
+    font-size: 0.85rem;
+    color: #666;
+    font-weight: 500;
+  }
+  
+  .preview-category {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    background: #e8f5e8; 
+    color: #2d5a2d; 
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    width: fit-content;
   }
   
   .preview-stock {
@@ -296,7 +311,6 @@
     border-radius: 8px;
   }
   
-  /* All sections now display by default (not hidden) */
   .form-section {
     display: block;
     margin-bottom: 3rem;
@@ -318,7 +332,6 @@
   }
   
   /* ===== FORM GROUPS ===== */
-/* ===== FORM GROUPS - Updated for consistent input sizing ===== */
 .form-group {
     margin-bottom: 2rem;
   }

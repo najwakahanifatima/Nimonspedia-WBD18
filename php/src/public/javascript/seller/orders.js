@@ -1,5 +1,5 @@
 let currentPage = 1
-let currentLimit = 10 // Default
+let currentLimit = 10 
 let currentStatus = ""
 let currentSort = "created_at_desc"
 let currentOrderId = null
@@ -146,7 +146,6 @@ function displayPagination(pagination) {
   const pageNumbers = document.getElementById('pageNumbers');
   pageNumbers.innerHTML = '';
 
-  // Show max 5 page numbers
   const startPage = Math.max(1, pagination.current_page - 2);
   const endPage = Math.min(pagination.total_pages, startPage + 4);
 
@@ -182,7 +181,6 @@ function displayPagination(pagination) {
   };
 }
 
-// Rest of the functions remain the same...
 function showDetailModal(orderId) {
   currentOrderId = orderId
 

@@ -1,8 +1,4 @@
-/* ============================================
-   Orders Management - Unified Card Layout
-   ============================================ */
-
-   * {
+* {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -19,11 +15,8 @@
     margin: 0 auto;
     padding: 2rem 1rem;
   }
-  
-  /* ============================================
-     Header Section
-     ============================================ */
-  
+
+  /* Header Section */
   .header {
     display: flex;
     justify-content: space-between;
@@ -53,10 +46,6 @@
     border-color: #1ba098;
     box-shadow: 0 0 0 3px rgba(27, 160, 152, 0.1);
   }
-  
-  /* ============================================
-     Unified Orders Section (Single Card)
-     ============================================ */
   
   .orders-section {
     background: white;
@@ -180,10 +169,7 @@
     background: #fafafa;
   }
   
-  /* ============================================
-     Pagination Section (Updated)
-     ============================================ */
-  
+  /* Pagination Section */
   .pagination-section {
     background: white;
     border-radius: 8px;
@@ -375,7 +361,7 @@
     background: white;
   }
   
-  /* Modal Styles (unchanged) */
+  /* Modal Styles */
   .modal {
     display: none;
     position: fixed;
