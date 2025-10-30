@@ -63,13 +63,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const confirmPassword = confirmPasswordInput.value;
         
         if (password !== confirmPassword) {
-            alert('Passwords do not match!');
+            showCustomAlert('error', 'Passwords do not match!');
             confirmPasswordInput.focus();
             return;
         }
         
         if (password.length < 8) {
-            alert('Password must be at least 8 characters!');
+            showCustomAlert('error', 'Password must be at least 8 characters!');
             passwordInput.focus();
             return;
         }
@@ -104,39 +104,39 @@ document.addEventListener('DOMContentLoaded', function() {
                     const response = JSON.parse(xhr.responseText);
                     
                     if (response.success) {
-                        alert(response.message);
+                        
                         window.location.href = response.redirect;
                     } else {
-                        alert('Error: ' + response.message);
+                        showCustomAlert('error', 'Error: ' + response.message);
                     }
                 } catch (e) {
                     console.error('Error parsing response:', e);
-                    alert('An error occurred. Please try again.');
+                    showCustomAlert('error', 'An error occurred. Please try again.');
                 }
             } else if (xhr.status === 400) {
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    alert('Error: ' + response.message);
+                    showCustomAlert('error', 'Error: ' + response.message);
                 } catch (e) {
-                    alert('Bad request. Please check your input.');
+                    showCustomAlert('error', 'Bad request. Please check your input.');
                 }
             } else if (xhr.status === 405) {
-                alert('Method not allowed.');
+                showCustomAlert('error', 'Method not allowed.');
             } else {
-                alert('An error occurred. Please try again.');
+                showCustomAlert('error', 'An error occurred. Please try again.');
             }
         };
         
         xhr.onerror = function() {
             submitButton.disabled = false;
             submitButton.textContent = originalText;
-            alert('Network error. Please check your connection.');
+            showCustomAlert('error', 'Network error. Please check your connection.');
         };
         
         xhr.ontimeout = function() {
             submitButton.disabled = false;
             submitButton.textContent = originalText;
-            alert('Request timeout. Please try again.');
+            showCustomAlert('error', 'Request timeout. Please try again.');
         };
         
         xhr.timeout = 3000;

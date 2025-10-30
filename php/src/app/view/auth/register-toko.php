@@ -7,7 +7,9 @@
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/register-toko.css">
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <link rel="stylesheet" href="/public/css/alert.css">
     <script src="/public/javascript/checkAuth.js"></script>
+    <script src="/public/javascript/alert.js"></script>
 </head>
 <body>
     <div class="register-bg"></div>

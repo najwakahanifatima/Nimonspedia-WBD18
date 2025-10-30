@@ -5,8 +5,10 @@
     <title>Edit Profil | Nimonspedia</title>
     <link rel="stylesheet" href="/public/css/login.css">
     <link rel="stylesheet" href="/public/css/profil.css">
+    <link rel="stylesheet" href="/public/css/alert.css">
     <script src="/public/javascript/editProfil.js"></script>
     <link rel="icon" href="/public/img/favicon.svg">
+    <script src="/public/javascript/alert.js"></script>
 </head>
 <body>
     <?php include __DIR__ . '/../layout/navbar.php'; ?>
