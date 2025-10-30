@@ -24,10 +24,6 @@
                 <span class="profile-value" id="profileEmail">...</span>
             </div>
             <div class="profile-row">
-                <span class="profile-label">Password</span>
-                <span class="profile-value" id="profilePassword">********</span>
-            </div>
-            <div class="profile-row">
                 <span class="profile-label">Alamat</span>
                 <span class="profile-value" id="profileAddress">...</span>
             </div>

@@ -1,7 +1,8 @@
 document.addEventListener('DOMContentLoaded', function() {
+
+    // Handle Form
     const form = document.getElementById('editProfileForm');
     if (!form) return;
-
     form.addEventListener('submit', function(e) {
         e.preventDefault();
         const name = document.getElementById('editName').value.trim();
