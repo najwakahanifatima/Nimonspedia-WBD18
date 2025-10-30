@@ -9,7 +9,7 @@
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-<?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
     <div class="page-header">
         <div class="header-content">
             <div class="header-left">

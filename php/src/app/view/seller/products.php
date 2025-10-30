@@ -8,7 +8,7 @@
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
-<?php include __DIR__ . '/../layout/navbar_seller.php'; ?>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
     <div class="main-content">
         <!-- Header Section -->
         <div class="header-section">

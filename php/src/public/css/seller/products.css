@@ -236,6 +236,7 @@
     font-weight: 600;
     color: #666;
     white-space: nowrap;
+    vertical-align: middle;
   }
   
   .products-table td {
@@ -254,18 +255,15 @@
   }
   
   .col-stock {
-    width: 15%;
-    text-align: center;
+    width: 25%;
   }
   
   .col-price {
     width: 25%;
-    text-align: left;
   }
   
   .col-actions {
-    width: 15%;
-    text-align: center;
+    width: 50%;
   }
   
   /* ============================================

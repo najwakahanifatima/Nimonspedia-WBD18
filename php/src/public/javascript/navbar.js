@@ -122,11 +122,11 @@ document.addEventListener('DOMContentLoaded', function() {
             GetBalanceAndUpdate('BUYER');
         } else if (role === 'SELLER') {
             center.innerHTML = `
-                <a href="#" class="navbar-link">Dashboard</a>
+                <a href="/seller/dashboard" class="navbar-link">Dashboard</a>
                 
-                <a href="#" class="navbar-link">Produk</a>
+                <a href="/seller/products" class="navbar-link">Produk</a>
                 
-                <a href="#" class="navbar-link">Orders</a>
+                <a href="/seller/orders" class="navbar-link">Orders</a>
                 
                 <span class="navbar-balance" id="seller-balance">
                     Balance: Rp ...
