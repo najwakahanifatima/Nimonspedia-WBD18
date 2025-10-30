@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '/../model/database.php';
+require_once __DIR__.'/../model/database.php';
 
 header('Content-Type: application/json');
 

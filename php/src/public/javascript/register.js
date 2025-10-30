@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-        document.querySelectorAll('.toggle-password').forEach(function(btn) {
+    document.querySelectorAll('.toggle-password').forEach(function(btn) {
         btn.addEventListener('click', function() {
             const target = document.getElementById(btn.dataset.target);
             if (target.type === 'password') {
