@@ -86,7 +86,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 try {
                     var data = JSON.parse(xhr.responseText);
                     if (data.success) {
-                        alert('Password berhasil diubah!');
                         window.location.href = '/app/view/auth/profil.php';
                     } else {
                         document.getElementById('passwordError').textContent = data.message || 'Gagal ubah password!';

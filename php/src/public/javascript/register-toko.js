@@ -59,12 +59,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const userData = JSON.parse(sessionStorage.getItem('registerData') || '{}');
         // Cek jika userData ada yang kosong (sessionStorage hilang / dihapus)
         if (!userData || !userData.email || !userData.name || !userData.role || !userData.password || !userData.address) {
-            alert('User Data is required. Please register first at the previous page.');
+            
             return;
         }
 
         if(userData.role !== 'SELLER') {
-            alert('Only users with SELLER role can register a store.');
+            
             return;
         }
 
@@ -99,23 +99,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (response.success) {
                         // Hapus sessionStorage
                         sessionStorage.removeItem('registerData');
-                        alert(response.message);
+                        
                         window.location.href = response.redirect;
                     } else {
-                        alert('Error: ' + response.message);
+                        showCustomAlert('error', 'Error: ' + response.message);
                     }
                 } catch (e) {
-                    alert('An Error Occurred. Please Try Again.');
+                    showCustomAlert('error', 'An Error Occurred. Please Try Again.');
                 }
             } else {
-                alert('Failed to register store. Please try again.');
+                showCustomAlert('error', 'Failed to register store. Please try again.');
             }
         };
 
         xhr.onerror = function() {
             submitButton.disabled = false;
             submitButton.textContent = 'Daftar Toko';
-            alert('Network error. Please try again.');
+            showCustomAlert('error', 'Network error. Please try again.');
         };
 
         xhr.send(formData);

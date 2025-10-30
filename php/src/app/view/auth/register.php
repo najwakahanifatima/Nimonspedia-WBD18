@@ -7,6 +7,7 @@
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/register.css">
     <script src="/public/javascript/checkAuth.js"></script>
+    <script src="/public/javascript/alert.js"></script>
 </head>
 <body>
     <div class="register-bg"></div>

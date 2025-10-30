@@ -1,4 +1,5 @@
 <link rel="stylesheet" href="/public/css/navbar.css">
+<link rel="stylesheet" href="/public/css/alert.css">
 <nav class="navbar">
     <div class="navbar-left">
         <a href="#" class="navbar-logo">
@@ -24,5 +25,7 @@
 
 <div class="topup-popup-overlay" id="topupPopupOverlay"></div>
 
+
+<script src="/public/javascript/alert.js"></script>
 <script src="/public/javascript/checkAuth.js"></script>
 <script src="/public/javascript/navbar.js"></script>
