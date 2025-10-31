@@ -243,7 +243,7 @@ function renderEmpty() {
   cartListEl.innerHTML = "";
   const empty = emptyTemplate.cloneNode(true);
   empty.querySelector("#start-shopping").addEventListener("click", () => {
-    window.location.href = "product-disovery.php";
+    window.location.href = "/app/view/buyer/product-discovery.php";
   });
   cartListEl.appendChild(empty);
   grandTotalEl.textContent = "Rp0";
