@@ -220,9 +220,9 @@ function handleImageUpload(e) {
             return;
         }
 
-        // Validasi tipe file
-        if (!file.type.startsWith("image/")) {
-            alert("File harus berupa gambar");
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            alert("Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP");
             this.value = "";
             return;
         }

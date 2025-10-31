@@ -32,6 +32,15 @@ switch ($uri) {
     case '/app/controller/checkAuth.php':
         require $baseDir . '/app/controller/checkAuth.php';
         break;
+
+    case '/api/seller/export/csv':
+        $_SERVER['PATH_INFO'] = '/csv';
+        require __DIR__ . '/app/controller/seller/ExportController.php';
+        break;
+    case '/api/seller/export/excel':
+        $_SERVER['PATH_INFO'] = '/excel';
+        require __DIR__ . '/app/controller/seller/ExportController.php';
+        break;
     
     // Seller API routes
     case '/api/seller/store':
