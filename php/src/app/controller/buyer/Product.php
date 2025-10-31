@@ -27,6 +27,9 @@ try {
             ';
             $params = [];
 
+            $orderBy = ' ORDER BY p.product_id DESC';
+            $selectCols = 'DISTINCT p.*, c.name AS category_name, st.store_name';
+
             # filter kategori
             if (!empty($category_param)) {
                 $category_ids = array_filter(array_map('intval', explode(',', $category_param)));
@@ -51,14 +54,12 @@ try {
                 $params[':max_price'] = $max_price;
             }
 
-            # filter pencarian per kata
+            # filter pencarian FTS
             if (!empty($search)) {
-                $searchWords = preg_split('/\s+/', $search);
-                foreach ($searchWords as $index => $word) {
-                    $paramName = ":search$index";
-                    $baseQuery .= " AND (LOWER(p.product_name) LIKE LOWER($paramName) OR LOWER(p.description) LIKE LOWER($paramName))";
-                    $params[$paramName] = '%' . strtolower($word) . '%';
-                }
+                $params[':search_query'] = $search;
+                $baseQuery .= " AND (p.search_vector @@ websearch_to_tsquery('indonesian', :search_query) OR p.product_name ILIKE :like_query)";
+                $params[':like_query'] = '%' . $search . '%';
+                $selectCols = 'DISTINCT p.*, c.name AS category_name, st.store_name';
             }
 
             # hitung total data
@@ -73,9 +74,9 @@ try {
 
             # query data utama
             $query = '
-                SELECT DISTINCT p.*, c.name AS category_name, st.store_name
+                SELECT ' . $selectCols . '
                 ' . $baseQuery . '
-                ORDER BY p.product_id DESC
+                ' . $orderBy . '
                 LIMIT :limit OFFSET :offset
             ';
 
@@ -105,7 +106,7 @@ try {
             $id = $_GET['id'] ?? null;
             if ($id) {
                 $stmt = $pdo->prepare('
-                    SELECT p.*,  c.name AS category_name, st.store_id, st.store_name, st.store_logo_path, st.store_description
+                    SELECT p.*, c.name AS category_name, st.store_id, st.store_name, st.store_logo_path, st.store_description
                     FROM product p
                     JOIN category_item ct ON p.product_id = ct.product_id
                     JOIN category c ON ct.category_id = c.category_id
@@ -135,7 +136,7 @@ try {
             break;
 
         default:
-         echo json_encode(['error' => 'Invalid Action']);
+            echo json_encode(['error' => 'Invalid Action']);
     }
 } catch (Exception $e) {
     http_response_code(500);
