@@ -97,14 +97,14 @@
                     <!-- Gambar Produk -->
                     <div class="form-group">
                         <label for="gambar" class="label-required">Gambar</label>
-                        <p class="form-hint">Dimensi: 600 x 600 piksel. Ukuran maks. file: 10 MB (Maks. 9 file). Format: JPG, JPEG, PNG.</p>
+                        <p class="form-hint">Dimensi: 600 x 600 piksel. Ukuran maks. file: 10 MB (Maks. 9 file). Format: JPG, JPEG, PNG, WEBP.</p>
                         
                         <div class="image-upload-area" id="imageUploadArea">
                             <div class="upload-placeholder">
                                 <span class="upload-icon">📤</span>
                                 <p>Unggah gambar utama</p>
                             </div>
-                            <input type="file" id="gambar" name="photo" accept="image/*" style="display: none;">
+                            <input type="file" id="gambar" name="photo" accept="image/jpeg,image/jpg,image/png,image/webp" style="display: none;">
                         </div>
 
                         <div id="imagePreview" class="image-preview"></div>
