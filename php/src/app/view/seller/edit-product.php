@@ -133,12 +133,37 @@
                         </div>
                     </div>
 
-                    <!-- Kategori -->
+                    <!-- Multiple Category -->
                     <div class="form-group">
                         <label for="kategori" class="label-required">Kategori</label>
-                        <select id="kategori" name="category_ids[]" required>
-                            <option value="">Pilih Kategori</option>
-                        </select>
+                        <p class="form-hint">Pilih satu atau lebih kategori yang sesuai dengan produk Anda</p>
+                        
+                        <!-- Category Dropdown dengan Multiple Selection -->
+                        <div class="category-dropdown-wrapper">
+                            <div class="category-dropdown" id="categoryDropdown">
+                                <button type="button" class="category-dropdown-btn" id="categoryDropdownBtn">
+                                    <span id="categorySelectedText">Pilih Kategori</span>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                                <div class="category-dropdown-content" id="categoryDropdownContent">
+                                    <div class="category-search">
+                                        <input type="text" id="categorySearchInput" placeholder="Cari kategori..." class="category-search-input">
+                                    </div>
+                                    <div class="category-options" id="categoryOptions">
+                                        <!-- Categories will be loaded here -->
+                                    </div>
+                                    <div class="category-actions">
+                                        <button type="button" class="category-clear-btn" id="categoryClearBtn">Clear All</button>
+                                        <button type="button" class="category-apply-btn" id="categoryApplyBtn">Apply</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Hidden inputs untuk categories yang dipilih -->
+                        <div id="selectedCategoriesContainer"></div>
                     </div>
                 </section>
 
@@ -181,6 +206,7 @@
     </div>
 
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <script src="/public/javascript/alert.js"></script>
     <script src="/public/javascript/seller/edit-product.js"></script>
 </body>
 </html>

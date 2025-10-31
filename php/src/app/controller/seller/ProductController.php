@@ -41,7 +41,7 @@ class ProductController {
             $sort = $_GET['sort'] ?? 'updated_desc';
         
             $offset = ($page - 1) * $limit;
-
+    
             $whereConditions = ['p.store_id = ?'];
             $params = [$storeId];
         
@@ -61,14 +61,13 @@ class ProductController {
                 $params[] = '%' . $search . '%';
             }
             
-            // ✅ PERBAIKI CATEGORY FILTER - GUNAKAN POSITIONAL PARAMETERS
             if (!empty($category)) {
                 $categories = array_map('trim', explode(',', $category));
                 $categoryPlaceholders = [];
                 
                 foreach ($categories as $cat) {
                     $categoryPlaceholders[] = '?';
-                    $params[] = $cat; // ✅ Tambahkan ke params array
+                    $params[] = $cat;
                 }
                 
                 $whereConditions[] = 'EXISTS (
@@ -107,27 +106,44 @@ class ProductController {
                     $orderBy = 'p.product_name DESC';
                     break;
             }
-
-            $countSql = "SELECT COUNT(*) FROM product p $whereClause";
+    
+            $countSql = "SELECT COUNT(DISTINCT p.product_id) FROM product p $whereClause";
             $countStmt = $this->pdo->prepare($countSql);
             $countStmt->execute($params);
             $totalItems = $countStmt->fetchColumn();
-
+    
             $sql = "
-                SELECT p.*, 
+                SELECT p.product_id,
+                       p.product_name,
+                       p.description,
+                       p.price,
+                       p.stock,
+                       p.main_image_path,
+                       p.created_at,
+                       p.updated_at,
+                       p.deleted_at,
                        COALESCE(
                            (SELECT string_agg(c.name, ', ') 
                             FROM category_item ci 
                             JOIN category c ON ci.category_id = c.category_id 
                             WHERE ci.product_id = p.product_id), 
                            'Uncategorized'
-                       ) as categories
+                       ) as categories,
+                       COALESCE(
+                           (SELECT array_agg(c.category_id) 
+                            FROM category_item ci 
+                            JOIN category c ON ci.category_id = c.category_id 
+                            WHERE ci.product_id = p.product_id), 
+                           '{}'::integer[]
+                       ) as category_ids
                 FROM product p 
                 $whereClause
+                GROUP BY p.product_id, p.product_name, p.description, p.price, p.stock, 
+                         p.main_image_path, p.created_at, p.updated_at, p.deleted_at
                 ORDER BY $orderBy
                 LIMIT ? OFFSET ?
             ";
-
+    
             $queryParams = array_merge($params, [$limit, $offset]);
         
             $stmt = $this->pdo->prepare($sql);
@@ -179,23 +195,46 @@ class ProductController {
                 echo json_encode(['success' => false, 'message' => 'Product not found']);
                 return;
             }
-        
-            // Get category IDs
+
             $stmt = $this->pdo->prepare('
                 SELECT c.category_id, c.name 
                 FROM category_item ci 
                 JOIN category c ON ci.category_id = c.category_id 
                 WHERE ci.product_id = ?
+                ORDER BY c.name
             ');
             $stmt->execute([$productId]);
             $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
             $product['category_ids'] = array_column($categories, 'category_id');
             $product['category_names'] = array_column($categories, 'name');
+            $product['categories'] = implode(', ', $product['category_names']); // for display
         
             echo json_encode([
                 'success' => true,
                 'data' => $product
+            ]);
+            
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function getCategories() {
+        try {
+            AuthMiddleware::checkSeller();
+            
+            $stmt = $this->pdo->prepare('SELECT category_id, name FROM category ORDER BY name');
+            $stmt->execute();
+            $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            echo json_encode([
+                'success' => true,
+                'data' => $categories
             ]);
             
         } catch (Exception $e) {
@@ -223,7 +262,7 @@ class ProductController {
             $stmt->execute([$storeId]);
             $allCount = $stmt->fetchColumn();
 
-            // Count active products (not deleted)
+            // Count active products
             $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM product WHERE store_id = ? AND deleted_at IS NULL');
             $stmt->execute([$storeId]);
             $activeCount = $stmt->fetchColumn();
@@ -251,26 +290,6 @@ class ProductController {
         }
     }
 
-    public function getCategories() {
-        try {
-            $stmt = $this->pdo->prepare('SELECT * FROM category ORDER BY name');
-            $stmt->execute();
-            $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            echo json_encode([
-                'success' => true,
-                'data' => $categories
-            ]);
-            
-        } catch (Exception $e) {
-            http_response_code(500);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
-            ]);
-        }
-    }
-
     public function createProduct() {
         try {
             AuthMiddleware::checkSeller();
@@ -286,7 +305,16 @@ class ProductController {
             $description = trim($_POST['description'] ?? '');
             $price = (int)($_POST['price'] ?? 0);
             $stock = (int)($_POST['stock'] ?? 0);
+            
             $categoryIds = $_POST['category_ids'] ?? [];
+            if (!is_array($categoryIds)) {
+                // Jika single value, convert ke array
+                $categoryIds = [$categoryIds];
+            }
+            // Filter out empty values
+            $categoryIds = array_filter($categoryIds, function($id) {
+                return !empty($id) && is_numeric($id);
+            });
         
             // Validation
             if (empty($name) || strlen($name) > 200) {
@@ -295,9 +323,9 @@ class ProductController {
                 return;
             }
         
-            if (empty($description) || strlen($description) > 1000) {
+            if (empty($description) || strlen($description) > 2000) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Product description is required and must not exceed 1000 characters']);
+                echo json_encode(['success' => false, 'message' => 'Product description is required and must not exceed 2000 characters']);
                 return;
             }
         
@@ -310,6 +338,12 @@ class ProductController {
             if ($stock < 0) {
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Stock cannot be negative']);
+                return;
+            }
+
+            if (empty($categoryIds)) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'At least one category must be selected']);
                 return;
             }
         
@@ -339,11 +373,11 @@ class ProductController {
             }
         
             $productId = $result['product_id'];
-        
+
             if (!empty($categoryIds)) {
+                $categoryStmt = $this->pdo->prepare('INSERT INTO category_item (category_id, product_id) VALUES (?, ?)');
                 foreach ($categoryIds as $categoryId) {
-                    $stmt = $this->pdo->prepare('INSERT INTO category_item (category_id, product_id) VALUES (?, ?)');
-                    $stmt->execute([$categoryId, $productId]);
+                    $categoryStmt->execute([$categoryId, $productId]);
                 }
             }
         
@@ -396,7 +430,14 @@ class ProductController {
             $description = trim($_POST['description'] ?? '');
             $price = (int)($_POST['price'] ?? 0);
             $stock = (int)($_POST['stock'] ?? 0);
+
             $categoryIds = $_POST['category_ids'] ?? [];
+            if (!is_array($categoryIds)) {
+                $categoryIds = [$categoryIds];
+            }
+            $categoryIds = array_filter($categoryIds, function($id) {
+                return !empty($id) && is_numeric($id);
+            });
         
             // Validation
             if (empty($name) || strlen($name) > 200) {
@@ -405,9 +446,9 @@ class ProductController {
                 return;
             }
         
-            if (empty($description) || strlen($description) > 1000) {
+            if (empty($description) || strlen($description) > 2000) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Product description is required and must not exceed 1000 characters']);
+                echo json_encode(['success' => false, 'message' => 'Product description is required and must not exceed 2000 characters']);
                 return;
             }
         
@@ -420,6 +461,12 @@ class ProductController {
             if ($stock < 0) {
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Stock cannot be negative']);
+                return;
+            }
+
+            if (empty($categoryIds)) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'At least one category must be selected']);
                 return;
             }
         
@@ -458,9 +505,9 @@ class ProductController {
             $stmt->execute([$productId]);
         
             if (!empty($categoryIds)) {
+                $categoryStmt = $this->pdo->prepare('INSERT INTO category_item (category_id, product_id) VALUES (?, ?)');
                 foreach ($categoryIds as $categoryId) {
-                    $stmt = $this->pdo->prepare('INSERT INTO category_item (category_id, product_id) VALUES (?, ?)');
-                    $stmt->execute([$categoryId, $productId]);
+                    $categoryStmt->execute([$categoryId, $productId]);
                 }
             }
         

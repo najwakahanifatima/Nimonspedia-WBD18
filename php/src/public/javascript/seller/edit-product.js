@@ -1,5 +1,7 @@
 let productId = null;
 let quillEditor;
+let selectedCategoryIds = [];
+let allCategories = [];
 
 const imageUploadArea = document.getElementById("imageUploadArea");
 const imageInput = document.getElementById("gambar");
@@ -25,6 +27,7 @@ function initEditProduct() {
 
     initializeQuillEditor();
     loadCategories();
+    setupCategoryDropdown(); 
     loadStoreInfo(); 
     loadProductData();
     setupEventListeners();
@@ -47,19 +50,15 @@ function initializeQuillEditor() {
         }
     });
 
-    // Update hidden textarea when content changes
     quillEditor.on('text-change', function() {
         const htmlContent = quillEditor.root.innerHTML;
         const textContent = quillEditor.getText();
         
-        // Update hidden textarea
         document.getElementById('deskripsi').value = htmlContent;
         
-        // Update character count
         const charCount = textContent.trim().length;
         document.getElementById('deskripsiCount').textContent = charCount;
         
-        // Check if exceeds limit
         if (charCount > 2000) {
             document.querySelector('.form-hint').style.color = '#dc3545';
         } else {
@@ -80,7 +79,6 @@ function loadStoreInfo() {
 }
 
 function setupEventListeners() {
-
     imageUploadArea.addEventListener("click", () => imageInput.click());
     imageInput.addEventListener("change", handleImageUpload);
 
@@ -89,9 +87,6 @@ function setupEventListeners() {
     document.getElementById("deskripsi").addEventListener("input", updateDeskripsiCounter);
     document.getElementById("harga_jual").addEventListener("input", updatePreviewPrice);
     document.getElementById("kuantitas").addEventListener("input", updatePreviewStock);
-    
-    // Kategori listener
-    document.getElementById("kategori").addEventListener("change", updatePreviewCategory);
 
     // Form submission
     document.getElementById("productForm").addEventListener("submit", handleFormSubmit);
@@ -103,16 +98,198 @@ function loadCategories() {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            const select = document.getElementById('kategori');
-            data.data.forEach(category => {
-                const option = document.createElement('option');
-                option.value = category.category_id;
-                option.textContent = category.name;
-                select.appendChild(option);
-            });
+            allCategories = data.data;
+            renderCategoryOptions(allCategories);
         }
     })
     .catch(error => console.error('Error loading categories:', error));
+}
+
+function setupCategoryDropdown() {
+    const dropdownBtn = document.getElementById('categoryDropdownBtn');
+    const dropdownContent = document.getElementById('categoryDropdownContent');
+    const categorySearchInput = document.getElementById('categorySearchInput');
+    const categoryClearBtn = document.getElementById('categoryClearBtn');
+    const categoryApplyBtn = document.getElementById('categoryApplyBtn');
+
+    if (!dropdownBtn || !dropdownContent) {
+        console.error('❌ Category dropdown elements not found');
+        return;
+    }
+
+    // Toggle dropdown
+    dropdownBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdownContent.classList.toggle('show');
+        dropdownBtn.classList.toggle('active');
+    });
+
+    // Category search
+    if (categorySearchInput) {
+        categorySearchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            filterCategoryOptions(searchTerm);
+        });
+    }
+
+    // Clear all categories
+    if (categoryClearBtn) {
+        categoryClearBtn.addEventListener('click', function() {
+            selectedCategoryIds = [];
+            updateCategoryCheckboxes();
+            updateCategoryButtonText();
+            updateSelectedCategoriesDisplay();
+            updateHiddenInputs();
+            updatePreviewCategory();
+        });
+    }
+
+    // Apply selection
+    if (categoryApplyBtn) {
+        categoryApplyBtn.addEventListener('click', function() {
+            dropdownContent.classList.remove('show');
+            dropdownBtn.classList.remove('active');
+        });
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!document.getElementById('categoryDropdown').contains(e.target)) {
+            dropdownContent.classList.remove('show');
+            dropdownBtn.classList.remove('active');
+        }
+    });
+}
+
+function renderCategoryOptions(categories) {
+    const categoryOptions = document.getElementById('categoryOptions');
+    if (!categoryOptions) return;
+    
+    categoryOptions.innerHTML = '';
+
+    categories.forEach(category => {
+        const option = document.createElement('div');
+        option.className = 'category-option';
+        option.innerHTML = `
+            <input type="checkbox" 
+                   id="cat-${category.category_id}" 
+                   value="${category.category_id}" 
+                   ${selectedCategoryIds.includes(category.category_id) ? 'checked' : ''}>
+            <label for="cat-${category.category_id}">${category.name}</label>
+        `;
+
+        const checkbox = option.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', function() {
+            const categoryId = parseInt(this.value);
+            
+            if (this.checked) {
+                if (!selectedCategoryIds.includes(categoryId)) {
+                    selectedCategoryIds.push(categoryId);
+                }
+            } else {
+                selectedCategoryIds = selectedCategoryIds.filter(id => id !== categoryId);
+            }
+            
+            updateCategoryButtonText();
+            updateSelectedCategoriesDisplay();
+            updateHiddenInputs();
+            updatePreviewCategory();
+        });
+
+        categoryOptions.appendChild(option);
+    });
+}
+
+function filterCategoryOptions(searchTerm) {
+    const filteredCategories = allCategories.filter(category => 
+        category.name.toLowerCase().includes(searchTerm)
+    );
+    renderCategoryOptions(filteredCategories);
+}
+
+function updateCategoryButtonText() {
+    const buttonText = document.getElementById('categorySelectedText');
+    if (!buttonText) return;
+    
+    if (selectedCategoryIds.length === 0) {
+        buttonText.innerHTML = 'Pilih Kategori';
+    } else if (selectedCategoryIds.length === 1) {
+        const category = allCategories.find(cat => cat.category_id === selectedCategoryIds[0]);
+        buttonText.innerHTML = category ? category.name : 'Kategori Terpilih';
+    } else {
+        buttonText.innerHTML = `${selectedCategoryIds.length} Kategori Terpilih <span class="category-selected-badge">${selectedCategoryIds.length}</span>`;
+    }
+}
+
+function updateSelectedCategoriesDisplay() {
+    let selectedDisplay = document.getElementById('selectedCategoriesDisplay');
+    
+    if (!selectedDisplay) {
+        selectedDisplay = document.createElement('div');
+        selectedDisplay.id = 'selectedCategoriesDisplay';
+        selectedDisplay.className = 'selected-categories';
+        
+        const container = document.querySelector('.category-dropdown-wrapper');
+        if (container) {
+            container.appendChild(selectedDisplay);
+        }
+    }
+    
+    selectedDisplay.innerHTML = '';
+    
+    selectedCategoryIds.forEach(categoryId => {
+        const category = allCategories.find(cat => cat.category_id === categoryId);
+        if (category) {
+            const tag = document.createElement('span');
+            tag.className = 'selected-category-tag';
+            tag.innerHTML = `
+                ${category.name}
+                <button type="button" class="remove-category" onclick="removeCategory(${categoryId})">×</button>
+            `;
+            selectedDisplay.appendChild(tag);
+        }
+    });
+}
+
+function updateCategoryCheckboxes() {
+    document.querySelectorAll('#categoryOptions input[type="checkbox"]').forEach(checkbox => {
+        const categoryId = parseInt(checkbox.value);
+        checkbox.checked = selectedCategoryIds.includes(categoryId);
+    });
+}
+
+function updateHiddenInputs() {
+    const container = document.getElementById('selectedCategoriesContainer');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    selectedCategoryIds.forEach(categoryId => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'category_ids[]';
+        input.value = categoryId;
+        container.appendChild(input);
+    });
+}
+
+function updatePreviewCategory() {
+    const categoryNames = selectedCategoryIds.map(id => {
+        const category = allCategories.find(cat => cat.category_id === id);
+        return category ? category.name : '';
+    }).filter(name => name);
+    
+    const categoryText = categoryNames.length > 0 ? categoryNames.join(', ') : 'Kategori';
+    document.getElementById("previewCategory").textContent = categoryText;
+}
+
+function removeCategory(categoryId) {
+    selectedCategoryIds = selectedCategoryIds.filter(id => id !== categoryId);
+    updateCategoryCheckboxes();
+    updateCategoryButtonText();
+    updateSelectedCategoriesDisplay();
+    updateHiddenInputs();
+    updatePreviewCategory();
 }
 
 function loadProductData() {
@@ -135,14 +312,6 @@ function loadProductData() {
     });
 }
 
-function updatePreviewCategory() {
-    const select = document.getElementById("kategori");
-    const selectedOption = select.options[select.selectedIndex];
-    const categoryText = selectedOption.text !== 'Pilih Kategori' ? selectedOption.text : 'Kategori';
-    document.getElementById("previewCategory").textContent = categoryText;
-}
-
-
 function populateForm(product) {
     // Update page title to product name
     document.getElementById('pageTitle').textContent = product.product_name || 'Edit Produk';
@@ -153,7 +322,6 @@ function populateForm(product) {
     document.getElementById('harga_jual').value = product.price || '';
     document.getElementById('kuantitas').value = product.stock || '';
 
-
     // Populate Quill editor
     if (product.description) {
         quillEditor.root.innerHTML = product.description;
@@ -163,9 +331,12 @@ function populateForm(product) {
         document.getElementById('deskripsiCount').textContent = textContent.trim().length;
     }
 
-    // Set category
     if (product.category_ids && product.category_ids.length > 0) {
-        document.getElementById('kategori').value = product.category_ids[0];
+        selectedCategoryIds = [...product.category_ids]; // Copy array
+        updateCategoryCheckboxes();
+        updateCategoryButtonText();
+        updateSelectedCategoriesDisplay();
+        updateHiddenInputs();
         updatePreviewCategory();
     }
 
@@ -196,7 +367,6 @@ function displayCurrentImage(imagePath) {
             <img src="${imagePath}" alt="Current product image">
         `;
         
-        // Update sidebar preview
         previewImage.innerHTML = `<img src="${imagePath}" alt="Preview">`;
     } else {
         currentImageDisplay.innerHTML = `
@@ -208,12 +378,10 @@ function displayCurrentImage(imagePath) {
     }
 }
 
-// Event Handler
 function handleImageUpload(e) {
     const file = e.target.files[0];
 
     if (file) {
-        // Validasi ukuran file
         if (file.size > 2 * 1024 * 1024) {
             showCustomAlert('error', "File terlalu besar. Maksimal 2MB");
             this.value = "";
@@ -227,7 +395,6 @@ function handleImageUpload(e) {
             return;
         }
 
-        // Preview gambar baru
         const reader = new FileReader();
         reader.onload = (e) => {
             imagePreview.innerHTML = `
@@ -246,7 +413,6 @@ function removeNewImage() {
     imageInput.value = "";
     imagePreview.innerHTML = "";
     
-    // Restore original image in preview
     const currentImg = document.querySelector('#currentImageDisplay img');
     if (currentImg) {
         document.getElementById("previewImage").innerHTML = `<img src="${currentImg.src}" alt="Preview">`;
@@ -312,7 +478,9 @@ function handleFormSubmit(e) {
     .then(data => {
         if (data.success) {
             showCustomAlert('success', 'Produk berhasil diperbarui!');
-            window.location.href = '/seller/products';
+            setTimeout(() => {
+                window.location.href = '/seller/products';
+            }, 1500);
         } else {
             showCustomAlert('error', 'Error: ' + data.message);
         }
@@ -343,6 +511,10 @@ function showError(message) {
 function goBack() {
     window.location.href = '/seller/products';
 }
+
+window.removeNewImage = removeNewImage;
+window.removeCategory = removeCategory;
+window.goBack = goBack;
 
 document.addEventListener("DOMContentLoaded", () => {
     // Callback aja

@@ -1,6 +1,7 @@
 window.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
+    
     let productData = null;
     console.log('id: ', id);
 
@@ -9,26 +10,23 @@ window.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    const xhr = new XMLHttpRequest();
-        xhr.open("GET", `/app/controller/buyer/product.php?action=get&id=${id}`, true);
-        xhr.onload = function () {
-            if (xhr.status === 200) {
-                try {
-                const data = JSON.parse(xhr.responseText);
-                console.log("retrieved: ", data.info);
-                    if (data.success && data.info) {
-                        productData = data.info;
-                        renderProduct(data.info);
-                    } else {
-                        document.body.innerHTML = "<h2>Product not found</h2>";
-                    }
-                    console.log("debug")
-                } catch (err) {
-                    console.error("Invalid JSON:", xhr.responseText);
-                }
-        }
-        };
-    xhr.send();
+    // ✅ HANYA SATU FETCH REQUEST
+    fetch(`/app/controller/buyer/product.php?action=get&id=${id}`)
+        .then(response => response.json())
+        .then(data => {
+            console.log("retrieved: ", data);
+            if (data.success && data.data) {
+                productData = data.data; // ✅ GUNAKAN data.data bukan data.info
+                renderProduct(data.data);
+            } else {
+                console.error('Product not found:', data.message);
+                document.body.innerHTML = '<h2>Product not found</h2>';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading product:', error);
+            document.body.innerHTML = '<h2>Error loading product</h2>';
+        });
 
     // Render Product
     function renderProduct(product) {
@@ -38,16 +36,17 @@ window.addEventListener("DOMContentLoaded", () => {
         const store_logo_path = product.store_logo_path && product.store_logo_path.includes('/public/uploads/store_logo/') 
         ? product.store_logo_path 
         : `/public/uploads/store_logo/${product.store_logo_path}`;
+        
         document.getElementById("product-image").src = image_path;
         document.getElementById("product-title").textContent = product.product_name;
         document.getElementById("product-description").innerHTML = product.description || "";
-        document.getElementById("product-price").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
+        document.getElementById("product-price").textContent = `Rp${parseFloat(product.price).toLocaleString('id-ID')}`;
         document.getElementById("product-stock").textContent = `${product.stock}`;
-        document.getElementById("subtotal").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
+        document.getElementById("subtotal").textContent = `Rp${parseFloat(product.price).toLocaleString('id-ID')}`;
 
         document.getElementById("shop-logo").src = store_logo_path;
         document.getElementById("shop-name").textContent = product.store_name;
-        document.getElementById("product-category").textContent = product.category_name;
+        document.getElementById("product-category").textContent = product.category_name; // ✅ Akan menampilkan multiple categories
         document.getElementById("shop-desc").textContent = product.store_description;
 
         if (!window.isAuthFlag) {
@@ -56,14 +55,13 @@ window.addEventListener("DOMContentLoaded", () => {
             addCartButton.classList.remove('btn-cart');
             addCartButton.classList.add('btn-inactive-cart');
         }
-
     }
 
     // Quantity Controls
     document.getElementById('decrease').addEventListener('click', () => {
         const qtyInput = document.getElementById('quantity');
         const currentQty = parseInt(qtyInput.value);
-        if (currentQty >= 1) {
+        if (currentQty > 1) {
             qtyInput.value = currentQty - 1;
             updateSubtotal();
         }
@@ -72,7 +70,7 @@ window.addEventListener("DOMContentLoaded", () => {
     document.getElementById('increase').addEventListener('click', () => {
         const qtyInput = document.getElementById('quantity');
         const currentQty = parseInt(qtyInput.value);
-        if (currentQty < productData.stock) {
+        if (productData && currentQty < productData.stock) {
             qtyInput.value = currentQty + 1;
             updateSubtotal();
         }
@@ -80,10 +78,10 @@ window.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById('quantity').addEventListener('change', (e) => {
         let qty = parseInt(e.target.value);
-        if (qty < productData.minOrder) {
-        qty = productData.minOrder;
-        } else if (qty > productData.stock) {
-        qty = productData.stock;
+        if (isNaN(qty) || qty < 1) {
+            qty = 1;
+        } else if (productData && qty > productData.stock) {
+            qty = productData.stock;
         }
         e.target.value = qty;
         updateSubtotal();
@@ -91,6 +89,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
     // Update subtotal
     function updateSubtotal() {
+        if (!productData) return;
+        
         const qtyEl = document.getElementById('quantity');
         let qty = parseInt(qtyEl.value);
         if (isNaN(qty) || qty <= 0) {
@@ -98,7 +98,6 @@ window.addEventListener("DOMContentLoaded", () => {
             qtyEl.value = 1;
         }
         const subtotal = productData.price * qty;
-        const curStockEl = document.getElementById('product-stock');
         document.getElementById('subtotal').textContent = formatCurrency(subtotal);
     }
 
@@ -134,7 +133,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
     // Add to Cart
     function addToCart(quantity) {
-        // CHANGE - samain either pake XHR atau lgsg
         fetch('/app/controller/buyer/cart.php?action=add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -146,18 +144,20 @@ window.addEventListener("DOMContentLoaded", () => {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    showCustomAlert('success', "Item added to cart!"); //CHANGE ke toast notification
+                    showCustomAlert('success', "Item added to cart!");
                     console.log("Item added to cart: ", id, " with quantity ", quantity);
                 } else {
-                    showCustomAlert('error', "Failed to add item: " + data.message); //CHANGE ke toast notification
+                    showCustomAlert('error', "Failed to add item: " + data.message);
                 }
             })
             .catch(err => console.error("Error adding to cart:", err));
     }
 
     document.querySelector('.see-shop-btn').addEventListener('click', () => {
-        const url = `/shop?id=${productData.store_id}`;
-        console.log(url)
-        window.location.href = url;
-    })
+        if (productData) {
+            const url = `/shop?id=${productData.store_id}`;
+            console.log(url);
+            window.location.href = url;
+        }
+    });
 });

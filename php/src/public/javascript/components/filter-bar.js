@@ -7,33 +7,24 @@ let currentCategories = [];
 let currentMinPrice = null;
 let currentMaxPrice = null;
 
-// Fetch Categories
+// ✅ FETCH CATEGORIES - GUNAKAN ENDPOINT YANG BENAR
 export function fetchCategories() {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("GET", "/app/controller/buyer/category.php?action=list", true);
-
-    xhr.onload = function () {
-      if (xhr.status === 200) {
-        try {
-          const data = JSON.parse(xhr.responseText);
-          resolve(data.categories);
-        } catch (err) {
-          reject("Invalid JSON from server: " + xhr.responseText);
-        }
-      } else {
-        reject("Request failed with status " + xhr.status);
-      }
-    };
-    xhr.onerror = function () {
-      reject("Network error while fetching categories");
-    };
-
-    xhr.send();
-  });
+  return fetch('/app/controller/buyer/product.php?action=categories')
+      .then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              return data.data;
+          } else {
+              throw new Error(data.message || 'Failed to fetch categories');
+          }
+      })
+      .catch(error => {
+          console.error('Error fetching categories:', error);
+          return [];
+      });
 }
 
-// Render Caategory and Filter bars
+// Render Category and Filter bars
 export function renderCategoryBar(containerId, categories, isAuthenticated = false) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -65,7 +56,6 @@ export function renderCategoryBar(containerId, categories, isAuthenticated = fal
 
       // Case Category "All"
       if (catId === 0) {
-   
         currentCategories = [];
         document.querySelectorAll(".category-item").forEach(el => el.classList.remove("active"));
         item.classList.add("active"); // Mark "All" as active
@@ -115,18 +105,18 @@ export function renderCategoryBar(containerId, categories, isAuthenticated = fal
       
     });
     list.appendChild(item);
-});
+  });
 
-// Price Filter
-const priceFilter = document.createElement("div");
-priceFilter.classList.add("price-filter");
-priceFilter.innerHTML = `
-  <label>Filter Harga:</label>
-  <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
-  <span>-</span>
-  <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
-  <button id="apply-price-filter">Apply</button>
-`;
+  // Price Filter
+  const priceFilter = document.createElement("div");
+  priceFilter.classList.add("price-filter");
+  priceFilter.innerHTML = `
+    <label>Filter Harga:</label>
+    <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
+    <span>-</span>
+    <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
+    <button id="apply-price-filter">Apply</button>
+  `;
 
   container.appendChild(list);
   container.appendChild(priceFilter);
@@ -162,7 +152,7 @@ function updateActiveCategoriesUI() {
   });
 }
 
-// Load and Render Products
+// ✅ LOAD AND RENDER PRODUCTS dari endpoint buyer yang sudah diperbaiki
 export async function refreshProducts(
   categories = [],
   isAuthenticated = false,
@@ -172,57 +162,77 @@ export async function refreshProducts(
   searchQuery = ""
 ) {
   const container = document.getElementById("product-list");
-  const paginationBar = document.getElementById("pagination");
+  if (!container) return;
 
-  if (paginationBar) paginationBar.innerHTML = "";
+  try {
+      // Build query parameters
+      const params = new URLSearchParams();
+      params.set('action', 'list');
+      if (categories.length > 0) params.set('category', categories.join(','));
+      if (minPrice) params.set('minPrice', minPrice);
+      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (page > 1) params.set('page', page);
+      if (searchQuery) params.set('search', searchQuery);
+      params.set('limit', limit);
 
-  currentCategories = (Array.isArray(categories)
-    ? categories
-    : categories
-    ? [categories]
-    : []
-  ).filter((c) => c != null);
+      console.log('🔧 Fetching products with params:', params.toString());
 
-  currentMinPrice = minPrice;
-  currentMaxPrice = maxPrice;
-  currentPage = page;
-
-  console.log("cur cats in refresh: ", currentCategories);
-
-  const categoryQuery =
-    currentCategories.length > 0 ? currentCategories.join(",") : null;
-
-  console.log("cat query: ", categoryQuery);
-
-  loadProducts(categoryQuery, minPrice, maxPrice, page, limit, searchQuery)
-    .then((data) => {
-      const products = data.products;
-      totalPages = data.totalPages || 1;
-      container.innerHTML = "";
-
-      if (!products || products.length === 0) {
-        container.innerHTML = "<p>Produk tidak ditemukan.</p>";
-        return;
+      // ✅ GUNAKAN ENDPOINT BUYER YANG SUDAH DIPERBAIKI
+      const response = await fetch(`/app/controller/buyer/product.php?${params.toString()}`);
+      
+      if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
       }
 
+      const data = await response.json();
+      console.log('📡 Response data:', data);
+
+      if (!data.success) {
+          throw new Error(data.message || 'Failed to load products');
+      }
+
+      const products = data.data;
+      const pagination = data.pagination;
+
+      // ✅ NULL CHECK untuk products
+      if (!products) {
+          console.warn('Products data is null or undefined');
+          container.innerHTML = "<p>Tidak ada data produk.</p>";
+          return;
+      }
+
+      // Update pagination info
+      currentPage = pagination.current_page;
+      totalPages = pagination.total_pages;
+
+      // Clear container
+      container.innerHTML = "";
+
+      if (products.length === 0) {
+          container.innerHTML = "<p>Produk tidak ditemukan.</p>";
+          return;
+      }
+
+      // ✅ RENDER PRODUCTS - Sekarang tidak akan ada duplikasi
       products.forEach((p) => {
-        const card = createProductCard(p, isAuthenticated);
-        container.appendChild(card);
+          const card = createProductCard(p, isAuthenticated);
+          container.appendChild(card);
       });
 
       renderPagination(isAuthenticated);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    })
-    .catch((err) => {
-      console.error(err);
-      container.innerHTML = "<p>Gagal memuat produk.</p>";
-    });
-}
 
+  } catch (err) {
+      console.error('Error loading products:', err);
+      container.innerHTML = "<p>Gagal memuat produk. Error: " + err.message + "</p>";
+  }
+}
 
 // Pagination
 function renderPagination(isAuthenticated) {
   const paginationBar = document.getElementById("pagination");
+  if (!paginationBar) return;
+  
   paginationBar.innerHTML = "";
 
   if (totalPages <= 1) return;
