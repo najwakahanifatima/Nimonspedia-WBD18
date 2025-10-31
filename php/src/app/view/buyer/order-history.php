@@ -47,7 +47,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </div>
   </div>
 
-  <script src="/public/javascript/order-history.js"></script>
   <script src="/public/javascript/checkAuth.js"></script>
   <script type="module">
       import { initEventListeners, fetchOrders } from "/public/javascript/order-history.js";
