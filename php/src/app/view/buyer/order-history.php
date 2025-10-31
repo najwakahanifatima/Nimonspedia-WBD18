@@ -17,6 +17,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 </head>
 <body>
   <div class="container">
+    <?php include __DIR__ . '/../layout/navbar.php'; ?>
     <h1>Daftar Transaksi</h1>
 
     <!-- Filter Section -->
