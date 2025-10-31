@@ -25,6 +25,8 @@ function GetBalanceAndUpdate(role) {
     xhr.send();
 }
 
+window.GetBalanceAndUpdate = GetBalanceAndUpdate; 
+
 // Toggle dropdown saat balance diklik (desktop)
 document.addEventListener('click', function(e) {
     const balanceElem = document.getElementById('buyer-balance');

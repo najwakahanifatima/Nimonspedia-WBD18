@@ -19,7 +19,7 @@ function createOrderItem(order) {
   // Cek apakah order on_delivery sudah lewat deliveryTime
   let confirmButton = '';
   if (order.status === 'on_delivery' && new Date(order.deliveryTime) <= new Date()) {
-    confirmButton = `<button class="btn btn-success" onclick="confirmReceived('${order.id}')">Konfirmasi Diterima</button>`;
+    confirmButton = `<button class="btn btn-success btn-confirm" data-id="${order.id}">Konfirmasi Diterima</button>`;
   }
 
   return `
@@ -78,6 +78,7 @@ async function confirmReceived(orderId) {
         // update status
         const response = await fetch(`/app/controller/buyer/order.php?action=confirm_received`, {
             method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: orderId })
         });
 
@@ -108,13 +109,27 @@ function renderOrders() {
   }
 
   orderList.innerHTML = filteredOrders.map(order => createOrderItem(order)).join('');
+  
+  // Event listener untuk tombol detail
   document.querySelectorAll('.btn-detail').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const orderId = e.target.dataset.id;
       viewDetail(orderId);
     });
   });
-  document.querySelector('.close').addEventListener('click', closeModal);
+
+  document.querySelectorAll('.btn-confirm').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const orderId = e.target.dataset.id;
+      confirmReceived(orderId);
+    });
+  });
+
+  // Close modal listener
+  const closeBtn = document.querySelector('.close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeModal);
+  }
 }
 
 function filterOrders() {
