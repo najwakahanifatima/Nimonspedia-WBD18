@@ -15,11 +15,11 @@ try {
     $password = $_POST['password'] ?? '';
     
     if (empty($email) || empty($password)) {
-        throw new Exception('Email and password are required');
+        throw new Exception('Email dan password wajib diisi');
     }
     
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        throw new Exception('Invalid email format');
+        throw new Exception('Format email tidak valid');
     }
     
     $db = new Database();
@@ -30,11 +30,11 @@ try {
     
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$user) {
-        throw new Exception('Invalid email or password');
+        throw new Exception('Email atau password salah');
     }
     
     if (!password_verify($password, $user['password'])) {
-        throw new Exception('Invalid email or password');
+        throw new Exception('Email atau password salah');
     }
     
     $_SESSION['user_id'] = $user['user_id'];

@@ -80,23 +80,23 @@ document.addEventListener('DOMContentLoaded', function() {
                         }, 2000); 
                         }
                     } else {
-                        showCustomAlert('error', response.message || 'Login failed');
+                        showCustomAlert('error', response.message || 'Login gagal');
                     }
                 } catch (e) {
                     console.error('Error parsing response:', e);
-                    showCustomAlert('error', 'Server response error. Please try again.');
+                    showCustomAlert('error', 'Terjadi kesalahan pada server. Silakan coba lagi.');
                 }
             } else if (xhr.status === 400) {
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    showCustomAlert('error', response.message || 'Bad request');
+                    showCustomAlert('error', response.message || 'Permintaan tidak valid');
                 } catch (e) {
-                    showCustomAlert('error', 'Bad request. Please check your input.');
+                    showCustomAlert('error', 'Permintaan tidak valid. Silakan periksa input Anda.');
                 }
             } else if (xhr.status === 405) {
-                showCustomAlert('error', 'Method not allowed.');
+                showCustomAlert('error', 'Metode tidak diizinkan.');
             } else {
-                showCustomAlert('error', 'An error occurred. Status: ' + xhr.status);
+                showCustomAlert('error', 'Terjadi kesalahan. Status: ' + xhr.status);
             }
         };
         
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 submitButton.disabled = false;
                 submitButton.textContent = originalText;
             }
-            showCustomAlert('error', 'Network error. Please check your connection.');
+            showCustomAlert('error', 'Kesalahan jaringan. Silakan periksa koneksi Anda.');
         };
         
         xhr.ontimeout = function() {
@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 submitButton.disabled = false;
                 submitButton.textContent = originalText;
             }
-            showCustomAlert('error', 'Request timeout. Please try again.');
+            showCustomAlert('error', 'Waktu permintaan habis. Silakan coba lagi.');
         };
         
         xhr.timeout = 3000;

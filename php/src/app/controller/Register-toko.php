@@ -24,16 +24,16 @@ try {
     $logoPath = null;
 
     if (empty($name) || empty($email) || empty($password) || empty($role) || empty($address) || empty($storeName)) {
-        throw new Exception('All fields are required');
+        throw new Exception('Semua field wajib diisi');
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        throw new Exception('Invalid email format');
+        throw new Exception('Format email tidak valid');
     }
     if (strlen($password) < 8) {
-        throw new Exception('Password must be at least 8 characters');
+        throw new Exception('Password minimal 8 karakter');
     }
     if (!in_array($role, ['SELLER'])) {
-        throw new Exception('Role must be SELLER');
+        throw new Exception('Role harus SELLER');
     }
 
     $db = new Database();
@@ -50,11 +50,11 @@ try {
     $store = $stmtStore->fetch();
 
     if ($user) {
-        throw new Exception('User and store already exist');
+        throw new Exception('User dan toko sudah ada');
     }
 
     if ($store) {
-        throw new Exception('Store name already registered');
+        throw new Exception('Nama toko sudah terdaftar');
     }
 
     // Handle upload logo
@@ -77,7 +77,7 @@ try {
         $stmtCheckEmail = $pdo->prepare('SELECT user_id FROM "user" WHERE email = ?');
         $stmtCheckEmail->execute([$email]);
         if ($stmtCheckEmail->fetch()) {
-            throw new Exception('Email already registered');
+            throw new Exception('Email sudah terdaftar');
         }
 
         $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
@@ -95,18 +95,18 @@ try {
         ]);
         $user = $stmtInsertUser->fetch();
         if (!$user) {
-            throw new Exception('Failed to register user');
+            throw new Exception('Gagal mendaftarkan user');
         }
     } else {
         // Jika user sudah ada, cek kredensial
         if ($user['role'] !== 'SELLER') {
-            throw new Exception('User is not a seller');
+            throw new Exception('User bukan penjual');
         }
         if ($user['name'] !== $name || $user['address'] !== $address) {
-            throw new Exception('User credentials do not match');
+            throw new Exception('Data user tidak sesuai');
         }
         if (!password_verify($password, $user['password'])) {
-            throw new Exception('Incorrect password');
+            throw new Exception('Password salah');
         }
     }
 
