@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const selectedItems = JSON.parse(sessionStorage.getItem('checkout_selected_items') || '[]');
 
   if(selectedItems.length === 0){
-    alert('Tidak ada item yang dipilih.');
+    showCustomAlert('error', 'Tidak ada item yang dipilih.');
     window.location.href = '/cart';
     return;
   }
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log("user data: ", userData);
 
     if(cartItems.length === 0){
-      alert('Item tidak tersedia.');
+      showCustomAlert('error', 'Item tidak tersedia.');
       window.location.href = '/cart';
       return;
     }
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
   })
   .catch(err => {
     console.error(err);
-    alert('Terjadi kesalahan saat memuat data checkout.');
+    showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
   });
 });
 
@@ -369,24 +369,24 @@ function handleCheckout() {
           }
           
           sessionStorage.removeItem('checkout_selected_items');
-          alert(`Checkout berhasil!\nTotal dibayar: ${formatIDR(res.total_paid)}\nSisa saldo: ${formatIDR(res.remaining_balance)}`);
+          showCustomAlert('success', `Checkout berhasil!\nTotal dibayar: ${formatIDR(res.total_paid)}\nSisa saldo: ${formatIDR(res.remaining_balance)}`);
           window.location.href = '/order-history';
       } else {
-          alert('Checkout gagal: ' + res.message);
+          showCustomAlert('error', 'Checkout gagal: ' + res.message);
           checkoutBtn.disabled = false;
           checkoutBtn.innerText = 'Bayar Sekarang';
       }
   })
   .catch(err => {
       console.error(err);
-      alert('Terjadi kesalahan saat proses checkout.');
+      showCustomAlert('error', 'Terjadi kesalahan saat proses checkout.');
       checkoutBtn.disabled = false;
       checkoutBtn.innerText = 'Bayar Sekarang';
   });
 }
 
 function openTopupModal() {
-    alert('Buka modal Top-up Balance');
+    showCustomAlert('success', 'Buka modal Top-up Balance');
 }
 
 // Modal buat Ubah Alamat
@@ -414,7 +414,7 @@ function openChangeAddressModal(currentAddress) {
     document.getElementById('save-address').addEventListener('click', () => {
         const newAddress = document.getElementById('new-address').value.trim();
         if(!newAddress){
-            alert('Alamat tidak boleh kosong.');
+            showCustomAlert('error', 'Alamat tidak boleh kosong.');
             return;
         }
 
@@ -430,15 +430,15 @@ function openChangeAddressModal(currentAddress) {
             if(data.success){
                 userData.address = newAddress; // update local
                 document.querySelector('.address-text').textContent = newAddress;
-                alert('Alamat berhasil diperbarui!');
+                showCustomAlert('success', 'Alamat berhasil diperbarui!');
                 modal.remove();
             } else {
-                alert('Gagal update alamat: ' + data.message);
+                showCustomAlert('error', 'Gagal update alamat: ' + data.message);
             }
         })
         .catch(err => {
             console.error(err);
-            alert('Terjadi kesalahan saat update alamat.');
+            showCustomAlert('error', 'Terjadi kesalahan saat update alamat.');
         });
     });
 }

@@ -406,11 +406,11 @@ function escapeHtml(text) {
 }
 
 function showSuccess(message) {
-    alert(message); 
+    showCustomAlert('success', message); 
 }
 
 function showError(message) {
-    alert(message); 
+    showCustomAlert('error', message); 
 }
 
 // Add stock-empty styling

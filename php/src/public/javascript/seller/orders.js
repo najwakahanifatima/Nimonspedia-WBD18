@@ -81,13 +81,13 @@ function loadOrders() {
           document.getElementById("paginationSection").style.display = "flex"
         }
       } else {
-        alert("Error: " + data.message)
+        showCustomAlert('error', "Error: " + data.message)
       }
     })
     .catch((error) => {
       document.getElementById("loading").style.display = "none"
       console.error("Error:", error)
-      alert("Network error")
+      showCustomAlert('error', "Network error")
     })
 }
 
@@ -238,7 +238,7 @@ function showDetailModal(orderId) {
     })
     .catch((error) => {
       console.error("Error:", error)
-      alert("Gagal memuat detail pesanan")
+      showCustomAlert('error', "Gagal memuat detail pesanan")
     })
 }
 
@@ -250,15 +250,15 @@ function approveOrder(orderId) {
       .then((response) => response.json())
       .then((data) => {
         if (data.success) {
-          alert("Pesanan berhasil disetujui")
+          showCustomAlert('success', "Pesanan berhasil disetujui")
           loadOrders()
         } else {
-          alert("Error: " + data.message)
+          showCustomAlert('error', "Error: " + data.message)
         }
       })
       .catch((error) => {
         console.error("Error:", error)
-        alert("Network error")
+        showCustomAlert('error', "Network error")
       })
   }
 }
@@ -272,7 +272,7 @@ function showRejectModal(orderId) {
 function confirmReject() {
   const reason = document.getElementById("rejectReason").value.trim()
   if (!reason) {
-    alert("Alasan penolakan harus diisi")
+    showCustomAlert('error', "Alasan penolakan harus diisi")
     return
   }
 
@@ -286,16 +286,16 @@ function confirmReject() {
     .then((response) => response.json())
     .then((data) => {
       if (data.success) {
-        alert("Pesanan berhasil ditolak")
+        showCustomAlert('success', "Pesanan berhasil ditolak")
         closeModal("rejectModal")
         loadOrders()
       } else {
-        alert("Error: " + data.message)
+        showCustomAlert('error', "Error: " + data.message)
       }
     })
     .catch((error) => {
       console.error("Error:", error)
-      alert("Network error")
+      showCustomAlert('error', "Network error")
     })
 }
 
@@ -310,7 +310,7 @@ function showShipModal(orderId) {
 function confirmShip() {
   const deliveryDate = document.getElementById("deliveryDate").value
   if (!deliveryDate) {
-    alert("Tanggal pengiriman harus dipilih")
+    showCustomAlert('error', "Tanggal pengiriman harus dipilih")
     return
   }
 
@@ -324,16 +324,16 @@ function confirmShip() {
     .then((response) => response.json())
     .then((data) => {
       if (data.success) {
-        alert("Barang berhasil dikirim")
+        showCustomAlert('success', "Barang berhasil dikirim")
         closeModal("shipModal")
         loadOrders()
       } else {
-        alert("Error: " + data.message)
+        showCustomAlert('error', "Error: " + data.message)
       }
     })
     .catch((error) => {
       console.error("Error:", error)
-      alert("Network error")
+      showCustomAlert('error', "Network error")
     })
 }
 

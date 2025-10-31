@@ -124,7 +124,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById('btn-add-cart').addEventListener('click', () => {
         if (!window.isAuthFlag) {
-            // alert("You must log in to add items to your cart."); // CHANGE add toaser (opt)
             window.location.href = '/login';
             return;
         }
@@ -147,10 +146,10 @@ window.addEventListener("DOMContentLoaded", () => {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert("Item added to cart!"); //CHANGE ke toast notification
+                    showCustomAlert('success', "Item added to cart!"); //CHANGE ke toast notification
                     console.log("Item added to cart: ", id, " with quantity ", quantity);
                 } else {
-                    alert("Failed to add item: " + data.message); //CHANGE ke toast notification
+                    showCustomAlert('error', "Failed to add item: " + data.message); //CHANGE ke toast notification
                 }
             })
             .catch(err => console.error("Error adding to cart:", err));

@@ -215,14 +215,14 @@ function handleImageUpload(e) {
     if (file) {
         // Validasi ukuran file
         if (file.size > 2 * 1024 * 1024) {
-            alert("File terlalu besar. Maksimal 2MB");
+            showCustomAlert('error', "File terlalu besar. Maksimal 2MB");
             this.value = "";
             return;
         }
 
         const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
         if (!allowedTypes.includes(file.type)) {
-            alert("Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP");
+            showCustomAlert('error', "Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP");
             this.value = "";
             return;
         }
@@ -285,7 +285,7 @@ function handleSubmitButtonClick(e) {
     e.preventDefault();
     
     if (this.disabled) {
-        alert("Gagal Memperbarui: Ada masalah dengan form");
+        showCustomAlert('error', "Gagal Memperbarui: Ada masalah dengan form");
         return;
     }
     
@@ -311,15 +311,15 @@ function handleFormSubmit(e) {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            alert('Produk berhasil diperbarui!');
+            showCustomAlert('success', 'Produk berhasil diperbarui!');
             window.location.href = '/seller/products';
         } else {
-            alert('Error: ' + data.message);
+            showCustomAlert('error', 'Error: ' + data.message);
         }
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('Network error. Silakan coba lagi.');
+        showCustomAlert('error', 'Network error. Silakan coba lagi.');
     })
     .finally(() => {
         submitBtn.disabled = false;
