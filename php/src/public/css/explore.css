@@ -1,0 +1,133 @@
+.auth-only,
+.guest-only {
+  display: none;
+}
+
+body.authenticated .auth-only {
+  display: block;
+}
+
+body:not(.authenticated) .guest-only {
+  display: block;
+}
+
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 10px;
+}
+
+.pagination-bar button {
+  padding: 8px 14px;
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pagination-bar button:hover:not(:disabled) {
+  background-color: #f0f0f0;
+}
+
+.pagination-bar button.active {
+  background-color: #15803d;
+  color: white;
+  border-color: #15803d;
+}
+
+.pagination-bar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.product-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .pagination-bar {
+    gap: 4px;
+  }
+
+  .pagination-bar button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+
+
+.navbar-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    height: 40px;
+    width: 100%;
+    box-sizing: border-box;
+    transition: all 0.25s ease;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.navbar-search:focus-within {
+    border-color: #03ac0e;
+    box-shadow: 0 0 0 3px rgba(3, 172, 14, 0.15);
+}
+
+.navbar-search-input {
+    border: none;
+    outline: none;
+    flex: 1;
+    font-size: 15px;
+    color: #333;
+    background: transparent;
+}
+
+.navbar-search-input::placeholder {
+    color: #999;
+    opacity: 0.7;
+}
+
+.navbar-search-icon {
+    width: 20px;
+    height: 20px;
+    opacity: 0.6;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.navbar-search-icon:hover {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+/* Responsif (mobile) */
+@media (max-width: 700px) {
+  .navbar-search {
+    width: 100%;
+    max-width: 95%;      
+    margin: 0.75rem auto;   
+    border-radius: 10px;
+    height: 40px;
+    box-sizing: border-box;
+  }
+
+  .navbar-search-input {
+    font-size: 15px;
+  }
+
+  .navbar-search-icon {
+    width: 20px;
+    height: 20px;
+  }
+}

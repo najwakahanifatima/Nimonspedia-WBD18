@@ -163,17 +163,25 @@ function updateActiveCategoriesUI() {
 }
 
 // Load and Render Products
-export function refreshProducts(categories = [], isAuthenticated = false, minPrice = null, maxPrice = null, page = 1) {
+export function refreshProducts(
+  categories = [],
+  isAuthenticated = false,
+  minPrice = null,
+  maxPrice = null,
+  page = 1,
+  searchQuery = ""
+) {
   const container = document.getElementById("product-list");
   const paginationBar = document.getElementById("pagination");
 
   if (paginationBar) paginationBar.innerHTML = "";
 
   currentCategories = (Array.isArray(categories)
-  ? categories
-  : categories
-  ? [categories]
-  : []).filter(c => c != null);
+    ? categories
+    : categories
+    ? [categories]
+    : []
+  ).filter((c) => c != null);
 
   currentMinPrice = minPrice;
   currentMaxPrice = maxPrice;
@@ -181,23 +189,23 @@ export function refreshProducts(categories = [], isAuthenticated = false, minPri
 
   console.log("cur cats in refresh: ", currentCategories);
 
-  // Buat query string multi kategori (comma separated)
-  const categoryQuery = currentCategories.length > 0 ? currentCategories.join(",") : null;
+  const categoryQuery =
+    currentCategories.length > 0 ? currentCategories.join(",") : null;
 
   console.log("cat query: ", categoryQuery);
 
-  loadProducts(categoryQuery, minPrice, maxPrice, page, limit)
-    .then(data => {
+  loadProducts(categoryQuery, minPrice, maxPrice, page, limit, searchQuery)
+    .then((data) => {
       const products = data.products;
       totalPages = data.totalPages || 1;
       container.innerHTML = "";
 
       if (!products || products.length === 0) {
-        container.innerHTML = "<p>No products found.</p>";
+        container.innerHTML = "<p>Produk tidak ditemukan.</p>";
         return;
       }
 
-      products.forEach(p => {
+      products.forEach((p) => {
         const card = createProductCard(p, isAuthenticated);
         container.appendChild(card);
       });
@@ -205,11 +213,12 @@ export function refreshProducts(categories = [], isAuthenticated = false, minPri
       renderPagination(isAuthenticated);
       window.scrollTo({ top: 0, behavior: "smooth" });
     })
-    .catch(err => {
+    .catch((err) => {
       console.error(err);
-      container.innerHTML = "<p>Failed to load products.</p>";
+      container.innerHTML = "<p>Gagal memuat produk.</p>";
     });
 }
+
 
 // Pagination
 function renderPagination(isAuthenticated) {

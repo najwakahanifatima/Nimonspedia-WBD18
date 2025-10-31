@@ -29,7 +29,7 @@ export function createProductCard(product, isAuthenticated = false) {
     const shop = card.querySelector(".product-shop");
     const price = card.querySelector(".product-price");
 
-    link.href = `detail-product.php?id=${product.product_id}`;
+    link.href = `/product?id=${product.product_id}`;
     img.src = '/public/assets/images/products/' + product.main_image_path;
     img.alt = product.product_name;
     title.textContent = product.product_name;
@@ -40,7 +40,7 @@ export function createProductCard(product, isAuthenticated = false) {
 }
 
 // Load Products (Pagination)
-export function loadProducts(categoryId = null, minPrice = null, maxPrice = null, page = 1, limit = 24) {
+export async function loadProducts(categoryId = null, minPrice = null, maxPrice = null, page = 1, limit = 24, searchQuery = "") {
   return new Promise((resolve, reject) => {
     console.log("cat id: ", categoryId)
     const xhr = new XMLHttpRequest();
@@ -49,7 +49,10 @@ export function loadProducts(categoryId = null, minPrice = null, maxPrice = null
     if (categoryId) url += `&category=${categoryId}`;
     if (minPrice) url += `&minPrice=${minPrice}`;
     if (maxPrice) url += `&maxPrice=${maxPrice}`;
+    if (searchQuery) url += `&search=${searchQuery}`;
     console.log("url: ", url);
+
+    console.log(searchQuery);
 
     xhr.open("GET", url, true);
     xhr.onload = function () {

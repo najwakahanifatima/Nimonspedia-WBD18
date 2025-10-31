@@ -1,10 +1,5 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
+#cart-page body,
+body#cart-page {
   background-color: #f5f6fa;
   color: #333;
 }
@@ -243,7 +238,7 @@ body {
   z-index: 999;
 }
 
-.hidden { display: none; }
+#cart-page .hidden { display: none; }
 
 .spinner {
   width: 40px; height: 40px;

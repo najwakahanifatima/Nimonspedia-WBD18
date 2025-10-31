@@ -28,7 +28,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER'],
-            redirectIfNotAuth: '/app/view/buyer/product-discovery.php',
+            redirectIfNotAuth: '/explore',
             onSuccess: function() {
                 // Render stlh checked
                 fetch('/app/controller/buyer/Get_checkout_items.php', {

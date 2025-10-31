@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const backBtn = document.getElementById('backBtn');
     if (backBtn) {
         backBtn.onclick = function() {
-            window.location.href = '/app/view/auth/profil.php';
+            window.location.href = '/profile';
         };
     }
 
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             showLoading();
                             setTimeout(function() {
                                 hideLoading();
-                                window.location.href = '/app/view/auth/profil.php';
+                                window.location.href = '/profile';
                             }, 2000); 
                     } else {
                         document.getElementById('passwordError').textContent = data.message || 'Gagal ubah password!';

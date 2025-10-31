@@ -5,7 +5,7 @@ function checkAuth(options) {
     
     var requireAuth = options.requireAuth !== undefined ? options.requireAuth : true;
     var allowedRoles = options.allowedRoles || [];
-    var redirectIfNotAuth = options.redirectIfNotAuth || '/app/view/guest.php';
+    var redirectIfNotAuth = options.redirectIfNotAuth || '/explore';
     var redirectIfAuth = options.redirectIfAuth || null;
     var onSuccess = options.onSuccess || null;
     var showLoading = options.showLoading !== undefined ? options.showLoading : true;
@@ -33,7 +33,7 @@ function checkAuth(options) {
                     if (redirectIfAuth === 'auto') {
                         var url = response.user.role === 'SELLER' 
                             ? '/seller/dashboard' 
-                            : '/app/view/buyer/buyer.php';
+                            : '/explore';
                         window.location.href = url;
                     } else {
                         window.location.href = redirectIfAuth;
