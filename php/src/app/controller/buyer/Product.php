@@ -23,7 +23,7 @@ try {
                 JOIN category_item ct ON p.product_id = ct.product_id
                 JOIN category c ON ct.category_id = c.category_id
                 JOIN store st ON st.store_id = p.store_id
-                WHERE 1=1
+                WHERE 1=1 AND p.deleted_at IS NULL
             ';
             $params = [];
 
