@@ -8,7 +8,7 @@ const imagePreview = document.getElementById("imagePreview");
 checkAuth({
     requireAuth: true,
     allowedRoles: ['SELLER'],
-    redirectIfNotAuth: '/public/guest.php',
+    redirectIfNotAuth: '/explore',
     onSuccess: function(data) {
         initEditProduct();
     }

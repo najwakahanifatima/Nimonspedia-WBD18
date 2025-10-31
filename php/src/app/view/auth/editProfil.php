@@ -17,7 +17,7 @@
         <form class="profile-card" id="editProfileForm">
             <div class="profile-title">
                 <div>Edit Profil</div>
-                <img src="/public/img/left-arrow.svg" alt="Back" class="back-icon" onclick="window.location.href='/app/view/auth/profil.php'">
+                <img src="/public/img/left-arrow.svg" alt="Back" class="back-icon" onclick="window.location.href='/profile'">
             </div>
             <div class="profile-row">
                 <span class="profile-label">Nama</span>
@@ -42,7 +42,7 @@
 checkAuth({
     requireAuth: true,
     allowedRoles: ['BUYER'],
-    redirectIfNotAuth: '/app/view/guest.php',
+    redirectIfNotAuth: '/explore',
     onSuccess: function(data) {
         document.getElementById('editEmail').value = data.user.email;
         document.getElementById('editAddress').value = data.user.address || '';

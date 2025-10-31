@@ -29,7 +29,7 @@
                 <div class="register-header-row">
                     <h1 class="register-title">Daftar Toko</h1>
                     <span class="register-login-link">
-                        <a href="/app/view/auth/register.php">Back</a>
+                        <a href="/register">Back</a>
                     </span>
                 </div>
                     <form id="registerTokoForm" class="register-toko-form" method="POST" enctype="multipart/form-data">

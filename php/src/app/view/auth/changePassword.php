@@ -67,7 +67,7 @@
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER'],
-            redirectIfNotAuth: '/app/view/guest.php',
+            redirectIfNotAuth: '/explore',
             redirectIfAuth: 'auto',
         });
     </script>

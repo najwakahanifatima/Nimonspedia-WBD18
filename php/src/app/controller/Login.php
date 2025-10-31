@@ -46,7 +46,7 @@ try {
     // SESUAIKAN REDIRECT PATH
     $redirectPath = $user['role'] === 'SELLER' 
         ? '/seller/dashboard'    // SELLER KE DASHBOARD
-        : '/app/view/buyer/buyer.php';
+        : '/explore';
 
     echo json_encode([
         'success' => true,

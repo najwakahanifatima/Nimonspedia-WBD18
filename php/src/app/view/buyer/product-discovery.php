@@ -18,7 +18,9 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/components/product-card.css">
 </head>
 
-<body class="<?= $authenticated ? 'authenticated' : 'guest' ?>">
+<body>
+    <?php include __DIR__ . '/../layout/navbar.php'; ?>
+    
     <!-- Product Skeleton Template -->
     <template id="product-card-skeleton">
         <div class="product-card skeleton">
@@ -28,20 +30,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
             <div class="skeleton-text w-40"></div>
         </div>
     </template>
-
-    <!-- Header -->
-    <header>
-        <?php if ($authenticated): ?>
-            <h1 class="auth-only">Welcome back, <span id="user-name"><?= htmlspecialchars($user['name']) ?></span>!</h1>
-        <?php else: ?>
-            <h1 class="guest-only">Welcome, Guest!</h1>
-            <p class="guest-only">You are currently not logged in. Please log in to access more features.</p>
-            <div class="guest-only">
-                <a href="/app/view/auth/login.php">Login</a> | 
-                <a href="/app/view/auth/register.php">Register</a>
-            </div>
-        <?php endif; ?>
-    </header>
 
     <div class="product-page">
         <!-- Category Filter -->

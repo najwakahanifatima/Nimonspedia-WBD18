@@ -16,6 +16,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/store.css" />
 </head>
 <body>
+    <?php include __DIR__ . '/../layout/navbar.php'; ?>
+    
     <div id="shop-page">
     <!-- SHOP HEADER -->
     <header class="shop-header">
@@ -46,7 +48,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </div>
      <script>
         // Expose PHP session state to JS
-        window.isAuthenticated = <?= $authenticated ? 'true' : 'false' ?>;
+        window.isAuthFlag = <?= $authenticated ? 'true' : 'false' ?>;
         window.user = <?= json_encode($user) ?>;
     </script>
     <script type="module" src="/public/javascript/detail-shop.js"></script>

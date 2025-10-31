@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function() {
             sessionStorage.setItem('registerData', JSON.stringify(formData));
 
             // Redirect ke halaman daftar toko
-            window.location.href = '/app/view/auth/register-toko.php';
+            window.location.href = '/register-toko';
             return;
         }
         

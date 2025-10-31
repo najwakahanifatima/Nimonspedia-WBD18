@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Jika kedua field kosong, langsung redirect tanpa request
         if (!name && !address) {
-            window.location.href = '/app/view/auth/profil.php';
+            window.location.href = '/profile';
             return;
         }
 
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (xhr.status === 200) {
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    window.location.href = '/app/view/auth/profil.php';
+                    window.location.href = '/profile';
                     console.log('Edit Profile Response:', response);
                 } catch (e) {
                     console.error('Error parsing response:', e);
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         };
         xhr.onerror = function() {
-            window.location.href = '/app/view/auth/profil.php';
+            window.location.href = '/profile';
         };
         xhr.send('name=' + encodeURIComponent(name) + '&address=' + encodeURIComponent(address));
     });

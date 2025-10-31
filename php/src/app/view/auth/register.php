@@ -28,7 +28,7 @@
                 <div class="register-header-row">
                     <h1 class="register-title">Daftar Sekarang</h1>
                     <span class="register-login-link">
-                        Sudah punya akun Nimonspedia? <a href="/app/view/auth/login.php">Masuk</a>
+                        Sudah punya akun Nimonspedia? <a href="/login">Masuk</a>
                     </span>
                 </div>
                 <form id="registerForm" class="register-form" method="POST">

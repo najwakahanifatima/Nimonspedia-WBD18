@@ -27,7 +27,7 @@
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER'],
-            redirectIfNotAuth: '/app/view/guest.php',
+            redirectIfNotAuth: '/explore',
             onSuccess: function(data) {
                 document.getElementById('userName').textContent = data.user.name;
                 document.getElementById('userEmail').textContent = data.user.email;

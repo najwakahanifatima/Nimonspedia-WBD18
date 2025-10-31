@@ -12,7 +12,7 @@ switch ($uri) {
         
     // Root redirect
     case '/':
-        header('Location: /public/guest.php');
+        header('Location: /explore');
         exit;
         break;
         
@@ -66,33 +66,49 @@ switch ($uri) {
         require __DIR__ . '/app/view/seller/store.php';
         break;
     
-    // Public view routes
-    case '/public/guest.php':
-        error_log("Loading guest.php");
-        $file = __DIR__ . '/app/view/guest.php';
+    // Buyer view routes
+    case '/explore':
+        error_log("Loading Explore Page");
+        $file = __DIR__ . '/app/view/buyer/product-discovery.php';
         if (file_exists($file)) {
             require $file;
         } else {
             error_log("Guest file not found: $file");
             echo "Guest file not found: $file";
         }
-    case '/app/view/guest.php':
-        require $baseDir . '/app/view/guest.php';
         break;
-    case '/app/view/auth/login.php':
+    case '/product':
+        require $baseDir . '/app/view/buyer/detail-product.php';
+        break;
+    case '/cart':
+        require $baseDir . '/app/view/buyer/cart.php';
+        break;
+    case '/order-history':
+        require $baseDir . '/app/view/buyer/order-history.php';
+        break;
+    case '/checkout':
+        require $baseDir . '/app/view/buyer/checkout.php';
+        break;
+    case '/shop':
+        require $baseDir . '/app/view/buyer/detail-shop.php';
+        break;
+    case '/login':
         require $baseDir . '/app/view/auth/login.php';
         break;
-    case '/app/view/auth/register.php':
+    case '/register':
         require $baseDir . '/app/view/auth/register.php';
         break;
-    case '/app/view/buyer/buyer.php':
-        require $baseDir . '/app/view/buyer/buyer.php';
-        break;
-    case '/app/view/seller/seller.php':
-        require $baseDir . '/app/view/seller/seller.php';
-        break;
-    case '/app/view/auth/profil.php':
+    case '/profile':
         require $baseDir . '/app/view/auth/profil.php';
+        break;
+    case '/edit-profile':
+        require $baseDir . '/app/view/auth/editProfil.php';
+        break;
+    case '/change-password':
+        require $baseDir . '/app/view/auth/editProfil.php';
+        break;
+    case '/register-toko':
+        require $baseDir . '/app/view/auth/register-toko.php';
         break;
     default:
         $file = $baseDir . $uri;

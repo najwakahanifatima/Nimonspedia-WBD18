@@ -19,7 +19,7 @@
         <div class="login-card">
             <div class="login-header-row">
                 <h1 class="login-title">Masuk ke Nimonspedia</h1>
-                <a href="/app/view/auth/register.php" class="login-register">Daftar</a>
+                <a href="/register" class="login-register">Daftar</a>
             </div>
             <form id="loginForm" class="login-form">
                 <label for="email" class="login-label">Email dan Password</label>
