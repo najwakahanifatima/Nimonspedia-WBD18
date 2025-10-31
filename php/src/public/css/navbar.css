@@ -1,5 +1,6 @@
 .navbar {
   width: 100%;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -9,6 +10,7 @@
   padding: 0 24px;
   box-sizing: border-box;
   margin-bottom: 2rem;
+  z-index: 1000;
 }
 
 .navbar-logo img {
@@ -140,11 +142,13 @@
 .navbar-icon:hover,
 .navbar-balance:hover,
 .navbar-user-btn:hover {
-  color:#02960c;
+  color: #02960c;
 }
 
 /* Mobile Navbar */
 .navbar-mobile-header {
+  position: relative;
+  z-index: 1000;
   width: 100%;
   display: none;
   align-items: center;

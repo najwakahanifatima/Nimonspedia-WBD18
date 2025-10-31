@@ -12,10 +12,12 @@ $authenticated = AuthMiddleware::isAuthenticated();
   <title>Daftar Transaksi</title>
   <link rel="stylesheet" href="/public/css/global.css">
   <link rel="stylesheet" href="/public/css/order-history.css">
+  <link rel="icon" href="/public/img/favicon.svg">
 </head>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
   <div class="container">
+    <?php include __DIR__ . '/../layout/navbar.php'; ?>
     <h1>Daftar Transaksi</h1>
 
     <!-- Filter Section -->

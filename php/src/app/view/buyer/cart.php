@@ -13,6 +13,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <title>Shopping Cart</title>
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/cart.css">
+    <link rel="icon" href="/public/img/favicon.svg">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/navbar.php'; ?>

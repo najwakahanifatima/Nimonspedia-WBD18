@@ -16,6 +16,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/components/guest-skeleton.css">
     <link rel="stylesheet" href="/public/css/components/filter-bar.css">
     <link rel="stylesheet" href="/public/css/components/product-card.css">
+    <link rel="icon" href="/public/img/favicon.svg">
 </head>
 
 <body>
