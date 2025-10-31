@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola Pesanan - Seller</title>
-    <link rel="stylesheet" href="../../../public/css/seller/orders.css">
+    <link rel="stylesheet" href="/public/css/seller/orders.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
@@ -185,6 +185,6 @@
         </div>
     </div>
 
-    <script src="../../../public/javascript/seller/orders.js"></script>
+    <script src="/public/javascript/seller/orders.js"></script>
 </body>
 </html>
