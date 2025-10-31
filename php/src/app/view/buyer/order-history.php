@@ -13,6 +13,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
   <title>Daftar Transaksi</title>
   <link rel="stylesheet" href="/public/css/global.css">
   <link rel="stylesheet" href="/public/css/order-history.css">
+  <link rel="icon" href="/public/img/favicon.svg">
 </head>
 <body>
   <div class="container">
@@ -46,7 +47,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </div>
   </div>
 
-  <script src="../javascript/order-history.js"></script>
+  <script src="/public/javascript/order-history.js"></script>
   <script src="/public/javascript/checkAuth.js"></script>
   <script type="module">
       import { initEventListeners, fetchOrders } from "/public/javascript/order-history.js";
