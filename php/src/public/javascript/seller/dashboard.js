@@ -50,14 +50,17 @@ function updateStoreLogo(logoPath) {
     const logoContainer = document.getElementById('storeLogoContainer');
     
     if (logoPath && logoPath.trim() !== '') {
+        const logo_path = logoPath.includes('/public/uploads/store_logo/') 
+            ? logoPath 
+            : `/public/uploads/store_logo/${logoPath}`;
+            
         logoContainer.innerHTML = `
-            <img src="${logoPath}" 
+            <img src="${logo_path}" 
                  alt="Store Logo" 
                  class="store-logo"
                  onerror="showLogoPlaceholder()">
         `;
     } else {
-        // Show placeholder
         showLogoPlaceholder();
     }
 }
@@ -141,3 +144,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 window.showLogoPlaceholder = showLogoPlaceholder;
+window.loadDashboard = loadDashboard;

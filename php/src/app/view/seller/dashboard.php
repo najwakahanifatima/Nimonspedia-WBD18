@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Seller</title>
+    <link rel="stylesheet" href="/public/css/components/analytics-card.css">
     <link rel="stylesheet" href="/public/css/seller/dashboard.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
@@ -64,6 +65,8 @@
                 </div>
             </div>
 
+            <?php include __DIR__ . '/../seller/components/analytics-card.php'; ?>
+
             <!-- Quick Actions -->
             <div class="actions">
                 <div class="action-card">
@@ -89,5 +92,6 @@
     </div>
 
     <script src="/public/javascript/seller/dashboard.js"></script>
+    <script type="module" src="/public/javascript/components/analytics-card.js"></script>
 </body>
 </html>
