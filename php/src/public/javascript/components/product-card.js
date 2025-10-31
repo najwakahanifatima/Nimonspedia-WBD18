@@ -40,7 +40,7 @@ export function createProductCard(product, isAuthenticated = false) {
 }
 
 // Load Products (Pagination)
-export function loadProducts(categoryId = null, minPrice = null, maxPrice = null, page = 1, limit = 24) {
+export async function loadProducts(categoryId = null, minPrice = null, maxPrice = null, page = 1, limit = 24, searchQuery = "") {
   return new Promise((resolve, reject) => {
     console.log("cat id: ", categoryId)
     const xhr = new XMLHttpRequest();
@@ -49,7 +49,10 @@ export function loadProducts(categoryId = null, minPrice = null, maxPrice = null
     if (categoryId) url += `&category=${categoryId}`;
     if (minPrice) url += `&minPrice=${minPrice}`;
     if (maxPrice) url += `&maxPrice=${maxPrice}`;
+    if (searchQuery) url += `&search=${searchQuery}`;
     console.log("url: ", url);
+
+    console.log(searchQuery);
 
     xhr.open("GET", url, true);
     xhr.onload = function () {

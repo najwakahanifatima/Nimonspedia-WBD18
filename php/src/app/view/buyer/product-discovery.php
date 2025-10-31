@@ -12,7 +12,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nimonspedia</title>
     <link rel="stylesheet" href="/public/css/global.css">
-    <link rel="stylesheet" href="/public/css/guest.css">
+    <link rel="stylesheet" href="/public/css/explore.css">
     <link rel="stylesheet" href="/public/css/components/guest-skeleton.css">
     <link rel="stylesheet" href="/public/css/components/filter-bar.css">
     <link rel="stylesheet" href="/public/css/components/product-card.css">
@@ -32,6 +32,16 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </template>
 
     <div class="product-page">
+        <!-- Navbar Search -->
+        <section class="navbar-search">
+                <input 
+                    type="text" 
+                    id="navbarSearchInput" 
+                    placeholder="Cari produk..." 
+                    class="navbar-search-input"
+                >
+                <img src="/public/img/search.svg" alt="Search" class="navbar-search-icon">
+        </section>
         <!-- Category Filter -->
         <section id="category-filter" class="category-bar">
             <h2 class="category-title">Kategori Pilihan</h2>
@@ -83,6 +93,25 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 await refreshProducts(categoryId, isAuthenticated);
             } finally {
                 hideSkeleton();
+
+                const searchInput = document.getElementById("navbarSearchInput");
+
+                // Debounce
+                let searchTimeout = null;
+                searchInput.addEventListener("input", () => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    const query = searchInput.value.trim();
+                    const url = new URL(window.location);
+                    if (query) url.searchParams.set("search", query);
+                    else url.searchParams.delete("search");
+                    window.history.pushState({}, "", url);
+
+                    refreshProducts([], isAuthenticated, null, null, 1, query);
+                }, 400);
+                });
+
+
             }
 
             document.body.style.opacity = '1';
