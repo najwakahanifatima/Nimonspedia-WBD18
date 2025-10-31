@@ -59,12 +59,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const userData = JSON.parse(sessionStorage.getItem('registerData') || '{}');
         // Cek jika userData ada yang kosong (sessionStorage hilang / dihapus)
         if (!userData || !userData.email || !userData.name || !userData.role || !userData.password || !userData.address) {
-            
+            showCustomAlert('error', 'User data is incomplete. Please register again.');
             return;
         }
 
         if(userData.role !== 'SELLER') {
-            
+            showCustomAlert('error', 'User is NOT a SELLER.');
             return;
         }
 
