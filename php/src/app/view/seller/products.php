@@ -85,7 +85,6 @@
             </div>
         </div>
 
-        <!-- Rest of the HTML remains the same -->
         <div class="table-section">
             <div id="loading" class="loading-state">
                 <p>Loading produk...</p>
