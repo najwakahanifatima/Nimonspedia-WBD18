@@ -332,45 +332,55 @@ function updateTotals() {
 }
 
 function handleCheckout() {
-    // only total price (tanpa ongkir)
-    const totalPrice = parseInt(document.querySelectorAll('.summary-row')[0].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
+  const totalPrice = parseInt(document.querySelectorAll('.summary-row')[0].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
+  const shippingCost = parseInt(document.querySelectorAll('.summary-row')[1].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
+  const protectionCost = parseInt(document.querySelectorAll('.summary-row')[2].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
 
-    if (!confirm(`Apakah kamu yakin ingin checkout?\nTotal tagihan barang saja: ${formatIDR(totalPrice)}`)) return;
+  const grandTotal = totalPrice + shippingCost + protectionCost;
 
-    const checkoutBtn = document.querySelector('.btn-checkout');
-    checkoutBtn.disabled = true;
-    checkoutBtn.innerText = 'Memproses...';
-    
-    console.log("cartItems: ", cartItems);
+  if (!confirm(`Apakah kamu yakin ingin checkout?\nTotal tagihan: ${formatIDR(grandTotal)}\n(Barang: ${formatIDR(totalPrice)} + Ongkir: ${formatIDR(shippingCost)} + Proteksi: ${formatIDR(protectionCost)})`)) return;
 
-    fetch('/app/controller/buyer/cart.php?action=checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-            cart: cartItems,
-            total: totalPrice,
-            shippingAddress: userData.address
-        })
-    })
-    .then(res => res.json())
-    .then(res => {
-        if (res.success) {
-            userData.balance -= totalPrice;
-            sessionStorage.removeItem('checkout_selected_items');
-            alert('Checkout berhasil! Redirect ke Order History.');
-            window.location.href = '/order-history'; // CHANGE to order_history page
-        } else {
-            alert('Checkout gagal: ' + res.message);
-            checkoutBtn.disabled = false;
-            checkoutBtn.innerText = 'Bayar Sekarang';
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        alert('Terjadi kesalahan saat proses checkout.');
-        checkoutBtn.disabled = false;
-        checkoutBtn.innerText = 'Bayar Sekarang';
-    });
+  const checkoutBtn = document.querySelector('.btn-checkout');
+  checkoutBtn.disabled = true;
+  checkoutBtn.innerText = 'Memproses...';
+  
+  console.log("cartItems: ", cartItems);
+  console.log("Grand Total: ", grandTotal);
+
+  fetch('/app/controller/buyer/cart.php?action=checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+          cart: cartItems,
+          total: grandTotal, 
+          shippingAddress: userData.address
+      })
+  })
+  .then(res => res.json())
+  .then(res => {
+      if (res.success) {
+          userData.balance = res.remaining_balance; 
+          
+
+          if (window.GetBalanceAndUpdate) {
+              window.GetBalanceAndUpdate('BUYER');
+          }
+          
+          sessionStorage.removeItem('checkout_selected_items');
+          alert(`Checkout berhasil!\nTotal dibayar: ${formatIDR(res.total_paid)}\nSisa saldo: ${formatIDR(res.remaining_balance)}`);
+          window.location.href = '/order-history';
+      } else {
+          alert('Checkout gagal: ' + res.message);
+          checkoutBtn.disabled = false;
+          checkoutBtn.innerText = 'Bayar Sekarang';
+      }
+  })
+  .catch(err => {
+      console.error(err);
+      alert('Terjadi kesalahan saat proses checkout.');
+      checkoutBtn.disabled = false;
+      checkoutBtn.innerText = 'Bayar Sekarang';
+  });
 }
 
 function openTopupModal() {

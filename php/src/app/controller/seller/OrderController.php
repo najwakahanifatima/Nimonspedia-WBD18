@@ -201,17 +201,17 @@ class OrderController {
             echo json_encode(['success' => false, 'message' => 'Store not found']);
             return;
         }
-
+    
         $reason = trim($_POST['reason'] ?? '');
         if (empty($reason)) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Rejection reason is required']);
             return;
         }
-
+    
         try {
             $this->pdo->beginTransaction();
-
+    
             $stmt = $this->pdo->prepare('
                 SELECT order_id, buyer_id, total_price, status 
                 FROM "order" 
@@ -223,28 +223,37 @@ class OrderController {
             if (!$order) {
                 throw new Exception('Order not found or not in waiting approval status');
             }
-
+    
             $stmt = $this->pdo->prepare('
                 UPDATE "user" 
                 SET balance = balance + ?, updated_at = NOW() 
                 WHERE user_id = ?
             ');
             $stmt->execute([$order['total_price'], $order['buyer_id']]);
-
+    
             $stmt = $this->pdo->prepare('
                 UPDATE "order" 
-                SET status = ?, rejection_reason = ?
+                SET status = ?, reject_reason = ?
                 WHERE order_id = ?
             ');
             $stmt->execute(['rejected', $reason, $orderId]);
-
+    
+            $restoreStockStmt = $this->pdo->prepare('
+                UPDATE product p
+                SET stock = stock + oi.quantity
+                FROM order_items oi
+                WHERE p.product_id = oi.product_id 
+                AND oi.order_id = ?
+            ');
+            $restoreStockStmt->execute([$orderId]);
+    
             $this->pdo->commit();
-
+    
             echo json_encode([
                 'success' => true,
-                'message' => 'Order rejected and buyer refunded successfully'
+                'message' => 'Order rejected and buyer refunded successfully. Total refund: Rp ' . number_format($order['total_price'], 0, ',', '.')
             ]);
-
+    
         } catch (Exception $e) {
             $this->pdo->rollBack();
             http_response_code(400);

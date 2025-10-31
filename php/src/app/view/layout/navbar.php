@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/public/css/alert.css">
 <nav class="navbar">
     <div class="navbar-left">
-        <a href="/explore" class="navbar-logo">
+        <a href="#" class="navbar-logo" id="navbarLogo">
             <img src="/public/img/nimonspedia.svg" alt="Nimonspedia" height="32">
         </a>
     </div>
@@ -13,7 +13,7 @@
 </nav>
 
 <div class="navbar-mobile-header">
-    <a href="/explore" class="navbar-logo-mobile">
+    <a href="#" class="navbar-logo-mobile" id="navbarLogoMobile">
         <img src="/public/img/nimonspedia.svg" alt="Nimonspedia" height="32">
     </a>
     <button class="navbar-hamburger" id="navbarHamburgerBtn">

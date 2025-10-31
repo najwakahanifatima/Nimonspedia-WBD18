@@ -1,4 +1,6 @@
 <?php
+header('Content-Type: application/json');
+
 require_once __DIR__ . '/../../model/database.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 $user = AuthMiddleware::getUser();

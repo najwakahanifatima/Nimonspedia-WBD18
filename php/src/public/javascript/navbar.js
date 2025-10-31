@@ -10,19 +10,50 @@ function GetBalanceAndUpdate(role) {
                     if (role === 'BUYER') {
                         var balanceElem = document.getElementById('buyer-balance');
                         if (balanceElem) {
-                            balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                            balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+                        }
+                        
+                        // Update mobile balance juga
+                        var mobileBalanceElem = document.getElementById('mobileBalanceBtn');
+                        if (mobileBalanceElem) {
+                            mobileBalanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
                         }
                     } else if (role === 'SELLER') {
                         var balanceElem = document.getElementById('seller-balance');
                         if (balanceElem) {
-                            balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                            balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+                        }
+                        
+                        // Update mobile balance untuk seller juga
+                        var mobileBalanceElem = document.getElementById('mobileSellerBalance');
+                        if (mobileBalanceElem) {
+                            mobileBalanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
                         }
                     }
                 }
-            } catch (e) {}
+            } catch (e) {
+                console.error('Error parsing balance response:', e);
+            }
         }
     };
     xhr.send();
+}
+
+window.GetBalanceAndUpdate = GetBalanceAndUpdate; 
+
+// Function untuk set logo URL berdasarkan role
+function setLogoUrls(role) {
+    const desktopLogo = document.getElementById('navbarLogo');
+    const mobileLogo = document.getElementById('navbarLogoMobile');
+    
+    const homeUrl = role === 'SELLER' ? '/seller/dashboard' : '/explore';
+    
+    if (desktopLogo) {
+        desktopLogo.href = homeUrl;
+    }
+    if (mobileLogo) {
+        mobileLogo.href = homeUrl;
+    }
 }
 
 // Toggle dropdown saat balance diklik (desktop)
@@ -87,6 +118,9 @@ document.addEventListener('DOMContentLoaded', function() {
     isAuthenticated(function(isAuth, role, user) {
         const center = document.getElementById('navbar-center');
         center.innerHTML = '';
+
+        // Set logo URLs berdasarkan role
+        setLogoUrls(role);
 
         if (!isAuth) {
             center.innerHTML = `
@@ -180,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <a href="/seller/dashboard" class="navbar-mobile-item">Dashboard</a>
                 <a href="/seller/products" class="navbar-mobile-item">Produk</a>
                 <a href="/seller/orders" class="navbar-mobile-item">Orders</a>
-                <span class="navbar-mobile-balance" style="background:#f5f7fa;cursor:default;">
+                <span class="navbar-mobile-balance" id="mobileSellerBalance" style="background:#f5f7fa;cursor:default;">
                     Balance: Rp ...
                 </span>
                 <a href="/app/controller/logout.php" class="navbar-mobile-item">Logout</a>
@@ -190,8 +224,8 @@ document.addEventListener('DOMContentLoaded', function() {
         mobileMenu.innerHTML = mobileMenuHtml;
         mobileMenu.classList.remove('active');
 
-        // Ambil balance dari endpoint, update elemen di mobile
-        if (role === 'BUYER') {
+        // Ambil balance dari endpoint untuk BUYER dan SELLER
+        if (role === 'BUYER' || role === 'SELLER') {
             var xhr = new XMLHttpRequest();
             xhr.open('GET', '/app/controller/Layout/navbar.php', true);
             xhr.withCredentials = true;
@@ -199,19 +233,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (xhr.status === 200) {
                     try {
                         var response = JSON.parse(xhr.responseText);
-                        if (response.success && response.role === 'BUYER') {
-                            var balanceElem = document.getElementById('mobileBalanceBtn');
-                            if (balanceElem) {
-                                balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                        if (response.success) {
+                            if (role === 'BUYER') {
+                                var balanceElem = document.getElementById('mobileBalanceBtn');
+                                if (balanceElem) {
+                                    balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                                }
+                            } else if (role === 'SELLER') {
+                                var balanceElem = document.getElementById('mobileSellerBalance');
+                                if (balanceElem) {
+                                    balanceElem.textContent = 'Balance: Rp ' + formatRupiah(response.balance || 0);
+                                }
                             }
                         }
-                    } catch (e) {}
+                    } catch (e) {
+                        console.error('Error parsing mobile balance response:', e);
+                    }
                 }
             };
             xhr.send();
         }
 
-        // Popup topup untuk mobile balance
+        // Popup topup untuk mobile balance (hanya untuk BUYER)
         setTimeout(function() {
             const balanceBtn = document.getElementById('mobileBalanceBtn');
             if (balanceBtn && role === 'BUYER') {

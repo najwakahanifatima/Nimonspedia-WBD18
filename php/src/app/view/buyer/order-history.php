@@ -4,7 +4,6 @@ require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 $user = AuthMiddleware::getUser();
 $authenticated = AuthMiddleware::isAuthenticated();
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -15,9 +14,10 @@ $authenticated = AuthMiddleware::isAuthenticated();
   <link rel="stylesheet" href="/public/css/order-history.css">
   <link rel="icon" href="/public/img/favicon.svg">
 </head>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
   <div class="container">
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
+    
     <h1>Daftar Transaksi</h1>
 
     <!-- Filter Section -->
@@ -48,6 +48,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </div>
   </div>
 
+  <script type="module" src="/public/javascript/order-history.js"></script>
   <script src="/public/javascript/checkAuth.js"></script>
   <script type="module">
       import { initEventListeners, fetchOrders } from "/public/javascript/order-history.js";
