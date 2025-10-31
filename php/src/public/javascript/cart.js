@@ -171,7 +171,7 @@ function setupCheckboxLogic() {
 
   // Hapus terpilih
   deleteSelectedBtn.addEventListener("click", async () => {
-    if (selectedItems.size === 0) return alert("Tidak ada item yang dipilih.");
+    if (selectedItems.size === 0) return showCustomAlert('error', "Tidak ada item yang dipilih.");
     if (!confirm("Hapus item yang dipilih dari keranjang?")) return;
 
     showLoading(true);
@@ -297,7 +297,7 @@ checkoutBtn.addEventListener('click', () => {
   });
 
   if(selectedItems.length === 0){
-    alert('Pilih minimal 1 item untuk checkout!');
+    showCustomAlert('error', 'Pilih minimal 1 item untuk checkout!');
     return;
   }
 

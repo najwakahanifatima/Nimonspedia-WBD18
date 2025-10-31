@@ -98,10 +98,10 @@ async function confirmReceived(orderId) {
 
         filterOrders(); // re-render daftar order
 
-        alert('Status order telah diperbarui menjadi Diterima.');
+        showCustomAlert('success', 'Status order telah diperbarui menjadi Diterima.');
     } catch (err) {
         console.error(err);
-        alert('Gagal mengonfirmasi. Silakan coba lagi.');
+        showCustomAlert('error', 'Gagal mengonfirmasi. Silakan coba lagi.');
     }
 }
 

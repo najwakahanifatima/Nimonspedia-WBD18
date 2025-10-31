@@ -7,6 +7,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
 <!DOCTYPE html>
 <html lang="id">
+<link rel="stylesheet" href="/public/css/alert.css">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -44,10 +45,11 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 })
                 .catch(err => {
                     console.error(err);
-                    alert('Terjadi kesalahan saat memuat data checkout.');
+                    showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
                 });
             }
         });
     </script>
+    <script src="/public/javascript/alert.js"></script>
 </body>
 </html>
