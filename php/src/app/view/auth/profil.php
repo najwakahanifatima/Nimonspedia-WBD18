@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="/public/css/profil.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
     <div class="login-bg"></div>
     <div class="login-center">
         <div class="profile-card">
