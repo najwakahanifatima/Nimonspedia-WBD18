@@ -1,8 +1,43 @@
+// Fungsi untuk fetch list produk saja (tanpa render langsung)
+export function fetchProducts({
+  categories = [],
+  minPrice = null,
+  maxPrice = null,
+  page = 1,
+  searchQuery = "",
+  limitOverride = null
+} = {}) {
+  const params = new URLSearchParams();
+  params.set('action', 'list');
+  if (categories.length > 0) params.set('category', categories.join(','));
+  if (minPrice) params.set('minPrice', minPrice);
+  if (maxPrice) params.set('maxPrice', maxPrice);
+  if (page > 1) params.set('page', page);
+  if (searchQuery) params.set('search', searchQuery);
+  params.set('limit', limitOverride !== null ? limitOverride : limit);
+
+  return fetch(`/app/controller/buyer/product.php?${params.toString()}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        return {
+          products: data.data,
+          pagination: data.pagination
+        };
+      } else {
+        throw new Error(data.message || 'Failed to fetch products');
+      }
+    })
+    .catch(error => {
+      console.error('Error fetching products:', error);
+      return { products: [], pagination: null };
+    });
+}
 import { loadProducts, createProductCard } from "./product-card.js";
 
 let currentPage = 1;
-const limit = 12; // jumlah produk per halaman
-let totalPages = 1;
+const limit = 5; // jumlah produk per halaman (pagination)
+let totalPages = 4;
 let currentCategories = [];
 let currentMinPrice = null;
 let currentMaxPrice = null;
@@ -284,3 +319,5 @@ function renderPagination(isAuthenticated) {
 
   createBtn("Next", currentPage + 1, currentPage === totalPages);
 }
+
+window.renderPagination = renderPagination;
