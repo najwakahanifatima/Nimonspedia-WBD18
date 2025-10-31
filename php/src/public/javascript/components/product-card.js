@@ -30,7 +30,7 @@ export function createProductCard(product, isAuthenticated = false) {
     const price = card.querySelector(".product-price");
 
     link.href = `/product?id=${product.product_id}`;
-    img.src = '/public/assets/images/products/' + product.main_image_path;
+    img.src = '/public/uploads/products/' + product.main_image_path;
     img.alt = product.product_name;
     title.textContent = product.product_name;
     cat.textContent = product.category_name;
