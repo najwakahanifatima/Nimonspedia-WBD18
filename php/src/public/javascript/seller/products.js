@@ -353,16 +353,20 @@ function displayPagination(pagination) {
 function showEmptyState() {
     const emptyStateH3 = document.querySelector('#emptyState h3');
     const emptyStateP = document.querySelector('#emptyState p');
+    const addButton = document.querySelector('#emptyState .btn-primary');
     
     if (stockEmptyOnly) {
         emptyStateH3.textContent = 'Tidak ada produk dengan stok habis';
         emptyStateP.textContent = 'Semua produk Anda masih memiliki stok';
+        if (addButton) addButton.style.display = 'none';
     } else if (currentStatus === 'deleted') {
         emptyStateH3.textContent = 'Belum ada produk yang dihapus';
         emptyStateP.textContent = 'Produk yang dihapus akan muncul di sini';
+        if (addButton) addButton.style.display = 'none';
     } else {
         emptyStateH3.textContent = 'Belum ada produk';
         emptyStateP.textContent = 'Mulai dengan menambahkan produk pertama Anda';
+        if (addButton) addButton.style.display = 'inline-block';
     }
     
     document.getElementById('emptyState').style.display = 'block';
