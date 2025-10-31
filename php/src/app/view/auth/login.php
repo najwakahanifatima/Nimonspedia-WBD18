@@ -15,7 +15,9 @@
 <body>
     <div class="login-bg"></div>
     <div class="login-center">
-        <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="login-logo-outside">
+        <a href="/explore">
+            <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="login-logo-outside">
+        </a>
         <div class="login-card">
             <div class="login-header-row">
                 <h1 class="login-title">Masuk ke Nimonspedia</h1>
