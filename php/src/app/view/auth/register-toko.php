@@ -16,7 +16,9 @@
 <body>
     <div class="register-bg"></div>
     
-    <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="register-logo-outside">
+    <a href="/explore">
+        <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="register-logo-outside">
+    </a>
 
     <div class="register-outer">
         <div class="register-left">
