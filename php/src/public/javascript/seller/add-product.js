@@ -65,14 +65,14 @@ imageInput.addEventListener("change", function (e) {
   
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
-        alert("File terlalu besar. Maksimal 10MB")
+        showCustomAlert('error', "File terlalu besar. Maksimal 10MB")
         this.value = ""
         return
       }
 
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
       if (!allowedTypes.includes(file.type)) {
-        alert("Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP")
+        showCustomAlert('error', "Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP")
         this.value = ""
         return
       }
@@ -224,14 +224,14 @@ document.getElementById("productForm").addEventListener("submit", function (e) {
   const submitBtn = document.getElementById("submitFormBtn")
   
   if (submitBtn.disabled) {
-    alert("Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
+    showCustomAlert('error', "Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
     return
   }
 
     // Validate Quill content
     const quillText = quillEditor.getText().trim();
     if (quillText.length > 2000) {
-        alert("Deskripsi terlalu panjang! Maksimal 2000 karakter.");
+        showCustomAlert('error', "Deskripsi terlalu panjang! Maksimal 2000 karakter.");
         return;
     }
 
@@ -248,15 +248,15 @@ document.getElementById("productForm").addEventListener("submit", function (e) {
     .then((response) => response.json())
     .then((data) => {
       if (data.success) {
-        alert("Produk berhasil ditambahkan!")
+        showCustomAlert('success', "Produk berhasil ditambahkan!")
         window.location.href = "/seller/products"
       } else {
-        alert("Error: " + data.message)
+        showCustomAlert('error', "Error: " + data.message)
       }
     })
     .catch((error) => {
       console.error("Error:", error)
-      alert("Network error. Silakan coba lagi.")
+      showCustomAlert('error', "Network error. Silakan coba lagi.")
     })
     .finally(() => {
       submitBtn.disabled = false
@@ -268,7 +268,7 @@ document.getElementById("submitFormBtn").addEventListener("click", function(e) {
   e.preventDefault()
   
   if (this.disabled) {
-    alert("Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
+    showCustomAlert('error', "Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
     return
   }
   
