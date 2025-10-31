@@ -17,13 +17,13 @@ VALUES
 -- ============================
 -- STORES (5 rows, tied to SELLER users)
 -- ============================
-INSERT INTO "store" (user_id, store_name, store_description, balance)
+INSERT INTO "store" (user_id, store_name, store_description, balance, store_logo_path)
 VALUES
-(1, 'Alice Boutique', 'Handmade fashion and jewelry', 15000),
-(2, 'Bob Gadgets', 'Modern electronics and accessories', 25000),
-(3, 'Charlie Books', 'Books and stationery', 18000),
-(4, 'Diana Home', 'Home decor and kitchenware', 22000),
-(5, 'Edward Outdoors', 'Camping and outdoor gear', 27000);
+(1, 'Alice Boutique', 'Handmade fashion and jewelry', 15000, '1.jpg'),
+(2, 'Bob Gadgets', 'Modern electronics and accessories', 25000, '2.jpg'),
+(3, 'Charlie Books', 'Books and stationery', 18000, '3.jpg'),
+(4, 'Diana Home', 'Home decor and kitchenware', 22000, '4.jpg'),
+(5, 'Edward Outdoors', 'Camping and outdoor gear', 27000, '5.jpg');
 
 -- ============================
 -- CATEGORIES (8 rows)
@@ -42,23 +42,23 @@ VALUES
 -- ============================
 -- PRODUCTS (15 rows)
 -- ============================
-INSERT INTO "product" (store_id, product_name, description, price, stock)
+INSERT INTO "product" (store_id, product_name, description, price, stock, main_image_path)
 VALUES
-(1, 'Cotton T-Shirt', 'Soft cotton shirt for daily wear', 20000, 50),
-(1, 'Summer Dress', 'Floral dress for warm days', 45000, 20),
-(1, 'Handmade Necklace', 'Unique artisan necklace', 30000, 15),
-(2, 'Wireless Mouse', 'Ergonomic wireless mouse', 25000, 40),
-(2, 'Mechanical Keyboard', 'RGB keyboard with tactile keys', 85000, 25),
-(2, 'Bluetooth Speaker', 'Portable mini speaker', 60000, 30),
-(3, 'Notebook Set', '3-pack of stylish notebooks', 10000, 60),
-(3, 'Fountain Pen', 'Luxury ink pen', 25000, 20),
-(3, 'Fiction Novel', 'Best-selling storybook', 40000, 15),
-(4, 'Ceramic Vase', 'Decorative home vase', 35000, 10),
-(4, 'Scented Candle', 'Relaxing lavender candle', 15000, 30),
-(4, 'Kitchen Utensil Set', '10-piece stainless steel set', 70000, 8),
-(5, 'Camping Tent', '4-person waterproof tent', 200000, 5),
-(5, 'Hiking Backpack', 'Durable outdoor backpack', 120000, 10),
-(5, 'Portable Stove', 'Compact cooking stove', 90000, 7);
+(1, 'Cotton T-Shirt', 'Soft cotton shirt for daily wear', 20000, 50, '1.jpg'),
+(1, 'Summer Dress', 'Floral dress for warm days', 45000, 20, '2 .jpg'),
+(1, 'Handmade Necklace', 'Unique artisan necklace', 30000, 15,'3.jpg'),
+(2, 'Wireless Mouse', 'Ergonomic wireless mouse', 25000, 40, '4.jpg'),
+(2, 'Mechanical Keyboard', 'RGB keyboard with tactile keys', 85000, 25, '5.jpg'),
+(2, 'Bluetooth Speaker', 'Portable mini speaker', 60000, 30, '6.jpg'),
+(3, 'Notebook Set', '3-pack of stylish notebooks', 10000, 60, '7.jpg'),
+(3, 'Fountain Pen', 'Luxury ink pen', 25000, 20, '8.jpg'),
+(3, 'Fiction Novel', 'Best-selling storybook', 40000, 15, '9.jpg'),
+(4, 'Ceramic Vase', 'Decorative home vase', 35000, 10, '10.jpg'),
+(4, 'Scented Candle', 'Relaxing lavender candle', 15000, 30, '11.jpg'),
+(4, 'Kitchen Utensil Set', '10-piece stainless steel set', 70000, 8, '12.jpg'),
+(5, 'Camping Tent', '4-person waterproof tent', 200000, 5, '13.jpg'),
+(5, 'Hiking Backpack', 'Durable outdoor backpack', 120000, 10, '14.jpg'),
+(5, 'Portable Stove', 'Compact cooking stove', 90000, 7, '15.jpg');
 
 -- ============================
 -- CATEGORY ITEM LINKS (15 rows)
