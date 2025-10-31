@@ -14,10 +14,11 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/cart.css">
     <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/alert.css">
+    <link rel="stylesheet" href="/public/css/components/modal.css">
 </head>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
-
     <div id="cart-page">
     <h2>Keranjang</h2>
 
@@ -62,6 +63,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
     <script src="/public/javascript/checkAuth.js"></script>
     <script type="module" src="/public/javascript/cart.js"></script>
+    <script src="/public/javascript/alert.js"></script>
+
     <script type="module">
         import { loadCart } from "/public/javascript/cart.js";
         

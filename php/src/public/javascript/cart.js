@@ -172,7 +172,9 @@ function setupCheckboxLogic() {
   // Hapus terpilih
   deleteSelectedBtn.addEventListener("click", async () => {
     if (selectedItems.size === 0) return showCustomAlert('error', "Tidak ada item yang dipilih.");
-    if (!confirm("Hapus item yang dipilih dari keranjang?")) return;
+
+    const res = await openConfirmDeleteItemFromCart();
+    if (!res) return;
 
     showLoading(true);
     for (const id of selectedItems) {
@@ -182,10 +184,40 @@ function setupCheckboxLogic() {
         body: JSON.stringify({ cart_id: id }),
       });
     }
-    selectedItems.clear();
     await loadCart();
     showLoading(false);
   });
+}
+
+// Confirm hapus item dari keranjang
+function openConfirmDeleteItemFromCart() {
+  return new Promise((resolve) => {
+    const modal = document.createElement('div');
+    modal.id = 'address-modal';
+
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>Hapus item yang dipilih dari keranjang?</h3>
+            <div class="modal-actions">
+                <div>
+                    <button id="cancel-address" class="btn-change">Batal</button>
+                    <button id="save-address" class="btn-change">Ya</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('cancel-address').addEventListener('click', () => {
+      modal.remove();
+      resolve(false);
+    });
+    document.getElementById('save-address').addEventListener('click', () => { 
+      modal.remove();
+      resolve(true); 
+    })
+  })
 }
 
 function updateSummarySelection() {
@@ -244,7 +276,7 @@ function renderEmpty() {
   cartListEl.innerHTML = "";
   const empty = emptyTemplate.cloneNode(true);
   empty.querySelector("#start-shopping").addEventListener("click", () => {
-    window.location.href = "/app/view/buyer/product-discovery.php";
+    window.location.href = "/explore";
   });
   cartListEl.appendChild(empty);
   grandTotalEl.textContent = "Rp0";
@@ -265,7 +297,8 @@ async function updateQty(cart_id, newQty) {
 }
 
 async function removeItem(cart_id) {
-  if (!confirm("Hapus item ini dari keranjang?")) return;
+  const res = await openConfirmDeleteItemFromCart();
+  if (!res) return;
   showLoading(true);
   await fetch("/app/controller/buyer/cart.php?action=delete", {
     method: "POST",

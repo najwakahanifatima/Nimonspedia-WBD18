@@ -125,7 +125,7 @@ priceFilter.innerHTML = `
   <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
   <span>-</span>
   <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
-  <button id="apply-price-filter">Apply</button>
+  <button id="apply-price-filter">Terapkan</button>
 `;
 
   container.appendChild(list);

@@ -57,6 +57,14 @@ window.addEventListener("DOMContentLoaded", () => {
             addCartButton.classList.add('btn-inactive-cart');
         }
 
+        if (product.stock <= 0) {
+            const addCartButton = document.getElementById("btn-add-cart");
+            addCartButton.textContent = "Stok Produk Habis"
+            addCartButton.classList.remove('btn-cart');
+            addCartButton.classList.add('btn-inactive-cart');
+            addCartButton.classList.add('disabled');
+        }
+
     }
 
     // Quantity Controls
@@ -124,6 +132,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById('btn-add-cart').addEventListener('click', () => {
         if (!window.isAuthFlag) {
+            showCustomAlert('error', "Anda harus login untuk memasukkan item ke keranjang.");
             window.location.href = '/login';
             return;
         }
@@ -146,10 +155,11 @@ window.addEventListener("DOMContentLoaded", () => {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    showCustomAlert('success', "Item added to cart!"); //CHANGE ke toast notification
+                    showCustomAlert('success', `${quantity} item ${productData.product_name} telah ditambahkan ke keranjang!`);
                     console.log("Item added to cart: ", id, " with quantity ", quantity);
                 } else {
-                    showCustomAlert('error', "Failed to add item: " + data.message); //CHANGE ke toast notification
+                    showCustomAlert('error', "Gagal menambahkan item.");
+                    console.log("Failed to add item: " + data.message);
                 }
             })
             .catch(err => console.error("Error adding to cart:", err));
