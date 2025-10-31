@@ -43,7 +43,7 @@ window.addEventListener("DOMContentLoaded", () => {
         document.getElementById("product-category").textContent = product.category_name;
         document.getElementById("shop-desc").textContent = product.store_description;
 
-        if (!window.isAuthenticated) {
+        if (!window.isAuthFlag) {
             const addCartButton = document.getElementById("btn-add-cart");
             addCartButton.textContent = "Login untuk Tambah ke Keranjang";
             addCartButton.classList.remove('btn-cart');
@@ -116,9 +116,9 @@ window.addEventListener("DOMContentLoaded", () => {
     });
 
     document.getElementById('btn-add-cart').addEventListener('click', () => {
-        if (!window.isAuthenticated) {
+        if (!window.isAuthFlag) {
             // alert("You must log in to add items to your cart."); // CHANGE add toaser (opt)
-            window.location.href = '/app/view/auth/login.php';
+            window.location.href = '/login';
             return;
         }
         const quantityEl = document.getElementById('quantity');
@@ -150,7 +150,7 @@ window.addEventListener("DOMContentLoaded", () => {
     }
 
     document.querySelector('.see-shop-btn').addEventListener('click', () => {
-        const url = `detail-shop.php?id=${productData.store_id}`;
+        const url = `/shop?id=${productData.store_id}`;
         console.log(url)
         window.location.href = url;
     })

@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if(selectedItems.length === 0){
     alert('Tidak ada item yang dipilih.');
-    window.location.href = 'cart.php';
+    window.location.href = '/cart';
     return;
   }
 
@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if(cartItems.length === 0){
       alert('Item tidak tersedia.');
-      window.location.href = 'cart.php';
+      window.location.href = '/cart';
       return;
     }
     renderCheckout(cartItems);
@@ -358,7 +358,7 @@ function handleCheckout() {
             userData.balance -= totalPrice;
             sessionStorage.removeItem('checkout_selected_items');
             alert('Checkout berhasil! Redirect ke Order History.');
-            window.location.href = 'order-history.php'; // CHANGE to order_history page
+            window.location.href = '/order-history'; // CHANGE to order_history page
         } else {
             alert('Checkout gagal: ' + res.message);
             checkoutBtn.disabled = false;

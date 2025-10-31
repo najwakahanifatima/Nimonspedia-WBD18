@@ -1,13 +1,3 @@
-.navbar {
-  position: relative;
-  z-index: 10;
-}
-
-.navbar-mobile-header {
-  position: relative;
-  z-index: 10;
-}
-
 .profile-card {
   background: #fff;
   border-radius: 16px;

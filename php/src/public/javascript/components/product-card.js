@@ -29,7 +29,7 @@ export function createProductCard(product, isAuthenticated = false) {
     const shop = card.querySelector(".product-shop");
     const price = card.querySelector(".product-price");
 
-    link.href = `detail-product.php?id=${product.product_id}`;
+    link.href = `/product?id=${product.product_id}`;
     img.src = '/public/assets/images/products/' + product.main_image_path;
     img.alt = product.product_name;
     title.textContent = product.product_name;

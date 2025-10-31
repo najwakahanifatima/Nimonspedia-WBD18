@@ -15,9 +15,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/cart.css">
 </head>
 <body>
-    <header>
-        NavBar is here
-    </header>
+    <?php include __DIR__ . '/../layout/navbar.php'; ?>
 
     <div id="cart-page">
     <h2>Keranjang</h2>
@@ -71,7 +69,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER'],
-            redirectIfNotAuth: '/app/view/buyer/product-discovery.php',
+            redirectIfNotAuth: '/explore',
             onSuccess: function(data) {
                 loadCart();
             }

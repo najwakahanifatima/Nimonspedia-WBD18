@@ -130,7 +130,7 @@ try {
         'success' => true,
         'message' => 'Store registration successful',
         'user_id' => $user['user_id'],
-        'redirect' => '/app/view/seller/seller.php'
+        'redirect' => '/seller/dashboard' #CHANGE bisa jdi perlu confirm
     ]);
     exit;
 

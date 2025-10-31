@@ -56,7 +56,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
       checkAuth({
           requireAuth: true,
           allowedRoles: ['BUYER'],
-          redirectIfNotAuth: '/app/view/buyer/product-discovery.php',
+          redirectIfNotAuth: '/explore',
           onSuccess: function(data) {
               initEventListeners();
               fetchOrders();

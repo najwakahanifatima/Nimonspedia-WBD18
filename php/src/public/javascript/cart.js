@@ -304,5 +304,5 @@ checkoutBtn.addEventListener('click', () => {
   sessionStorage.setItem('checkout_selected_items', JSON.stringify(selectedItems));
 
   // Redirect ke halaman checkout
-  window.location.href = 'checkout.php';
+  window.location.href = '/checkout';
 });

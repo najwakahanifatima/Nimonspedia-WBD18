@@ -1,7 +1,7 @@
 import { createProductCard, loadProductCardTemplate } from "./components/product-card.js";
 
 window.addEventListener("DOMContentLoaded", () => {
-  const isAuthenticated = window.isAuthenticated;
+  const isAuthenticated = window.isAuthFlag;
   const params = new URLSearchParams(window.location.search);
   const store_id = params.get("id");
 
@@ -50,7 +50,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     if (shopName) shopName.textContent = store.store_name || "Nama Toko";
     if (shopLocation) shopLocation.textContent = "Kota Bandung, Jawa Barat"
-    if (shopLogo) shopLogo.src = store.store_logo_path;
+    if (shopLogo) shopLogo.src = `/public/assets/images/shops/` + store.store_logo_path;
   }
 
   // Render product cards

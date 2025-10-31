@@ -29,8 +29,8 @@
             </div>
 
             <div class="profile-actions">
-                <button class="Edit-Profile" onclick="window.location.href='/app/view/auth/editProfil.php'">Edit Profil</button>
-                <button class="Change-Password" onclick="window.location.href='/app/view/auth/changePassword.php'">Ganti Password</button>
+                <button class="Edit-Profile" onclick="window.location.href='/edit-profile'">Edit Profil</button>
+                <button class="Change-Password" onclick="window.location.href='/change-password'">Ganti Password</button>
             </div>
         </div>
     </div>
@@ -38,7 +38,7 @@
         checkAuth({
             requireAuth: true,
             allowedRoles: ['BUYER', 'SELLER'],
-            redirectIfNotAuth: '/public/guest.php',
+            redirectIfNotAuth: '/explore',
             onSuccess: function(data) {
                 document.getElementById('profileName').textContent = data.user.name;
                 document.getElementById('profileEmail').textContent = data.user.email;

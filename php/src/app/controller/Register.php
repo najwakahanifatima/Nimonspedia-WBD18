@@ -124,7 +124,7 @@ try {
         'success' => true,
         'message' => 'Registration successful',
         'user_id' => $result['user_id'],
-        'redirect' => $role === 'SELLER' ? '/seller/dashboard' : '/public/buyer.php'
+        'redirect' => $role === 'SELLER' ? '/seller/dashboard' : '/explore'
     ]);
 
 } catch (Exception $e) {

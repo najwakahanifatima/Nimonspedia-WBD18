@@ -9,7 +9,7 @@ let stockEmptyOnly = false;
 checkAuth({
     requireAuth: true,
     allowedRoles: ['SELLER'],
-    redirectIfNotAuth: '/public/guest.php',
+    redirectIfNotAuth: '/explore',
     onSuccess: function(data) {
         setupEventListeners();
         loadCategories();

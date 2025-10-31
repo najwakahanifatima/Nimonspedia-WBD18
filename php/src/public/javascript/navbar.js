@@ -90,12 +90,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (!isAuth) {
             center.innerHTML = `
-                <a href="/app/view/auth/login.php" class="navbar-link">Login</a>
-                <a href="/app/view/auth/register.php" class="navbar-link">Daftar</a>
+                <a href="/login" class="navbar-link">Login</a>
+                <a href="/register" class="navbar-link">Daftar</a>
             `;
         } else if (role === 'BUYER') {
             center.innerHTML = `
-                <a href="#" class="navbar-icon">
+                <a href="/cart" class="navbar-icon">
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
                 </a>
                 <span class="navbar-balance-wrapper">
@@ -113,8 +113,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         <img src="/public/img/profile.svg" class="navbar-user-img" alt="Profile"> ${user.name}
                     </button>
                     <div class="navbar-dropdown-content">
-                        <a href="/app/view/auth/profil.php">Profile</a>
-                        <a href="#">Order History</a>
+                        <a href="/profile">Profile</a>
+                        <a href="/order-history">Order History</a>
                         <a href="/app/controller/logout.php">Logout</a>
                     </div>
                 </div>
@@ -162,24 +162,24 @@ document.addEventListener('DOMContentLoaded', function() {
     isAuthenticated(function(isAuth, role, user) {
         if (!isAuth) {
             mobileMenuHtml = `
-                <a href="/app/view/auth/login.php" class="navbar-mobile-item">Login</a>
-                <a href="/app/view/auth/register.php" class="navbar-mobile-item">Daftar</a>
+                <a href="/login" class="navbar-mobile-item">Login</a>
+                <a href="/register" class="navbar-mobile-item">Daftar</a>
             `;
         } else if (role === 'BUYER') {
             mobileMenuHtml = `
-                <a href="#" class="navbar-mobile-item">Cart</a>
+                <a href="/cart" class="navbar-mobile-item">Cart</a>
                 <span class="navbar-mobile-balance" id="mobileBalanceBtn">
                     Balance: Rp ...
                 </span>
-                <a href="/app/view/auth/profil.php" class="navbar-mobile-item">Profile</a>
-                <a href="#" class="navbar-mobile-item">Order History</a>
+                <a href="/profile" class="navbar-mobile-item">Profile</a>
+                <a href="/order-history" class="navbar-mobile-item">Order History</a>
                 <a href="/app/controller/logout.php" class="navbar-mobile-item">Logout</a>
             `;
         } else if (role === 'SELLER') {
             mobileMenuHtml = `
-                <a href="#" class="navbar-mobile-item">Dashboard</a>
-                <a href="#" class="navbar-mobile-item">Produk</a>
-                <a href="#" class="navbar-mobile-item">Orders</a>
+                <a href="/seller/dashboard" class="navbar-mobile-item">Dashboard</a>
+                <a href="/seller/products" class="navbar-mobile-item">Produk</a>
+                <a href="/seller/orders" class="navbar-mobile-item">Orders</a>
                 <span class="navbar-mobile-balance" style="background:#f5f7fa;cursor:default;">
                     Balance: Rp ...
                 </span>
