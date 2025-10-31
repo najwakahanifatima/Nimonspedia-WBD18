@@ -13,6 +13,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <title>Checkout</title>
     <link rel="stylesheet" href="/public/css/checkout.css">
     <link rel="stylesheet" href="/public/css/global.css">
+    <link rel="icon" href="/public/img/favicon.svg">
 </head>
 <body>
     <div class="container" id="app"></div>
