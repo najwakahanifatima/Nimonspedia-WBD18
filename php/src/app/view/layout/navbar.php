@@ -1,6 +1,7 @@
 <link rel="stylesheet" href="/public/css/global.css">
 <link rel="stylesheet" href="/public/css/navbar.css">
 <link rel="stylesheet" href="/public/css/alert.css">
+
 <nav class="navbar">
     <div class="navbar-left">
         <a href="#" class="navbar-logo" id="navbarLogo">
