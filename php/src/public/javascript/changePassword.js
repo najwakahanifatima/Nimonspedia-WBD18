@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 window.location.href = '/profile';
                             }, 2000); 
                     } else {
-                        document.getElementById('passwordError').textContent = data.message || 'Gagal ubah password!';
+                            document.getElementById('passwordError').textContent = data.message || 'Terjadi kesalahan pada server. Silakan coba lagi.';
                     }
                 } catch (e) {
                     document.getElementById('passwordError').textContent = 'Gagal ubah password!';
