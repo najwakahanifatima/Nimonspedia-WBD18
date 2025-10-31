@@ -16,9 +16,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/store.css" />
     <link rel="icon" href="/public/img/favicon.svg">
 </head>
-<body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
-    
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
+<body>    
     <div id="shop-page">
     <!-- SHOP HEADER -->
     <header class="shop-header">

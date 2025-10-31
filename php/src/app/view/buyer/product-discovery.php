@@ -19,7 +19,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
     
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/explore.css">
-    
     <link rel="preload" href="/public/css/components/guest-skeleton.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="/public/css/components/filter-bar.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="/public/css/components/product-card.css" as="style" onload="this.onload=null;this.rel='stylesheet'">

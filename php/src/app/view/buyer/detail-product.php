@@ -14,10 +14,10 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/detail-product.css" />
     <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/alert.css">
 </head>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
-
     <main class="product-page">
     <section class="product-detail">
         <!-- Left Column: Product Gallery -->
@@ -140,5 +140,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
         window.user = <?= json_encode($user) ?>;
     </script>
     <script type="module" src="/public/javascript/detail-product.js"></script>
+    <script src="/public/javascript/alert.js"></script>
 </body>
 </html>

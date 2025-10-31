@@ -183,7 +183,7 @@ function SummaryCard({ totals, balance }) {
 
 
 // Render Checkout Page
-function renderCheckout(cartItems) {
+export function renderCheckout(cartItems) {
     const app = document.getElementById('app');
     app.innerHTML = '';
 
@@ -333,15 +333,21 @@ function updateTotals() {
     }
 }
 
-function handleCheckout() {
+async function handleCheckout() {
   const totalPrice = parseInt(document.querySelectorAll('.summary-row')[0].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
   const shippingCost = parseInt(document.querySelectorAll('.summary-row')[1].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
   const protectionCost = parseInt(document.querySelectorAll('.summary-row')[2].querySelector('.summary-value').textContent.replace(/[^0-9]/g, '')) || 0;
 
   const grandTotal = totalPrice + shippingCost + protectionCost;
 
-  if (!confirm(`Apakah kamu yakin ingin checkout?\nTotal tagihan: ${formatIDR(grandTotal)}\n(Barang: ${formatIDR(totalPrice)} + Ongkir: ${formatIDR(shippingCost)} + Proteksi: ${formatIDR(protectionCost)})`)) return;
+  const res = await openConfirmCheckout(totalPrice, shippingCost, protectionCost, grandTotal);
 
+  if (!res) {
+    console.log("RETURN FALSE DEBUG");
+    return;
+  };
+
+  console.log("lanjutan DEBUGF");
   const checkoutBtn = document.querySelector('.btn-checkout');
   checkoutBtn.disabled = true;
   checkoutBtn.innerText = 'Memproses...';
@@ -385,8 +391,40 @@ function handleCheckout() {
   });
 }
 
-function openTopupModal() {
-    showCustomAlert('success', 'Buka modal Top-up Balance');
+// Untuk confirm checkout
+function openConfirmCheckout(totalPrice, shippingCost, protectionCost, grandTotal) {
+  return new Promise((resolve) => {
+    const modal = document.createElement('div');
+    modal.id = 'address-modal';
+
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>Apakah kamu yakin ingin checkout?</h3>
+            <p> <strong> Total tagihan: </strong> ${formatIDR(grandTotal)} </p>
+            <span> <strong> Barang: </strong> ${formatIDR(totalPrice)} </span>
+            <span> <strong> Ongkir: </strong>  ${formatIDR(shippingCost)} </span>
+            <span> <strong> Proteksi: </strong>  ${formatIDR(protectionCost)} </span>
+            <div class="modal-actions">
+                <div>
+                    <button id="cancel-address" class="btn-change">Batal</button>
+                    <button id="save-address" class="btn-change">Ya</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('cancel-address').addEventListener('click', () => {
+      modal.remove();
+      resolve(false);
+    });
+    document.getElementById('save-address').addEventListener('click', () => { 
+      modal.remove();
+      console.log("YA DEBUG");
+      resolve(true); 
+    })
+  })
 }
 
 // Modal buat Ubah Alamat
@@ -403,7 +441,7 @@ function openChangeAddressModal(currentAddress) {
                 <div>
                     <button id="cancel-address" class="btn-change">Batal</button>
                     <button id="save-address" class="btn-change">Simpan</button>
-                <div>
+                </div>
             </div>
         </div>
     `;
