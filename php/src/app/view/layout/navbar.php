@@ -26,6 +26,6 @@
 
 <div class="topup-popup-overlay" id="topupPopupOverlay"></div>
 
-<script src="/public/javascript/alert.js"></script>
+<script src="/public/javascript/alert.js" defer></script>
 <script src="/public/javascript/checkAuth.js"></script>
-<script src="/public/javascript/navbar.js"></script>
+<script src="/public/javascript/navbar.js" defer></script>

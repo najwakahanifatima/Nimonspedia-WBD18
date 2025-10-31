@@ -8,9 +8,7 @@
     <link rel="stylesheet" href="/public/css/login.css">
     <link rel="stylesheet" href="/public/css/alert.css">
     <link rel="stylesheet" href="/public/css/loading.css">
-    <script src="/public/javascript/checkAuth.js"></script>
-    <script src="/public/javascript/alert.js"></script>
-    <script src="/public/javascript/loading.js"></script>
+
 </head>
 <body>
     <div class="login-bg"></div>
@@ -64,6 +62,7 @@
     </div>
     </div>
 
+    <script src="/public/javascript/checkAuth.js"></script>
     <script>
         checkAuth({
             requireAuth: false,
@@ -71,6 +70,8 @@
             redirectIfNotAuth: null
         });
     </script>
-    <script src="/public/javascript/login.js"></script>
+    <script src="/public/javascript/alert.js" defer></script>
+    <script src="/public/javascript/loading.js" defer></script>
+    <script src="/public/javascript/login.js" defer></script>
 </body>
 </html>
