@@ -3,7 +3,8 @@ let currentLimit = 8;
 let searchTimeout;
 let currentStatus = '';
 let stockEmptyOnly = false;
-
+let selectedCategories = []; 
+let allCategories = []; 
 
 // Initialize when page loads
 checkAuth({
@@ -28,11 +29,7 @@ function setupEventListeners() {
         }, 500);
     });
 
-    // Category filter
-    document.getElementById('categoryFilter').addEventListener('change', () => {
-        currentPage = 1;
-        loadProducts();
-    });
+    setupCategoryDropdown();
 
     // Sort dropdown
     document.getElementById('sortBy').addEventListener('change', () => {
@@ -67,20 +64,65 @@ function setupEventListeners() {
             loadProducts();
         });
     });
+
+    document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('categoryDropdown');
+        if (dropdown && !dropdown.contains(e.target)) {
+            const dropdownContent = document.getElementById('categoryDropdownContent');
+            const dropdownBtn = document.getElementById('categoryDropdownBtn');
+            if (dropdownContent) dropdownContent.classList.remove('show');
+            if (dropdownBtn) dropdownBtn.classList.remove('active');
+        }
+    });
 }
 
-// Load Product Counts for Tabs
-function loadProductCounts() {
-    fetch('/api/seller/products/counts')
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            document.getElementById('count-all').textContent = data.data.all || 0;
-            document.getElementById('count-active').textContent = data.data.active || 0;
-            document.getElementById('count-deleted').textContent = data.data.deleted || 0;
-        }
-    })
-    .catch(error => console.error('Error loading counts:', error));
+// ✅ SETUP CATEGORY DROPDOWN
+function setupCategoryDropdown() {
+    const dropdownBtn = document.getElementById('categoryDropdownBtn');
+    const dropdownContent = document.getElementById('categoryDropdownContent');
+    const categorySearchInput = document.getElementById('categorySearchInput');
+    const categoryClearBtn = document.getElementById('categoryClearBtn');
+    const categoryApplyBtn = document.getElementById('categoryApplyBtn');
+
+    // ✅ CHECK IF ELEMENTS EXIST
+    if (!dropdownBtn || !dropdownContent) {
+        console.warn('Category dropdown elements not found');
+        return;
+    }
+
+    // Toggle dropdown
+    dropdownBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdownContent.classList.toggle('show');
+        dropdownBtn.classList.toggle('active');
+    });
+
+    // Category search
+    if (categorySearchInput) {
+        categorySearchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            filterCategoryOptions(searchTerm);
+        });
+    }
+
+    // Clear all categories
+    if (categoryClearBtn) {
+        categoryClearBtn.addEventListener('click', function() {
+            selectedCategories = [];
+            updateCategoryCheckboxes();
+            updateCategoryButtonText();
+        });
+    }
+
+    // Apply filter
+    if (categoryApplyBtn) {
+        categoryApplyBtn.addEventListener('click', function() {
+            dropdownContent.classList.remove('show');
+            dropdownBtn.classList.remove('active');
+            currentPage = 1;
+            loadProducts();
+        });
+    }
 }
 
 function loadCategories() {
@@ -88,21 +130,74 @@ function loadCategories() {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            const select = document.getElementById('categoryFilter');
-            data.data.forEach(category => {
-                const option = document.createElement('option');
-                option.value = category.name;
-                option.textContent = category.name;
-                select.appendChild(option);
-            });
+            allCategories = data.data;
+            renderCategoryOptions(allCategories);
         }
     })
     .catch(error => console.error('Error loading categories:', error));
 }
 
+function renderCategoryOptions(categories) {
+    const categoryOptions = document.getElementById('categoryOptions');
+    if (!categoryOptions) {
+        console.warn('categoryOptions element not found');
+        return;
+    }
+    
+    categoryOptions.innerHTML = '';
+
+    categories.forEach(category => {
+        const option = document.createElement('div');
+        option.className = 'category-option';
+        option.innerHTML = `
+            <input type="checkbox" id="cat-${category.category_id}" value="${category.name}" ${selectedCategories.includes(category.name) ? 'checked' : ''}>
+            <label for="cat-${category.category_id}">${category.name}</label>
+        `;
+
+        const checkbox = option.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                if (!selectedCategories.includes(this.value)) {
+                    selectedCategories.push(this.value);
+                }
+            } else {
+                selectedCategories = selectedCategories.filter(cat => cat !== this.value);
+            }
+            updateCategoryButtonText();
+        });
+
+        categoryOptions.appendChild(option);
+    });
+}
+
+function filterCategoryOptions(searchTerm) {
+    const filteredCategories = allCategories.filter(category => 
+        category.name.toLowerCase().includes(searchTerm)
+    );
+    renderCategoryOptions(filteredCategories);
+}
+
+function updateCategoryButtonText() {
+    const buttonText = document.getElementById('categorySelectedText');
+    if (!buttonText) return;
+    
+    if (selectedCategories.length === 0) {
+        buttonText.innerHTML = 'Kategori';
+    } else if (selectedCategories.length === 1) {
+        buttonText.innerHTML = selectedCategories[0];
+    } else {
+        buttonText.innerHTML = `${selectedCategories.length} Kategori <span class="category-selected-badge">${selectedCategories.length}</span>`;
+    }
+}
+
+function updateCategoryCheckboxes() {
+    document.querySelectorAll('#categoryOptions input[type="checkbox"]').forEach(checkbox => {
+        checkbox.checked = selectedCategories.includes(checkbox.value);
+    });
+}
+
 function loadProducts() {
     const search = document.getElementById('searchInput').value;
-    const category = document.getElementById('categoryFilter').value;
     const sortBy = document.getElementById('sortBy').value;
 
     const params = new URLSearchParams({
@@ -111,7 +206,11 @@ function loadProducts() {
     });
 
     if (search) params.append('search', search);
-    if (category) params.append('category', category);
+    
+    if (selectedCategories.length > 0) {
+        params.append('category', selectedCategories.join(','));
+    }
+    
     if (currentStatus) params.append('status', currentStatus);
     if (stockEmptyOnly) params.append('stock_empty', '1');
     if (sortBy) params.append('sort', sortBy);
@@ -147,14 +246,33 @@ function loadProducts() {
     });
 }
 
+// Load Product Counts for Tabs
+function loadProductCounts() {
+    fetch('/api/seller/products/counts')
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('count-all').textContent = data.data.all || 0;
+            document.getElementById('count-active').textContent = data.data.active || 0;
+            document.getElementById('count-deleted').textContent = data.data.deleted || 0;
+        }
+    })
+    .catch(error => console.error('Error loading counts:', error));
+}
+
 function displayProducts(products) {
     const tbody = document.getElementById('productsBody');
     tbody.innerHTML = '';
 
     products.forEach(product => {
         const row = document.createElement('tr');
+
+        const image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
+            ? product.main_image_path 
+            : `/public/uploads/products/${product.main_image_path || 'placeholder.jpg'}`;
+        
         const imageHtml = product.main_image_path 
-            ? `<img src="${product.main_image_path}" alt="${product.product_name}" class="product-image">`
+            ? `<img src="${image_path}" alt="${product.product_name}" class="product-image">`
             : `<div class="product-image-placeholder">No Image</div>`;
         
         row.innerHTML = `
@@ -287,7 +405,6 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
-
 function showSuccess(message) {
     alert(message); 
 }
@@ -296,6 +413,7 @@ function showError(message) {
     alert(message); 
 }
 
+// Add stock-empty styling
 const style = document.createElement('style');
 style.textContent = `
     .stock-empty {
