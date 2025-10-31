@@ -583,6 +583,11 @@ class ProductController {
         }
     
         $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+        if (!in_array(strtolower($extension), $allowedExtensions)) {
+            return false;
+        }
+        
         $filename = uniqid('product_') . '.' . $extension;
         $filepath = $uploadDir . $filename;
     

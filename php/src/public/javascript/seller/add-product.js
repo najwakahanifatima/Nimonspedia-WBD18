@@ -61,36 +61,37 @@ function initializeQuillEditor() {
 imageUploadArea.addEventListener("click", () => imageInput.click())
 
 imageInput.addEventListener("change", function (e) {
-  const file = e.target.files[0]
+    const file = e.target.files[0]
+  
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        alert("File terlalu besar. Maksimal 10MB")
+        this.value = ""
+        return
+      }
 
-  if (file) {
-    if (file.size > 10 * 1024 * 1024) {
-      alert("File terlalu besar. Maksimal 10MB")
-      this.value = ""
-      return
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        alert("Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP")
+        this.value = ""
+        return
+      }
+  
+      // Preview gambar
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        imagePreview.innerHTML = `
+                  <div class="preview-item">
+                      <img src="${e.target.result}" alt="Preview">
+                      <button type="button" class="remove-btn" onclick="removeImage()">×</button>
+                  </div>
+              `
+        document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`
+        updateProgress()
+      }
+      reader.readAsDataURL(file)
     }
-
-    if (!file.type.startsWith("image/")) {
-      alert("File harus berupa gambar")
-      this.value = ""
-      return
-    }
-
-    // Preview gambar
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      imagePreview.innerHTML = `
-                <div class="preview-item">
-                    <img src="${e.target.result}" alt="Preview">
-                    <button type="button" class="remove-btn" onclick="removeImage()">×</button>
-                </div>
-            `
-      document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`
-      updateProgress()
-    }
-    reader.readAsDataURL(file)
-  }
-})
+  })
 
 function removeImage() {
   imageInput.value = ""

@@ -145,6 +145,40 @@ class StoreController {
             echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
         }
     }
+
+    private function handleStoreImageUpload($file) {
+        $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        $maxSize = 2 * 1024 * 1024; 
+    
+        if (!in_array($file['type'], $allowedTypes)) {
+            return false;
+        }
+    
+        if ($file['size'] > $maxSize) {
+            return false;
+        }
+    
+        $uploadDir = __DIR__ . '/../../../public/uploads/store_logo/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+        
+        if (!in_array(strtolower($extension), $allowedExtensions)) {
+            return false;
+        }
+    
+        $filename = uniqid('store_') . '.' . strtolower($extension);
+        $filepath = $uploadDir . $filename;
+    
+        if (move_uploaded_file($file['tmp_name'], $filepath)) {
+            return '/public/uploads/store_logo/' . $filename;
+        }
+    
+        return false;
+    }
 }
 
 // Route handling

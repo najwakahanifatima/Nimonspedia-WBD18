@@ -33,12 +33,13 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="icon" href="/public/img/favicon.svg">
     
     <!-- Preload module -->
+
     <link rel="modulepreload" href="/public/javascript/components/filter-bar.js">
     <link rel="modulepreload" href="/public/javascript/components/product-card.js">
 </head>
-
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
+    
     
     <!-- Product Skeleton Template -->
     <template id="product-card-skeleton">
