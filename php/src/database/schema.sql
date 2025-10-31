@@ -48,6 +48,7 @@ CREATE TABLE "product" (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     deleted_at TIMESTAMP WITH TIME ZONE,
+    search_vector tsvector,
     FOREIGN KEY (store_id) REFERENCES "store"(store_id)
 );
 CREATE TABLE "category" (
@@ -96,3 +97,18 @@ CREATE TABLE "order_items" (
     FOREIGN KEY (order_id) REFERENCES "order"(order_id),
     FOREIGN KEY (product_id) REFERENCES "product"(product_id)
 );
+CREATE OR REPLACE FUNCTION product_search_vector_update() RETURNS trigger AS $$ BEGIN NEW.search_vector := to_tsvector(
+        'indonesian',
+        coalesce(NEW.product_name, '') || ' ' || coalesce(NEW.description, '')
+    ) || to_tsvector(
+        'english',
+        coalesce(NEW.product_name, '') || ' ' || coalesce(NEW.description, '')
+    );
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER product_search_vector_trigger BEFORE
+INSERT
+    OR
+UPDATE ON "product" FOR EACH ROW EXECUTE FUNCTION product_search_vector_update();
+CREATE INDEX product_search_vector_idx ON "product" USING GIN (search_vector);
