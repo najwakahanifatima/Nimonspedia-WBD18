@@ -34,7 +34,7 @@ function loadStoreInfo() {
             if (data.success) {
                 // Update store information
                 document.getElementById('storeName').textContent = data.data.store_name || 'Nama Toko';
-                document.getElementById('storeDescription').textContent = data.data.store_description || 'Deskripsi toko belum diatur';
+                document.getElementById('storeDescription').innerHTML = data.data.store_description || 'Deskripsi toko belum diatur';
                 document.getElementById('ownerName').textContent = data.data.owner_name || 'Pemilik Toko';
 
                 // Update store logo

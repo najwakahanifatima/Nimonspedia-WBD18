@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola Produk - Seller Center</title>
-    <link rel="stylesheet" href="../../../public/css/seller/products.css">
+    <link rel="stylesheet" href="/public/css/seller/products.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
@@ -112,6 +112,6 @@
         </div>
     </div>
 
-    <script src="../../../public/javascript/seller/products.js"></script>
+    <script src="/public/javascript/seller/products.js"></script>
 </body>
 </html>

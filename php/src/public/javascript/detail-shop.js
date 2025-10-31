@@ -44,13 +44,16 @@ window.addEventListener("DOMContentLoaded", () => {
 
   // Render store header/info
   function renderStoreInfo(store) {
+    const store_logo_image = store.store_logo_path && store.store_logo_path.includes('/public/uploads/store_logo/') 
+    ? store.store_logo_path
+    : `/public/uploads/store_logo/${store.store_logo_path}`;
     const shopName = document.querySelector(".shop-name");
     const shopLocation = document.querySelector(".shop-location");
     const shopLogo = document.querySelector(".shop-logo")
 
     if (shopName) shopName.textContent = store.store_name || "Nama Toko";
     if (shopLocation) shopLocation.textContent = "Kota Bandung, Jawa Barat"
-    if (shopLogo) shopLogo.src = `/public/uploads/store_logo/` + store.store_logo_path;
+    if (shopLogo) shopLogo.src = store_logo_image;
   }
 
   // Render product cards

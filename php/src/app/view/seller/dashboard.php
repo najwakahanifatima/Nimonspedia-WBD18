@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Seller</title>
-    <link rel="stylesheet" href="../../../public/css/seller/dashboard.css">
+    <link rel="stylesheet" href="/public/css/seller/dashboard.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
@@ -88,6 +88,6 @@
         </div>
     </div>
 
-    <script src="../../../public/javascript/seller/dashboard.js"></script>
+    <script src="/public/javascript/seller/dashboard.js"></script>
 </body>
 </html>
