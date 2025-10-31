@@ -571,7 +571,6 @@ h1 {
         font-size: 0.85rem;
     }
 }
-
 /* Animasi */
 @keyframes fadeIn {
     from { opacity: 0; }

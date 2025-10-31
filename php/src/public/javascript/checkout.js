@@ -340,7 +340,7 @@ async function handleCheckout() {
 
   const grandTotal = totalPrice + shippingCost + protectionCost;
 
-  const res = await openConfirmCheckout(totalPrice, shippingCost, protectionCost);
+  const res = await openConfirmCheckout(totalPrice, shippingCost, protectionCost, grandTotal);
 
   if (!res) {
     console.log("RETURN FALSE DEBUG");
@@ -392,7 +392,7 @@ async function handleCheckout() {
 }
 
 // Untuk confirm checkout
-function openConfirmCheckout(totalPrice, shippingCost, protectionCost) {
+function openConfirmCheckout(totalPrice, shippingCost, protectionCost, grandTotal) {
   return new Promise((resolve) => {
     const modal = document.createElement('div');
     modal.id = 'address-modal';
@@ -400,7 +400,10 @@ function openConfirmCheckout(totalPrice, shippingCost, protectionCost) {
     modal.innerHTML = `
         <div class="modal-content">
             <h3>Apakah kamu yakin ingin checkout?</h3>
-            <p> Total tagihan: ${formatIDR(grandTotal)}\n(Barang: ${formatIDR(totalPrice)} + Ongkir: ${formatIDR(shippingCost)} + Proteksi: ${formatIDR(protectionCost)}) </p>
+            <p> <strong> Total tagihan: </strong> ${formatIDR(grandTotal)} </p>
+            <span> <strong> Barang: </strong> ${formatIDR(totalPrice)} </span>
+            <span> <strong> Ongkir: </strong>  ${formatIDR(shippingCost)} </span>
+            <span> <strong> Proteksi: </strong>  ${formatIDR(protectionCost)} </span>
             <div class="modal-actions">
                 <div>
                     <button id="cancel-address" class="btn-change">Batal</button>
