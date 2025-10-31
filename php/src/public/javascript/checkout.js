@@ -200,11 +200,10 @@ function renderCheckout(cartItems) {
     });
 
     for (const [storeName, products] of Object.entries(stores)) {
-      const image_path = products.main_image_path && products.main_image_path.includes('/public/uploads/products/') 
-        ? products.main_image_path 
-        : `/public/uploads/products/${products.main_image_path}`;
         const formattedProducts = products.map(p => ({
-            image: image_path,
+            image: p.main_image_path && p.main_image_path.includes('/public/uploads/products/') 
+            ? p.main_image_path 
+            : `/public/uploads/products/${p.main_image_path}`,
             name: p.product_name,
             desc: p.description,
             price: p.price,

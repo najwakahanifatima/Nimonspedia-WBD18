@@ -30,9 +30,29 @@
                     </svg>
                 </div>
                 
-                <select id="categoryFilter" class="filter-select">
-                    <option value="">Kategori</option>
-                </select>
+                <!-- Category Select -->
+                <div class="category-filter-wrapper">
+                    <div class="category-dropdown" id="categoryDropdown">
+                        <button type="button" class="category-dropdown-btn" id="categoryDropdownBtn">
+                            <span id="categorySelectedText">Kategori</span>
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <div class="category-dropdown-content" id="categoryDropdownContent">
+                            <div class="category-search">
+                                <input type="text" id="categorySearchInput" placeholder="Cari kategori..." class="category-search-input">
+                            </div>
+                            <div class="category-options" id="categoryOptions">
+                                <!-- Categories will be loaded here -->
+                            </div>
+                            <div class="category-actions">
+                                <button type="button" class="category-clear-btn" id="categoryClearBtn">Clear All</button>
+                                <button type="button" class="category-apply-btn" id="categoryApplyBtn">Apply</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 
                 <button id="stockEmptyFilter" class="btn-secondary">Stok Habis</button>
                 
@@ -65,7 +85,7 @@
             </div>
         </div>
 
-        <!-- Products Table Section -->
+        <!-- Rest of the HTML remains the same -->
         <div class="table-section">
             <div id="loading" class="loading-state">
                 <p>Loading produk...</p>
