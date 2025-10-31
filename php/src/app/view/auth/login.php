@@ -6,7 +6,11 @@
     <title>Masuk | Nimonspedia</title>
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/login.css">
+    <link rel="stylesheet" href="/public/css/alert.css">
+    <link rel="stylesheet" href="/public/css/loading.css">
     <script src="/public/javascript/checkAuth.js"></script>
+    <script src="/public/javascript/alert.js"></script>
+    <script src="/public/javascript/loading.js"></script>
 </head>
 <body>
     <div class="login-bg"></div>
@@ -57,8 +61,7 @@
         <p>Silahkan hubungi <b>0812900800</b></p>
     </div>
     </div>
-    
-    <script src="../javascript/checkAuth.js"></script>
+
     <script>
         checkAuth({
             requireAuth: false,

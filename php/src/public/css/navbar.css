@@ -5,10 +5,12 @@
   justify-content: space-between;
   font-family: "Segoe UI", Arial, sans-serif;
   background: #fff;
-  padding: 0 32px;
   height: 56px;
   border-bottom: 2px solid #eee;
+  padding: 0 24px;
+  box-sizing: border-box;
 }
+
 .navbar-logo img {
   height: 32px;
 }

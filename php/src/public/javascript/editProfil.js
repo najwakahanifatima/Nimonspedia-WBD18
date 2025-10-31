@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (xhr.status === 200) {
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    alert(response.message || 'Profil berhasil diperbarui.');
                     window.location.href = '/app/view/auth/profil.php';
                     console.log('Edit Profile Response:', response);
                 } catch (e) {

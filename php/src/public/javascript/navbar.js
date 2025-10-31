@@ -48,7 +48,7 @@ document.addEventListener('click', function(e) {
         const input = e.target.closest('.topup-dropdown').querySelector('.topup-input');
         const nominal = parseInt(input.value, 10);
         if (isNaN(nominal) || nominal < 1) {
-            alert('Masukkan nominal topup yang valid!');
+            showCustomAlert('error', 'Masukkan nominal topup yang valid!');
             return;
         }
 
@@ -66,18 +66,18 @@ document.addEventListener('click', function(e) {
                     if (balanceElem) {
                         balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
                     }
-                    alert('Topup berhasil!');
+                    showCustomAlert('success', 'Topup berhasil!');
                 } else {
-                    alert(response.message || 'Topup gagal!');
+                    showCustomAlert('error', response.message || 'Topup gagal!');
                 }
             } catch (err) {
-                alert('Topup gagal!');
+                showCustomAlert('error', 'Topup gagal!');
             }
             input.value = '';
             e.target.closest('.topup-dropdown').style.display = 'none';
         };
         xhr.onerror = function() {
-            alert('Network error!');
+            showCustomAlert('error', 'Network error!');
         };
         xhr.send('amount=' + encodeURIComponent(nominal));
     }
@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         const input = document.getElementById('topupPopupInput');
                         const nominal = parseInt(input.value, 10);
                         if (isNaN(nominal) || nominal < 1) {
-                            alert('Masukkan nominal topup yang valid!');
+                            showCustomAlert('error', 'Masukkan nominal topup yang valid!');
                             return;
                         }
                         // AJAX POST ke endpoint navbar.php
@@ -250,18 +250,18 @@ document.addEventListener('DOMContentLoaded', function() {
                                     if (balanceElem) {
                                         balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
                                     }
-                                    alert('Topup berhasil!');
+                                    showCustomAlert('success', 'Topup berhasil!');
                                 } else {
-                                    alert(response.message || 'Topup gagal!');
+                                    showCustomAlert('error', response.message || 'Topup gagal!');
                                 }
                             } catch (err) {
-                                alert('Topup gagal!');
+                                showCustomAlert('error', 'Topup gagal!');
                             }
                             input.value = '';
                             overlay.classList.remove('active');
                         };
                         xhr.onerror = function() {
-                            alert('Network error!');
+                            showCustomAlert('error', 'Network error!');
                         };
                         xhr.send('amount=' + encodeURIComponent(nominal));
                     };

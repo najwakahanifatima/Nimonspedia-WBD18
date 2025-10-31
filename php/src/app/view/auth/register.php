@@ -6,7 +6,11 @@
     <title>Daftar | Nimonspedia</title>
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/register.css">
+    <link rel="stylesheet" href="/public/css/alert.css">
+    <link rel="stylesheet" href="/public/css/loading.css">
     <script src="/public/javascript/checkAuth.js"></script>
+    <script src="/public/javascript/alert.js"></script>
+    <script src="/public/javascript/loading.js"></script>
 </head>
 <body>
     <div class="register-bg"></div>
@@ -33,7 +37,7 @@
                         <input type="text" id="name" name="name" required>
                     </div>
                     <div class="form-group">
-                        <label for="email">Email atau Nomor HP</label>
+                        <label for="email">Email</label>
                         <input type="text" id="email" name="email" required placeholder="Contoh: email@nimonspedia.com">
                     </div>
 

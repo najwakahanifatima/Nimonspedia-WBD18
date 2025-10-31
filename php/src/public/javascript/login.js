@@ -72,28 +72,31 @@ document.addEventListener('DOMContentLoaded', function() {
                     const response = JSON.parse(xhr.responseText);
                     
                     if (response.success) {
-                        alert(response.message);
                         if (response.redirect) {
-                            window.location.href = response.redirect;
+                        showLoading();
+                        setTimeout(function() {
+                            hideLoading();
+                            window.location.href = response.redirect; 
+                        }, 2000); 
                         }
                     } else {
-                        alert('Error: ' + (response.message || 'Login failed'));
+                        showCustomAlert('error', response.message || 'Login failed');
                     }
                 } catch (e) {
                     console.error('Error parsing response:', e);
-                    alert('Server response error. Please try again.');
+                    showCustomAlert('error', 'Server response error. Please try again.');
                 }
             } else if (xhr.status === 400) {
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    alert('Error: ' + (response.message || 'Bad request'));
+                    showCustomAlert('error', response.message || 'Bad request');
                 } catch (e) {
-                    alert('Bad request. Please check your input.');
+                    showCustomAlert('error', 'Bad request. Please check your input.');
                 }
             } else if (xhr.status === 405) {
-                alert('Method not allowed.');
+                showCustomAlert('error', 'Method not allowed.');
             } else {
-                alert('An error occurred. Status: ' + xhr.status);
+                showCustomAlert('error', 'An error occurred. Status: ' + xhr.status);
             }
         };
         
@@ -102,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 submitButton.disabled = false;
                 submitButton.textContent = originalText;
             }
-            alert('Network error. Please check your connection.');
+            showCustomAlert('error', 'Network error. Please check your connection.');
         };
         
         xhr.ontimeout = function() {
@@ -110,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 submitButton.disabled = false;
                 submitButton.textContent = originalText;
             }
-            alert('Request timeout. Please try again.');
+            showCustomAlert('error', 'Request timeout. Please try again.');
         };
         
         xhr.timeout = 3000;
