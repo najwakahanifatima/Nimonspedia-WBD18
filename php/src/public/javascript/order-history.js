@@ -40,7 +40,7 @@ function createOrderItem(order) {
         <div class="product-list">
           ${order.products.map(product => `
             <div class="product-item">
-              <img src="/public/assets/images/products/${product.image}" 
+              <img src="/public/uploads/products/${product.image}" 
                    alt="${product.name}" 
                    class="product-image"
               >

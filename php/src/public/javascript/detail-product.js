@@ -32,13 +32,13 @@ window.addEventListener("DOMContentLoaded", () => {
 
     // Render Product
     function renderProduct(product) {
-        document.getElementById("product-image").src = '/public/assets/images/products/' + product.main_image_path;
+        document.getElementById("product-image").src = '/public/uploads/products/' + product.main_image_path;
         document.getElementById("product-title").textContent = product.product_name;
         document.getElementById("product-description").textContent = product.description || "";
         document.getElementById("product-price").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
         document.getElementById("product-stock").textContent = `${product.stock}`;
         document.getElementById("subtotal").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
-        document.getElementById("shop-logo").src = '/public/assets/images/shops/' + product.store_logo_path;
+        document.getElementById("shop-logo").src = '/public/uploads/store_logo/' + product.store_logo_path;
         document.getElementById("shop-name").textContent = product.store_name;
         document.getElementById("product-category").textContent = product.category_name;
         document.getElementById("shop-desc").textContent = product.store_description;

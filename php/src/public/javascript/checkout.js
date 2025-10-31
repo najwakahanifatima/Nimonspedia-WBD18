@@ -201,7 +201,7 @@ function renderCheckout(cartItems) {
 
     for (const [storeName, products] of Object.entries(stores)) {
         const formattedProducts = products.map(p => ({
-            image: `/public/assets/images/products/${p.main_image_path || 'placeholder.png'}`,
+            image: `/public/uploads/products/${p.main_image_path || 'placeholder.png'}`,
             name: p.product_name,
             desc: p.description,
             price: p.price,
