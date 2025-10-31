@@ -13,8 +13,8 @@
     <script src="/public/javascript/alert.js"></script>
     <script src="/public/javascript/loading.js"></script>
 </head>
+   <?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
     <div class="login-bg"></div>
     <div class="login-center">
         <form class="profile-card" id="changePasswordForm" autocomplete="off">
