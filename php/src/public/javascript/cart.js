@@ -67,8 +67,9 @@ function renderCart(cart) {
       storeTotal += subtotal;
       totalItems += item.quantity;
 
-      const image_path =
-        `/public/uploads/products/` + item.main_image_path;
+      const image_path = item.main_image_path && item.main_image_path.includes('/public/uploads/products/') 
+      ? item.main_image_path 
+      : `/public/uploads/products/${item.main_image_path}`;
 
       const row = document.createElement("div");
       row.classList.add("cart-item");

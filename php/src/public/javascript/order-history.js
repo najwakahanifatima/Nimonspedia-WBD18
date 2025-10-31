@@ -38,18 +38,24 @@ function createOrderItem(order) {
 
       <div class="order-body">
         <div class="product-list">
-          ${order.products.map(product => `
-            <div class="product-item">
-              <img src="/public/uploads/products/${product.image}" 
-                   alt="${product.name}" 
-                   class="product-image"
-              >
-              <div class="product-details">
-                <div class="product-name">${product.name}</div>
-                <div class="product-quantity">${product.quantity} barang x Rp${formatRupiah(product.price)}</div>
+          ${order.products.map(product => {
+            const image_path = product.image && product.image.includes('/public/uploads/products/') 
+              ? product.image 
+              : `/public/uploads/products/${product.image || 'placeholder.jpg'}`;
+              
+            return `
+              <div class="product-item">
+                <img src="${image_path}" 
+                     alt="${product.name}" 
+                     class="product-image"
+                >
+                <div class="product-details">
+                  <div class="product-name">${product.name}</div>
+                  <div class="product-quantity">${product.quantity} barang x Rp${formatRupiah(product.price)}</div>
+                </div>
               </div>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
 
         <div class="order-actions">
