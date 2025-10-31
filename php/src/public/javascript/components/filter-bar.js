@@ -163,7 +163,7 @@ function updateActiveCategoriesUI() {
 }
 
 // Load and Render Products
-export function refreshProducts(
+export async function refreshProducts(
   categories = [],
   isAuthenticated = false,
   minPrice = null,
