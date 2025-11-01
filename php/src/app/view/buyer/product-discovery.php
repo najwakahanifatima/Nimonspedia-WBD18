@@ -19,7 +19,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
     
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/explore.css">
-    <link rel="stylesheet" href="/public/css/components/guest-skeleton.css">
+    
+    <link rel="preload" href="/public/css/components/guest-skeleton.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="/public/css/components/filter-bar.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="/public/css/components/product-card.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     
@@ -93,8 +94,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
                 const isAuthenticated = <?= $authenticated ? 'true' : 'false' ?>;
 
-                function showSkeletonCards(count = 6) {
-                    console.log('Menampilkan skeleton...');
+                function showSkeletonCards(count = 5) {
                     const template = document.getElementById("product-card-skeleton");
                     const container = document.getElementById("product-list");
                     container.innerHTML = "";
@@ -126,10 +126,46 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 const categoryId = params.get("category");
 
                 showSkeletonCards();
-                
-                // Non-blocking product load
-                refreshProducts(categoryId, isAuthenticated)
-                
+
+
+                // State untuk pagination
+                let currentPage = 1;
+                let lastQuery = "";
+                let lastCategories = categoryId ? categoryId.split(",").map(Number) : [];
+
+                // Fungsi render produk dan pagination
+                async function renderProductsPage({ page = 1, searchQuery = "", categories = lastCategories }) {
+                    showSkeletonCards();
+                    const { products, pagination } = await fetchProducts({
+                        categories,
+                        minPrice: null,
+                        maxPrice: null,
+                        page,
+                        searchQuery
+                    });
+                    hideSkeleton();
+                    // [FIX] Definisikan container di sini
+                    const container = document.getElementById("product-list");
+                    container.innerHTML = "";
+                    products.forEach(p => {
+                        const card = createProductCard(p, isAuthenticated);
+                        container.appendChild(card);
+                    });
+                    // Gunakan renderPagination dari filter-bar.js
+                    if (typeof window.renderPagination === "function") {
+                        // Set state global agar pagination tetap sinkron
+                        window.currentCategories = categories;
+                        window.currentMinPrice = null;
+                        window.currentMaxPrice = null;
+                        window.currentPage = page;
+                        window.totalPages = pagination ? pagination.total_pages : 1;
+                        window.renderPagination(isAuthenticated);
+                    }
+                }
+
+                // Initial render
+                await renderProductsPage({ page: 1, searchQuery: "", categories: lastCategories });
+
                 // Debounced Search dengan RequestIdleCallback
                 const searchInput = document.getElementById("navbarSearchInput");
                 let searchTimeout = null;
@@ -162,5 +198,4 @@ $authenticated = AuthMiddleware::isAuthenticated();
         }
     </script>
 </body>
-<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>

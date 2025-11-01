@@ -29,10 +29,10 @@ window.addEventListener("DOMContentLoaded", () => {
             if (xhr.status === 200) {
                 try {
                 const data = JSON.parse(xhr.responseText);
-                console.log("retrieved: ", data.info);
-                    if (data.success && data.info) {
-                        productData = data.info;
-                        renderProduct(data.info);
+                console.log("retrieved: ", data.data);
+                    if (data.success && data.data) {
+                        productData = data.data;
+                        renderProduct(data.data);
                         hideSkeleton();
                     } else {
                         document.body.innerHTML = "<h2>Product not found</h2>";
@@ -175,8 +175,7 @@ window.addEventListener("DOMContentLoaded", () => {
                     showCustomAlert('success', `${quantity} item ${productData.product_name} telah ditambahkan ke keranjang!`);
                     console.log("Item added to cart: ", id, " with quantity ", quantity);
                 } else {
-                    showCustomAlert('error', "Gagal menambahkan item.");
-                    console.log("Failed to add item: " + data.message);
+                    showCustomAlert('error', "Failed to add item: " + data.message); //CHANGE ke toast notification
                 }
             })
             .catch(err => console.error("Error adding to cart:", err));
