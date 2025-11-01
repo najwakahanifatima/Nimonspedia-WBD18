@@ -1,0 +1,166 @@
+.footer {
+  width: 100%;
+  background: #fff;
+  border-top: 1px solid #eee;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #222;
+  margin-top: 32px;
+}
+
+.footer-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px;
+  padding: 32px 16px 16px 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.footer-section {
+  min-width: 220px;
+  flex: 1 1 220px;
+  margin-bottom: 16px;
+}
+
+.footer-title {
+  font-weight: 700;
+  font-size: 1.08em;
+  margin-bottom: 10px;
+}
+
+.footer-list {
+  margin-bottom: 18px;
+}
+
+.footer-list div {
+  margin-bottom: 6px;
+  font-size: 0.98em;
+}
+
+.footer-security-images {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.footer-security-img {
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+  align-self: flex-start;
+}
+
+.footer-social {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.footer-social-icon {
+  height: 28px;
+  width: 28px;
+  object-fit: contain;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.footer-social-icon:hover {
+  opacity: 0.7;
+}
+
+.footer-app-subtitle {
+  margin: 12px 0;
+  font-size: 0.95em;
+}
+
+.footer-apps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.footer-qr-code {
+  height: 80px;
+  width: 80px;
+  object-fit: contain;
+}
+
+.footer-app-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-app-btn {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.footer-app-btn:hover {
+  opacity: 0.8;
+}
+
+.footer-learn-more {
+  margin-top: 8px;
+  color: #02960c;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+
+.footer-learn-more:hover {
+  text-decoration: underline;
+}
+
+.footer-bottom {
+  border-top: 1px solid #eee;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 8px 8px 8px;
+  font-size: 0.98em;
+  background: #fafafa;
+}
+
+@media (max-width: 900px) {
+  .footer-main {
+    flex-direction: column;
+    gap: 0;
+    padding: 24px 8px 8px 8px;
+  }
+
+  .footer-section {
+    min-width: 0;
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer-main {
+    padding: 16px 2vw 8px 2vw;
+  }
+
+  .footer-section {
+    margin-bottom: 18px;
+  }
+
+  .footer-apps {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .footer-qr-code {
+    height: 60px;
+    width: 60px;
+  }
+
+  .footer-app-btn {
+    height: 32px;
+  }
+}

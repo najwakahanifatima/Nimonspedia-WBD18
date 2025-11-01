@@ -56,4 +56,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </script>
     <script src="/public/javascript/alert.js"></script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>

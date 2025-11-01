@@ -83,4 +83,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </script>
     <script type="module" src="/public/javascript/detail-shop.js"></script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>
