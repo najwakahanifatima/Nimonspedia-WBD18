@@ -1,4 +1,5 @@
-<!-- Analytics & Export Card Component - White Background with Green Buttons -->
+<link rel="stylesheet" href="/public/css/alert.css">
+
 <div class="analytics-export-section">
     <div class="analytics-card">
         <div class="analytics-content">
@@ -28,3 +29,4 @@
         </div>
     </div>
 </div>
+<script src="/public/javascript/alert.js"></script>

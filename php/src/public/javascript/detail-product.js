@@ -64,7 +64,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
         document.getElementById("shop-logo").src = store_logo_path;
         document.getElementById("shop-name").textContent = product.store_name;
-        document.getElementById("product-category").textContent = product.category_name; // ✅ Akan menampilkan multiple categories
+        document.getElementById("product-category").textContent = product.category_name; 
         document.getElementById("shop-desc").textContent = product.store_description;
 
         if (!window.isAuthFlag) {

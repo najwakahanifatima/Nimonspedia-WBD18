@@ -67,7 +67,6 @@ export async function loadProducts(categoryId = null, minPrice = null, maxPrice 
       if (limit !== 24) params.set('limit', limit);
       if (searchQuery) params.set('search', searchQuery);
 
-      // ✅ GUNAKAN ENDPOINT BUYER YANG SUDAH DIPERBAIKI
       const response = await fetch(`/app/controller/buyer/product.php?${params.toString()}`);
       const data = await response.json();
 

@@ -19,7 +19,7 @@ try {
             if ($page < 1) $page = 1;
             $offset = ($page - 1) * $limit;
 
-            // ✅ BASE QUERY - FIX untuk MULTIPLE CATEGORIES
+            // Base Query
             $baseQuery = '
                 FROM product p
                 JOIN store st ON st.store_id = p.store_id
@@ -30,7 +30,7 @@ try {
             $orderBy = ' ORDER BY p.created_at DESC';
             $selectCols = 'DISTINCT p.product_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, p.created_at, p.updated_at, st.store_name, st.store_description';
 
-            // ✅ FILTER KATEGORI - FIX untuk MULTIPLE CATEGORIES
+            // Buat Filter Category
             if (!empty($category_param) && $category_param !== '0') {
                 $category_ids = array_filter(array_map('intval', explode(',', $category_param)));
                 if (count($category_ids) > 0) {
@@ -65,7 +65,7 @@ try {
                 $params[':like_query'] = '%' . $search . '%';
             }
 
-            // ✅ COUNT QUERY - FIX DUPLICATE COUNT
+            // Query buat count
             $countQuery = 'SELECT COUNT(DISTINCT p.product_id) AS total ' . $baseQuery;
             $countStmt = $pdo->prepare($countQuery);
             foreach ($params as $key => $value) {
@@ -75,7 +75,7 @@ try {
             $total = (int)$countStmt->fetchColumn();
             $totalPages = ceil($total / $limit);
 
-            // ✅ MAIN QUERY - PREVENT DUPLICATE PRODUCTS dengan subquery untuk categories
+            // Main Query nya
             $query = '
                 SELECT ' . $selectCols . ',
                        COALESCE(
@@ -104,8 +104,8 @@ try {
             echo json_encode([
                 'success' => true,
                 'message' => 'Retrieved filtered products',
-                'data' => $products, // ✅ GANTI 'products' ke 'data' untuk konsistensi
-                'pagination' => [ // ✅ STRUKTUR PAGINATION YANG KONSISTEN
+                'data' => $products, 
+                'pagination' => [ 
                     'current_page' => $page,
                     'per_page' => $limit,
                     'total_items' => $total,
@@ -115,7 +115,7 @@ try {
             break;
 
         case 'get':
-            // ✅ GET SINGLE PRODUCT - FIX untuk MULTIPLE CATEGORIES
+            // Single Product
             $id = $_GET['id'] ?? null;
             if ($id) {
                 $stmt = $pdo->prepare('
@@ -143,7 +143,7 @@ try {
                     echo json_encode([
                         'success' => true,
                         'message' => 'Retrieved Product Information',
-                        'data' => $product // ✅ GANTI 'info' ke 'data' untuk konsistensi
+                        'data' => $product 
                     ]);
                 } else {
                     http_response_code(404);
@@ -161,7 +161,6 @@ try {
             }
             break;
 
-        // ✅ TAMBAH ENDPOINT CATEGORIES
         case 'categories':
             $stmt = $pdo->prepare('SELECT category_id, name FROM category ORDER BY name');
             $stmt->execute();

@@ -42,7 +42,6 @@ let currentCategories = [];
 let currentMinPrice = null;
 let currentMaxPrice = null;
 
-// ✅ FETCH CATEGORIES - GUNAKAN ENDPOINT YANG BENAR
 export function fetchCategories() {
   return fetch('/app/controller/buyer/product.php?action=categories')
       .then(response => response.json())
@@ -187,7 +186,6 @@ function updateActiveCategoriesUI() {
   });
 }
 
-// ✅ LOAD AND RENDER PRODUCTS dari endpoint buyer yang sudah diperbaiki
 export async function refreshProducts(
   categories = [],
   isAuthenticated = false,
@@ -210,9 +208,6 @@ export async function refreshProducts(
       if (searchQuery) params.set('search', searchQuery);
       params.set('limit', limit);
 
-      console.log('🔧 Fetching products with params:', params.toString());
-
-      // ✅ GUNAKAN ENDPOINT BUYER YANG SUDAH DIPERBAIKI
       const response = await fetch(`/app/controller/buyer/product.php?${params.toString()}`);
       
       if (!response.ok) {
@@ -220,7 +215,7 @@ export async function refreshProducts(
       }
 
       const data = await response.json();
-      console.log('📡 Response data:', data);
+      console.log('Response data:', data);
 
       if (!data.success) {
           throw new Error(data.message || 'Failed to load products');
@@ -229,7 +224,6 @@ export async function refreshProducts(
       const products = data.data;
       const pagination = data.pagination;
 
-      // ✅ NULL CHECK untuk products
       if (!products) {
           console.warn('Products data is null or undefined');
           container.innerHTML = "<p>Tidak ada data produk.</p>";
@@ -247,8 +241,7 @@ export async function refreshProducts(
           container.innerHTML = "<p>Produk tidak ditemukan.</p>";
           return;
       }
-
-      // ✅ RENDER PRODUCTS - Sekarang tidak akan ada duplikasi
+      // Render products
       products.forEach((p) => {
           const card = createProductCard(p, isAuthenticated);
           container.appendChild(card);

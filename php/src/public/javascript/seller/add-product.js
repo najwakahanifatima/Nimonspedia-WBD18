@@ -2,24 +2,21 @@ let selectedCategoryIds = [];
 let allCategories = [];
 let quillEditor;
 
-console.log('🔧 add-product.js loading...');
-
 checkAuth({
     requireAuth: true,
     allowedRoles: ['SELLER'],
     redirectIfNotAuth: '/explore',
     onSuccess: function(data) {
-        console.log('✅ Auth success:', data);
         initializeComponents();
     },
     onError: function(error) {
-        console.error('❌ Auth error:', error);
+        console.error('Auth error:', error);
     }
 });
 
 function initializeComponents() {
     try {
-        console.log('🔧 Initializing components...');
+        console.log('Initializing components...');
         
         // Check if required elements exist
         if (!document.getElementById('quill-editor')) {
@@ -37,9 +34,8 @@ function initializeComponents() {
         setupEventListeners();
         updateProgress();
         
-        console.log('✅ Components initialized successfully');
     } catch (error) {
-        console.error('❌ Error initializing components:', error);
+        console.error('Error initializing components:', error);
         showCustomAlert('error', 'Error loading page: ' + error.message);
     }
 }
@@ -75,9 +71,9 @@ function initializeQuillEditor() {
             updateProgress();
         });
 
-        console.log('✅ Quill editor initialized');
+        console.log('Quill editor initialized');
     } catch (error) {
-        console.error('❌ Quill initialization error:', error);
+        console.error('Quill initialization error:', error);
         throw error;
     }
 }
@@ -223,15 +219,15 @@ function handleFormSubmit(e) {
 }
 
 function loadCategories() {
-    console.log('🔧 Loading categories...');
+    console.log('Loading categories...');
     
     fetch("/api/seller/products/categories")
     .then((response) => {
-        console.log('📡 Categories response status:', response.status);
+        console.log('Categories response status:', response.status);
         return response.json();
     })
     .then((data) => {
-        console.log('📡 Categories data:', data);
+        console.log('Categories data:', data);
         if (data.success) {
             allCategories = data.data;
             renderCategoryOptions(allCategories);

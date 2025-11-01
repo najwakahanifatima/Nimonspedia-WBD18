@@ -214,7 +214,7 @@ function showDetailModal(orderId) {
 
         document.getElementById("totalPrice").textContent =
           `Rp ${new Intl.NumberFormat("id-ID").format(order.total_price)}`
-        document.getElementById("paymentStatus").textContent = order.payment_status || "Belum Dibayar"
+        document.getElementById("paymentStatus").textContent = "Sudah Dibayar"
 
         const statusHistory = document.getElementById("statusHistory")
         statusHistory.innerHTML = ""

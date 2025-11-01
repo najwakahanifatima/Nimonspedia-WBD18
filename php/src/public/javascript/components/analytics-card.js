@@ -1,8 +1,3 @@
-/**
- * Analytics Card Component - Green Theme with Custom Button Colors
- * Handles export functionality with custom styled buttons
- */
-
 class AnalyticsCard {
     constructor() {
         this.isLoading = false;
@@ -79,11 +74,11 @@ class AnalyticsCard {
             const blob = await response.blob();
             this.downloadFile(blob, format);
             
-            this.showNotification(`✅ File ${format.toUpperCase()} berhasil diunduh!`, 'success');
+            this.showCustomAlert('success', `File ${format.toUpperCase()} berhasil diunduh!`);
             
         } catch (error) {
             console.error('Export error:', error);
-            this.showNotification(`❌ Gagal mengunduh file ${format.toUpperCase()}. Silakan coba lagi.`, 'error');
+            this.showCustomAlert('error', `Gagal mengunduh file ${format.toUpperCase()}. Silakan coba lagi.`);
         } finally {
             this.setButtonLoadingState(button, false, format);
             this.setCardLoadingState(false);

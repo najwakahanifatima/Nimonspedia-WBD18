@@ -51,7 +51,6 @@ if ($role === 'BUYER') {
     exit;
     
 } elseif ($role === 'SELLER') {
-    // ✅ UNTUK SELLER: Gunakan total revenue seperti di dashboard
     $storeStmt = $pdo->prepare('SELECT store_id FROM "store" WHERE user_id = ?');
     $storeStmt->execute([$user_id]);
     $store = $storeStmt->fetch(PDO::FETCH_ASSOC);

@@ -76,7 +76,6 @@ function setupEventListeners() {
     });
 }
 
-// ✅ SETUP CATEGORY DROPDOWN
 function setupCategoryDropdown() {
     const dropdownBtn = document.getElementById('categoryDropdownBtn');
     const dropdownContent = document.getElementById('categoryDropdownContent');
@@ -84,7 +83,6 @@ function setupCategoryDropdown() {
     const categoryClearBtn = document.getElementById('categoryClearBtn');
     const categoryApplyBtn = document.getElementById('categoryApplyBtn');
 
-    // ✅ CHECK IF ELEMENTS EXIST
     if (!dropdownBtn || !dropdownContent) {
         console.warn('Category dropdown elements not found');
         return;
