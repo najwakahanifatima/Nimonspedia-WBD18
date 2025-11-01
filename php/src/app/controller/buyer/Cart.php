@@ -18,6 +18,18 @@ try {
 
     switch ($action) {
 
+        case 'count':
+        
+            $stmt = $pdo->prepare('SELECT COUNT(*) FROM cart_item WHERE buyer_id = ?');
+            $stmt->execute([$buyer_id]);
+            $count = $stmt->fetchColumn();
+            
+            echo json_encode([
+                'success' => true,
+                'count' => (int)$count
+            ]);
+            break;
+
         case 'get':
             $stmt = $pdo->prepare("
                 SELECT 
