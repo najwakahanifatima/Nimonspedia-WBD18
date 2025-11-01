@@ -4,6 +4,19 @@ window.addEventListener("DOMContentLoaded", () => {
     let productData = null;
     console.log('id: ', id);
 
+    function showSkeleton() {
+        document.getElementById('product-detail-skeleton').style.display = 'grid';
+        document.querySelector('.product-detail').style.display = 'none';
+    }
+
+    function hideSkeleton() {
+        document.getElementById('product-detail-skeleton').style.display = 'none';
+        document.querySelector('.product-detail').style.display = 'flex';
+    }
+
+    showSkeleton();
+
+
     if (!id) {
         document.body.innerHTML = "<h2>Product not found</h2>";
         return;
@@ -19,12 +32,14 @@ window.addEventListener("DOMContentLoaded", () => {
                     if (data.success && data.info) {
                         productData = data.info;
                         renderProduct(data.info);
+                        hideSkeleton();
                     } else {
                         document.body.innerHTML = "<h2>Product not found</h2>";
                     }
                     console.log("debug")
                 } catch (err) {
                     console.error("Invalid JSON:", xhr.responseText);
+                    hideSkeleton();
                 }
         }
         };

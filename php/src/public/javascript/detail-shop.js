@@ -11,6 +11,18 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   console.log("Store ID:", store_id);
+  
+  function showSkeleton() {
+    document.getElementById("shop-skeleton").style.display = "block";
+    document.getElementById("shop-page").style.display = "none";
+  }
+
+  function hideSkeleton() {
+    document.getElementById("shop-skeleton").style.display = "none";
+    document.getElementById("shop-page").style.display = "block";
+  }
+
+  showSkeleton();
 
   const xhr = new XMLHttpRequest();
   xhr.open("GET", `/app/controller/buyer/store.php?action=get&id=${store_id}`, true);
@@ -28,15 +40,18 @@ window.addEventListener("DOMContentLoaded", () => {
 
           renderStoreInfo(storeData);
           renderProducts(productStoreData);
+          hideSkeleton();
 
         } else {
           document.body.innerHTML = "<h2>Store not found</h2>";
         }
       } catch (err) {
         console.error("Invalid JSON:", xhr.responseText);
+        hideSkeleton();
       }
     } else {
       console.error("Request failed with status:", xhr.status);
+      hideSkeleton();
     }
   };
 
