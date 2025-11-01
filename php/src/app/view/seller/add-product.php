@@ -73,16 +73,22 @@
             <div class="preview-section">
                 <h3 class="preview-title">Pratinjau</h3>
                 <div class="preview-card">
-                    <div class="preview-image" id="previewImage">
-                        <span class="placeholder-icon">📦</span>
-                    </div>
-                    <div class="preview-content">
-                        <h4 class="preview-name" id="previewName">Nama Produk</h4>
-                        <p class="preview-price" id="previewPrice">Rp 0</p>
-                        <p class="preview-store" id="previewStore">Nama Toko</p>
-                        <span class="preview-category" id="previewCategory">Kategori</span>
-                        <p class="preview-stock" id="previewStock">Stok: 0</p>
-                    </div>
+                    <a class="product-card-link" href="#">
+                        <article class="product-card">
+                            <div class="product-media">
+                                <img src="" alt="Product Preview" class="product-image" id="previewImage" />
+                                <span class="overlay-text"></span>
+                            </div>
+                            <span class="product-category" id="previewCategory">Kategori</span>
+                            <div class="product-body">
+                                <span class="product-title" id="previewName">Nama Produk</span>
+                                <h3 class="product-price" id="previewPrice">Rp 0</h3>
+                                <div class="product-meta">
+                                    <span class="product-shop" id="previewStore">Nama Toko</span>
+                                </div>
+                            </div>
+                        </article>
+                    </a>
                 </div>
             </div>
         </aside>

@@ -86,7 +86,6 @@ function setupEventListeners() {
     document.getElementById("nama_produk").addEventListener("input", updateNamaCounter);
     document.getElementById("deskripsi").addEventListener("input", updateDeskripsiCounter);
     document.getElementById("harga_jual").addEventListener("input", updatePreviewPrice);
-    document.getElementById("kuantitas").addEventListener("input", updatePreviewStock);
 
     // Form submission
     document.getElementById("productForm").addEventListener("submit", handleFormSubmit);
@@ -340,11 +339,17 @@ function populateForm(product) {
         updatePreviewCategory();
     }
 
+    if (product.main_image_path) {
+        const imagePath = product.main_image_path.includes('/public/uploads/products/') 
+            ? product.main_image_path 
+            : `/public/uploads/products/${product.main_image_path}`;
+        updatePreviewImage(imagePath);
+    }
+
     // Update counters and preview
     updateNamaCounter();
     updateDeskripsiCounter();
     updatePreviewPrice();
-    updatePreviewStock();
     updatePreviewName();
 
     // Display current image
@@ -355,6 +360,18 @@ function populateForm(product) {
     submitBtn.disabled = false;
     submitBtn.style.background = "#1ba098";
     submitBtn.style.cursor = "pointer";
+}
+
+function updatePreviewImage(imageSrc) {
+    const previewImage = document.getElementById("previewImage");
+    
+    if (imageSrc) {
+        previewImage.src = imageSrc;
+        previewImage.style.display = 'block';
+    } else {
+        previewImage.src = '';
+        previewImage.style.display = 'none';
+    }
 }
 
 function displayCurrentImage(imagePath) {
@@ -403,7 +420,7 @@ function handleImageUpload(e) {
                     <button type="button" class="remove-btn" onclick="removeNewImage()">×</button>
                 </div>
             `;
-            document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+            updatePreviewImage(e.target.result);
         };
         reader.readAsDataURL(file);
     }
@@ -442,10 +459,6 @@ function updatePreviewPrice() {
     document.getElementById("previewPrice").textContent = "Rp " + harga.toLocaleString("id-ID");
 }
 
-function updatePreviewStock() {
-    const stok = parseInt(document.getElementById("kuantitas").value) || 0;
-    document.getElementById("previewStock").textContent = "Stok: " + stok;
-}
 
 function handleSubmitButtonClick(e) {
     e.preventDefault();

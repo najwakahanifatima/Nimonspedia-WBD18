@@ -98,7 +98,6 @@
         </div>
     </div>
 
-    <!-- Modal sections remain the same -->
     <!-- Detail Modal -->
     <div id="detailModal" class="modal">
         <div class="modal-content">

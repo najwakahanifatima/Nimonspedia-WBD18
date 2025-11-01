@@ -163,7 +163,8 @@ function handleImageUpload(e) {
                     <button type="button" class="remove-btn" onclick="removeImage()">×</button>
                 </div>
             `;
-            document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+
+            updatePreviewImage(e.target.result);
             updateProgress();
         };
         reader.readAsDataURL(file);
@@ -419,6 +420,19 @@ function updateHiddenInputs() {
         input.value = categoryId;
         container.appendChild(input);
     });
+}
+
+function updatePreviewImage(imageSrc) {
+    const previewImage = document.getElementById("previewImage");
+    const productMedia = previewImage.closest('.product-media');
+    
+    if (imageSrc) {
+        previewImage.src = imageSrc;
+        previewImage.style.display = 'block';
+    } else {
+        previewImage.src = '';
+        previewImage.style.display = 'none';
+    }
 }
 
 function updatePreviewCategory() {
