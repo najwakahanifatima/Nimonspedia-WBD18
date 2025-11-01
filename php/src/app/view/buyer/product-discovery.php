@@ -19,7 +19,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="stylesheet" href="/public/css/explore.css">
-    <link rel="preload" href="/public/css/components/guest-skeleton.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="stylesheet" href="/public/css/components/guest-skeleton.css">
     <link rel="preload" href="/public/css/components/filter-bar.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <link rel="preload" href="/public/css/components/product-card.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     
@@ -94,6 +94,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 const isAuthenticated = <?= $authenticated ? 'true' : 'false' ?>;
 
                 function showSkeletonCards(count = 6) {
+                    console.log('Menampilkan skeleton...');
                     const template = document.getElementById("product-card-skeleton");
                     const container = document.getElementById("product-list");
                     container.innerHTML = "";
@@ -128,10 +129,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 showSkeletonCards();
                 
                 // Non-blocking product load
-                refreshProducts(categoryId, isAuthenticated).finally(() => {
-                    hideSkeleton();
-                });
-
+                refreshProducts(categoryId, isAuthenticated)
+                
                 // Debounced Search dengan RequestIdleCallback
                 const searchInput = document.getElementById("navbarSearchInput");
                 let searchTimeout = null;
@@ -161,7 +160,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
             }
         };
 
-        // ✅ LOAD setelah DOM ready
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', loadApp);
         } else {

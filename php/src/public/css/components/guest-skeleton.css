@@ -1,5 +1,5 @@
 .skeleton {
-  animation: pulse 1.5s infinite ease-in-out;
+  animation: pulse 0.5s infinite ease-in-out;
   background-color: #f3f3f3;
   border-radius: 0.75rem;
   padding: 1rem;
@@ -23,8 +23,7 @@
 .w-60 { width: 60%; }
 .w-40 { width: 40%; }
 
-@keyframes pulse {
-  0% { background-color: #f0f0f0; }
-  50% { background-color: #e0e0e0; }
-  100% { background-color: #f0f0f0; }
+@keyframes shimmer {
+  0% { left: -150px; }
+  100% { left: 100%; }
 }
