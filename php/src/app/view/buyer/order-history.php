@@ -70,4 +70,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
   </script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>

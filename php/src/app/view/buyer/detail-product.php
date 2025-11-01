@@ -171,4 +171,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <script type="module" src="/public/javascript/detail-product.js"></script>
     <script src="/public/javascript/alert.js"></script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>
