@@ -5,6 +5,8 @@
   font-family: "Segoe UI", Arial, sans-serif;
   color: #222;
   margin-top: 32px;
+  position: relative;
+  z-index: 1000;
 }
 
 .footer-main {
