@@ -24,34 +24,34 @@ try {
     $storeDescription = trim($_POST['store_description'] ?? '');
 
     if (empty($name) || empty($email) || empty($password) || empty($role) || empty($address)) {
-        throw new Exception('All fields are required');
+        throw new Exception('Semua field wajib diisi');
     }
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        throw new Exception('Invalid email format');
+        throw new Exception('Format email tidak valid');
     }
 
     if (strlen($password) < 8) {
-        throw new Exception('Password must be at least 8 characters');
+        throw new Exception('Password minimal 8 karakter');
     }
 
     if ($password !== $confirmPassword) {
-        throw new Exception('Passwords do not match');
+        throw new Exception('Password tidak cocok');
     }
 
     if ($role !== 'BUYER') {
-        throw new Exception('Invalid role selected');
+        throw new Exception('Role tidak valid');
     }
 
     if ($role === 'SELLER') {
         if (empty($storeName)) {
-            throw new Exception('Store name is required for sellers');
+            throw new Exception('Nama toko wajib diisi untuk penjual');
         }
         if (strlen($storeName) > 16) {
-            throw new Exception('Store name must not exceed 16 characters');
+            throw new Exception('Nama toko maksimal 16 karakter');
         }
         if (empty($storeDescription)) {
-            throw new Exception('Store description is required for sellers');
+            throw new Exception('Deskripsi toko wajib diisi untuk penjual');
         }
     }
 
@@ -61,14 +61,14 @@ try {
     $stmt = $pdo->prepare('SELECT user_id FROM "user" WHERE email = ?');
     $stmt->execute([$email]);
     if ($stmt->fetch()) {
-        throw new Exception('Email already registered');
+        throw new Exception('Email sudah terdaftar');
     }
 
     if ($role === 'SELLER') {
         $stmt = $pdo->prepare('SELECT store_id FROM "store" WHERE store_name = ?');
         $stmt->execute([$storeName]);
         if ($stmt->fetch()) {
-            throw new Exception('Store name already exists');
+            throw new Exception('Nama toko sudah digunakan');
         }
     }
 
@@ -92,7 +92,7 @@ try {
     $result = $stmt->fetch();
     
     if (!$result) {
-        throw new Exception('Registration failed');
+        throw new Exception('Registrasi gagal');
     }
 
     if ($role === 'SELLER') {
@@ -109,7 +109,7 @@ try {
 
         $storeResult = $storeStmt->fetch();
         if (!$storeResult) {
-            throw new Exception('Store creation failed');
+            throw new Exception('Gagal membuat toko');
         }
     }
 

@@ -5,6 +5,7 @@
     <article class="product-card">
       <div class="product-media">
         <img src="" alt="Product Image" class="product-image" />
+        <span class="overlay-text"></span>
       </div>
       <span class="product-category"></span>
       <div class="product-body">

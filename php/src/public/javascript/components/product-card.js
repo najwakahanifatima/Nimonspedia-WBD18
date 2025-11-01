@@ -39,6 +39,19 @@ export function createProductCard(product, isAuthenticated = false) {
     cat.textContent = product.category_name;
     price.textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
     shop.textContent = product.store_name;
+
+    console.log("product ", product.product_name, " stock is ", product.stock);
+
+    if (product.stock <= 0) {
+      const wrapper = card.querySelector(".product-media");
+      wrapper.classList.add('out-of-stock');
+      const emptytext = card.querySelector('.overlay-text');
+      emptytext.textContent = 'Stok Habis';
+      console.log('product stock is 0')
+    } else {
+      img.classList.remove('.out-of-stock');
+    }
+
     return card;
 }
 

@@ -15,17 +15,19 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/checkout.css">
     <link rel="stylesheet" href="/public/css/global.css">
     <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/alert.css">
+    <link rel="stylesheet" href="/public/css/components/modal.css">
 </head>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
     <div class="container" id="app"></div>
-
     <!-- Load JS -->
     <script src="/public/javascript/checkAuth.js"></script>
     <script type="module" src="/public/javascript/checkout.js"></script>
+    <script src="/public/javascript/alert.js"></script>
+
     <script type="module">
         import { renderCheckout } from '/public/javascript/checkout.js';
-
-        window.user = <?= json_encode($user) ?>;
 
         checkAuth({
             requireAuth: true,
@@ -33,6 +35,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
             redirectIfNotAuth: '/explore',
             onSuccess: function() {
                 // Render stlh checked
+                const selectedItems = JSON.parse(sessionStorage.getItem('checkout_selected_items') || '[]');
                 fetch('/app/controller/buyer/Get_checkout_items.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -40,6 +43,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 })
                 .then(res => res.json())
                 .then(data => {
+                    window.user = <?= json_encode($user) ?>;
                     window.userData = data.userData;
                     renderCheckout(data.infos);
                 })
@@ -52,4 +56,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </script>
     <script src="/public/javascript/alert.js"></script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>

@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="/public/css/style.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
+<?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
-    <?php include __DIR__ . '/../layout/navbar.php'; ?>
     <div class="dashboard-container">
         <header>
             <h1>Welcome, <span id="userName">Loading...</span>!</h1>

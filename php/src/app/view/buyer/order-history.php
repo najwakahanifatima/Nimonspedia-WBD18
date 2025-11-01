@@ -13,13 +13,14 @@ $authenticated = AuthMiddleware::isAuthenticated();
   <link rel="stylesheet" href="/public/css/global.css">
   <link rel="stylesheet" href="/public/css/order-history.css">
   <link rel="icon" href="/public/img/favicon.svg">
+  <link rel="stylesheet" href="/public/css/alert.css">
+  <link rel="stylesheet" href="/public/css/components/modal.css">
 </head>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
   <div class="container">
     
     <h1>Daftar Transaksi</h1>
-
     <!-- Filter Section -->
     <div class="filter-section">
       <div class="status-filter-wrapper">
@@ -50,6 +51,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
   <script type="module" src="/public/javascript/order-history.js"></script>
   <script src="/public/javascript/checkAuth.js"></script>
+  <script src="/public/javascript/alert.js"></script>
+
   <script type="module">
       import { initEventListeners, fetchOrders } from "/public/javascript/order-history.js";
       
@@ -67,4 +70,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
   </script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>

@@ -78,7 +78,9 @@ async function confirmReceived(orderId) {
     const order = ordersData.find(o => o.id == orderId);
     if (!order) return;
 
-    if (!confirm("Apakah Anda yakin barang sudah diterima?")) return;
+    const res = await openConfirmReceivedItem();
+
+    if (!res) return;
 
     try {
         // update status
@@ -103,6 +105,37 @@ async function confirmReceived(orderId) {
         console.error(err);
         showCustomAlert('error', 'Gagal mengonfirmasi. Silakan coba lagi.');
     }
+}
+
+// Modal Konfirmasi Received Item
+function openConfirmReceivedItem() {
+  return new Promise((resolve) => {
+    const modal = document.createElement('div');
+    modal.id = 'address-modal';
+
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>Hapus item yang dipilih dari keranjang?</h3>
+            <div class="modal-actions">
+                <div>
+                    <button id="cancel-address" class="btn-change">Batal</button>
+                    <button id="save-address" class="btn-change">Ya</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('cancel-address').addEventListener('click', () => {
+      modal.remove();
+      resolve(false);
+    });
+    document.getElementById('save-address').addEventListener('click', () => { 
+      modal.remove();
+      resolve(true); 
+    })
+  })
 }
 
 

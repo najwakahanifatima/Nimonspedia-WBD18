@@ -41,6 +41,46 @@ function GetBalanceAndUpdate(role) {
 
 window.GetBalanceAndUpdate = GetBalanceAndUpdate; 
 
+function updateCartBadge() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/app/controller/buyer/cart.php?action=count', true);
+    xhr.withCredentials = true;
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    const count = response.count || 0;
+                    const badge = document.getElementById('cart-badge');
+                    const badgeMobile = document.getElementById('cart-badge-mobile');
+                    
+                    if (badge) {
+                        badge.textContent = count > 99 ? '99+' : count;
+                        if (count > 0) {
+                            badge.classList.add('active');
+                        } else {
+                            badge.classList.remove('active');
+                        }
+                    }
+                    if (badgeMobile) {
+                        badgeMobile.textContent = count > 99 ? '99+' : count;
+                        if (count > 0) {
+                            badgeMobile.classList.add('active');
+                        } else {
+                            badgeMobile.classList.remove('active');
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error('Error parsing cart count:', e);
+            }
+        }
+    };
+    xhr.send();
+}
+
+window.updateCartBadge = updateCartBadge;
+
 // Function untuk set logo URL berdasarkan role
 function setLogoUrls(role) {
     const desktopLogo = document.getElementById('navbarLogo');
@@ -131,6 +171,7 @@ document.addEventListener('DOMContentLoaded', function() {
             center.innerHTML = `
                 <a href="/cart" class="navbar-icon">
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
+                    <span class="cart-badge" id="cart-badge">0</span>
                 </a>
                 <span class="navbar-balance-wrapper">
                     <span class="navbar-balance" id="buyer-balance">
@@ -154,6 +195,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             `;
             GetBalanceAndUpdate('BUYER');
+            updateCartBadge(); 
         } else if (role === 'SELLER') {
             center.innerHTML = `
                 <a href="/seller/dashboard" class="navbar-link">Dashboard</a>
@@ -201,7 +243,10 @@ document.addEventListener('DOMContentLoaded', function() {
             `;
         } else if (role === 'BUYER') {
             mobileMenuHtml = `
-                <a href="/cart" class="navbar-mobile-item">Cart</a>
+                <a href="/cart" class="navbar-mobile-item">
+                    Cart
+                    <span class="cart-badge-mobile" id="cart-badge-mobile">0</span>
+                </a>
                 <span class="navbar-mobile-balance" id="mobileBalanceBtn">
                     Balance: Rp ...
                 </span>

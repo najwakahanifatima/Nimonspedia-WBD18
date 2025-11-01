@@ -5,28 +5,46 @@ window.addEventListener("DOMContentLoaded", () => {
     let productData = null;
     console.log('id: ', id);
 
+    function showSkeleton() {
+        document.getElementById('product-detail-skeleton').style.display = 'grid';
+        document.querySelector('.product-detail').style.display = 'none';
+    }
+
+    function hideSkeleton() {
+        document.getElementById('product-detail-skeleton').style.display = 'none';
+        document.querySelector('.product-detail').style.display = 'flex';
+    }
+
+    showSkeleton();
+
+
     if (!id) {
         document.body.innerHTML = "<h2>Product not found</h2>";
         return;
     }
 
-    // ✅ HANYA SATU FETCH REQUEST
-    fetch(`/app/controller/buyer/product.php?action=get&id=${id}`)
-        .then(response => response.json())
-        .then(data => {
-            console.log("retrieved: ", data);
-            if (data.success && data.data) {
-                productData = data.data; // ✅ GUNAKAN data.data bukan data.info
-                renderProduct(data.data);
-            } else {
-                console.error('Product not found:', data.message);
-                document.body.innerHTML = '<h2>Product not found</h2>';
-            }
-        })
-        .catch(error => {
-            console.error('Error loading product:', error);
-            document.body.innerHTML = '<h2>Error loading product</h2>';
-        });
+    const xhr = new XMLHttpRequest();
+        xhr.open("GET", `/app/controller/buyer/product.php?action=get&id=${id}`, true);
+        xhr.onload = function () {
+            if (xhr.status === 200) {
+                try {
+                const data = JSON.parse(xhr.responseText);
+                console.log("retrieved: ", data.info);
+                    if (data.success && data.info) {
+                        productData = data.info;
+                        renderProduct(data.info);
+                        hideSkeleton();
+                    } else {
+                        document.body.innerHTML = "<h2>Product not found</h2>";
+                    }
+                    console.log("debug")
+                } catch (err) {
+                    console.error("Invalid JSON:", xhr.responseText);
+                    hideSkeleton();
+                }
+        }
+        };
+    xhr.send();
 
     // Render Product
     function renderProduct(product) {
@@ -55,6 +73,15 @@ window.addEventListener("DOMContentLoaded", () => {
             addCartButton.classList.remove('btn-cart');
             addCartButton.classList.add('btn-inactive-cart');
         }
+
+        if (product.stock <= 0) {
+            const addCartButton = document.getElementById("btn-add-cart");
+            addCartButton.textContent = "Stok Produk Habis"
+            addCartButton.classList.remove('btn-cart');
+            addCartButton.classList.add('btn-inactive-cart');
+            addCartButton.classList.add('disabled');
+        }
+
     }
 
     // Quantity Controls
@@ -123,6 +150,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById('btn-add-cart').addEventListener('click', () => {
         if (!window.isAuthFlag) {
+            showCustomAlert('error', "Anda harus login untuk memasukkan item ke keranjang.");
             window.location.href = '/login';
             return;
         }
@@ -144,10 +172,11 @@ window.addEventListener("DOMContentLoaded", () => {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    showCustomAlert('success', "Item added to cart!");
+                    showCustomAlert('success', `${quantity} item ${productData.product_name} telah ditambahkan ke keranjang!`);
                     console.log("Item added to cart: ", id, " with quantity ", quantity);
                 } else {
-                    showCustomAlert('error', "Failed to add item: " + data.message);
+                    showCustomAlert('error', "Gagal menambahkan item.");
+                    console.log("Failed to add item: " + data.message);
                 }
             })
             .catch(err => console.error("Error adding to cart:", err));

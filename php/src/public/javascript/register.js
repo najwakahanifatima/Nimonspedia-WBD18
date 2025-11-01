@@ -63,13 +63,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const confirmPassword = confirmPasswordInput.value;
         
         if (password !== confirmPassword) {
-            showCustomAlert('error', 'Passwords do not match!');
+                showCustomAlert('error', 'Password tidak cocok!');
             confirmPasswordInput.focus();
             return;
         }
         
         if (password.length < 8) {
-            showCustomAlert('error', 'Password must be at least 8 characters!');
+                showCustomAlert('error', 'Password minimal 8 karakter!');
             passwordInput.focus();
             return;
         }
@@ -110,23 +110,23 @@ document.addEventListener('DOMContentLoaded', function() {
                             window.location.href = response.redirect; 
                         }, 2000);
                     } else {
-                        showCustomAlert('error', 'Error: ' + response.message);
+                            showCustomAlert('error', 'Kesalahan: ' + response.message);
                     }
                 } catch (e) {
                     console.error('Error parsing response:', e);
-                    showCustomAlert('error', 'An error occurred. Please try again.');
+                        showCustomAlert('error', 'Terjadi kesalahan. Silakan coba lagi.');
                 }
             } else if (xhr.status === 400) {
                 try {
                     const response = JSON.parse(xhr.responseText);
-                    showCustomAlert('error', 'Error: ' + response.message);
+                        showCustomAlert('error', 'Kesalahan: ' + response.message);
                 } catch (e) {
-                    showCustomAlert('error', 'Bad request. Please check your input.');
+                        showCustomAlert('error', 'Permintaan tidak valid. Silakan periksa input Anda.');
                 }
             } else if (xhr.status === 405) {
-                showCustomAlert('error', 'Method not allowed.');
+                    showCustomAlert('error', 'Metode tidak diizinkan.');
             } else {
-                showCustomAlert('error', 'An error occurred. Please try again.');
+                    showCustomAlert('error', 'Terjadi kesalahan. Silakan coba lagi.');
             }
         };
         

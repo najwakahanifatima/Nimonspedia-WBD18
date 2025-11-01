@@ -142,16 +142,16 @@ export function renderCategoryBar(containerId, categories, isAuthenticated = fal
     list.appendChild(item);
   });
 
-  // Price Filter
-  const priceFilter = document.createElement("div");
-  priceFilter.classList.add("price-filter");
-  priceFilter.innerHTML = `
-    <label>Filter Harga:</label>
-    <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
-    <span>-</span>
-    <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
-    <button id="apply-price-filter">Apply</button>
-  `;
+// Price Filter
+const priceFilter = document.createElement("div");
+priceFilter.classList.add("price-filter");
+priceFilter.innerHTML = `
+  <label>Filter Harga:</label>
+  <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
+  <span>-</span>
+  <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
+  <button id="apply-price-filter">Terapkan</button>
+`;
 
   container.appendChild(list);
   container.appendChild(priceFilter);
