@@ -275,6 +275,8 @@ function displayProducts(products) {
             ? `<img src="${image_path}" alt="${product.product_name}" class="product-image">`
             : `<div class="product-image-placeholder">No Image</div>`;
         
+        const categoriesDisplay = product.categories || 'Uncategorized';
+        
         row.innerHTML = `
             <td class="col-product">
                 <div class="product-info">
@@ -282,6 +284,7 @@ function displayProducts(products) {
                     <div class="product-details">
                         <div class="product-name">${escapeHtml(product.product_name)}</div>
                         <div class="product-id">ID: ${product.product_id}</div>
+                        <div class="product-categories">${escapeHtml(categoriesDisplay)}</div>
                     </div>
                 </div>
             </td>

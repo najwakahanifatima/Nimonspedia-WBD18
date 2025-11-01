@@ -90,44 +90,67 @@
         <!-- Konten Utama -->
         <main class="content">
             <form id="productForm">
-                <!-- Section: Informasi Dasar -->
-                <section id="informasi-dasar" class="form-section">
-                    <h2 class="section-title">Informasi dasar</h2>
 
-                    <!-- Gambar Produk -->
-                    <div class="form-group">
-                        <label for="gambar" class="label-required">Gambar</label>
-                        <p class="form-hint">Dimensi: 600 x 600 piksel. Ukuran maks. file: 10 MB (Maks. 9 file). Format: JPG, JPEG, PNG, WEBP.</p>
-                        
-                        <div class="image-upload-area" id="imageUploadArea">
-                            <div class="upload-placeholder">
-                                <span class="upload-icon">📤</span>
-                                <p>Unggah gambar utama</p>
+            <!-- Section: Informasi Dasar -->
+            <section id="informasi-dasar" class="form-section">
+                <h2 class="section-title">Informasi dasar</h2>
+                <!-- Gambar Produk -->
+                <div class="form-group">
+                    <label for="gambar" class="label-required">Gambar</label>
+                    <p class="form-hint">Dimensi: 600 x 600 piksel. Ukuran maks. file: 10 MB. Format: JPG, JPEG, PNG, WebP.</p>
+                    
+                    <div class="image-upload-area" id="imageUploadArea">
+                        <div class="upload-placeholder">
+                            <span class="upload-icon">📤</span>
+                            <p>Unggah gambar utama</p>
+                        </div>
+                        <input type="file" id="gambar" name="photo" accept="image/jpeg,image/jpg,image/png,image/webp" style="display: none;">
+                    </div>
+                    <div id="imagePreview" class="image-preview"></div>
+                </div>
+                
+                <!-- Nama Produk -->
+                <div class="form-group">
+                    <label for="nama_produk" class="label-required">Nama produk</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="nama_produk" name="name" placeholder="" maxlength="255" required>
+                        <span class="char-count"><span id="namaCount">0</span>/255</span>
+                    </div>
+                </div>
+                
+                <!-- Multiple Category -->
+                <div class="form-group">
+                    <label for="kategori" class="label-required">Kategori</label>
+                    <p class="form-hint">Pilih satu atau lebih kategori yang sesuai dengan produk Anda</p>
+                    
+                    <!-- Category Dropdown dengan Multiple Selection -->
+                    <div class="category-dropdown-wrapper">
+                        <div class="category-dropdown" id="categoryDropdown">
+                            <button type="button" class="category-dropdown-btn" id="categoryDropdownBtn">
+                                <span id="categorySelectedText">Pilih Kategori</span>
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <div class="category-dropdown-content" id="categoryDropdownContent">
+                                <div class="category-search">
+                                    <input type="text" id="categorySearchInput" placeholder="Cari kategori..." class="category-search-input">
+                                </div>
+                                <div class="category-options" id="categoryOptions">
+                                    <!-- Categories will be loaded here -->
+                                </div>
+                                <div class="category-actions">
+                                    <button type="button" class="category-clear-btn" id="categoryClearBtn">Clear All</button>
+                                    <button type="button" class="category-apply-btn" id="categoryApplyBtn">Apply</button>
+                                </div>
                             </div>
-                            <input type="file" id="gambar" name="photo" accept="image/jpeg,image/jpg,image/png,image/webp" style="display: none;">
-                        </div>
-
-                        <div id="imagePreview" class="image-preview"></div>
-                    </div>
-
-                    <!-- Nama Produk -->
-                    <div class="form-group">
-                        <label for="nama_produk" class="label-required">Nama produk</label>
-                        <div class="input-wrapper">
-                            <input type="text" id="nama_produk" name="name" placeholder="" maxlength="255" required>
-                            <span class="char-count"><span id="namaCount">0</span>/255</span>
                         </div>
                     </div>
-
-                    <!-- Kategori -->
-                    <div class="form-group">
-                        <label for="kategori" class="label-required">Kategori</label>
-                        <select id="kategori" name="category_ids[]" required>
-                            <option value="">Pilih Kategori</option>
-                        </select>
-                    </div>
-                </section>
-
+                    
+                    <!-- Hidden inputs untuk categories yang dipilih -->
+                    <div id="selectedCategoriesContainer"></div>
+                </div>
+            </section>
                 <!-- Section: Detail Produk -->
                 <section id="detail-produk" class="form-section">
                     <h2 class="section-title">Detail produk</h2>
@@ -167,6 +190,7 @@
     </div>
 
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <script src="/public/javascript/alert.js"></script>
     <script src="/public/javascript/seller/add-product.js"></script>
 </body>
 </html>

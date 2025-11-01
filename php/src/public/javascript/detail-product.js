@@ -1,6 +1,7 @@
 window.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
+    
     let productData = null;
     console.log('id: ', id);
 
@@ -28,10 +29,10 @@ window.addEventListener("DOMContentLoaded", () => {
             if (xhr.status === 200) {
                 try {
                 const data = JSON.parse(xhr.responseText);
-                console.log("retrieved: ", data.info);
-                    if (data.success && data.info) {
-                        productData = data.info;
-                        renderProduct(data.info);
+                console.log("retrieved: ", data.data);
+                    if (data.success && data.data) {
+                        productData = data.data;
+                        renderProduct(data.data);
                         hideSkeleton();
                     } else {
                         document.body.innerHTML = "<h2>Product not found</h2>";
@@ -53,16 +54,17 @@ window.addEventListener("DOMContentLoaded", () => {
         const store_logo_path = product.store_logo_path && product.store_logo_path.includes('/public/uploads/store_logo/') 
         ? product.store_logo_path 
         : `/public/uploads/store_logo/${product.store_logo_path}`;
+        
         document.getElementById("product-image").src = image_path;
         document.getElementById("product-title").textContent = product.product_name;
         document.getElementById("product-description").innerHTML = product.description || "";
-        document.getElementById("product-price").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
+        document.getElementById("product-price").textContent = `Rp${parseFloat(product.price).toLocaleString('id-ID')}`;
         document.getElementById("product-stock").textContent = `${product.stock}`;
-        document.getElementById("subtotal").textContent = `${"Rp"}${parseFloat(product.price).toLocaleString()}`;
+        document.getElementById("subtotal").textContent = `Rp${parseFloat(product.price).toLocaleString('id-ID')}`;
 
         document.getElementById("shop-logo").src = store_logo_path;
         document.getElementById("shop-name").textContent = product.store_name;
-        document.getElementById("product-category").textContent = product.category_name;
+        document.getElementById("product-category").textContent = product.category_name; // ✅ Akan menampilkan multiple categories
         document.getElementById("shop-desc").textContent = product.store_description;
 
         if (!window.isAuthFlag) {
@@ -86,7 +88,7 @@ window.addEventListener("DOMContentLoaded", () => {
     document.getElementById('decrease').addEventListener('click', () => {
         const qtyInput = document.getElementById('quantity');
         const currentQty = parseInt(qtyInput.value);
-        if (currentQty >= 1) {
+        if (currentQty > 1) {
             qtyInput.value = currentQty - 1;
             updateSubtotal();
         }
@@ -95,7 +97,7 @@ window.addEventListener("DOMContentLoaded", () => {
     document.getElementById('increase').addEventListener('click', () => {
         const qtyInput = document.getElementById('quantity');
         const currentQty = parseInt(qtyInput.value);
-        if (currentQty < productData.stock) {
+        if (productData && currentQty < productData.stock) {
             qtyInput.value = currentQty + 1;
             updateSubtotal();
         }
@@ -103,10 +105,10 @@ window.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById('quantity').addEventListener('change', (e) => {
         let qty = parseInt(e.target.value);
-        if (qty < productData.minOrder) {
-        qty = productData.minOrder;
-        } else if (qty > productData.stock) {
-        qty = productData.stock;
+        if (isNaN(qty) || qty < 1) {
+            qty = 1;
+        } else if (productData && qty > productData.stock) {
+            qty = productData.stock;
         }
         e.target.value = qty;
         updateSubtotal();
@@ -114,6 +116,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
     // Update subtotal
     function updateSubtotal() {
+        if (!productData) return;
+        
         const qtyEl = document.getElementById('quantity');
         let qty = parseInt(qtyEl.value);
         if (isNaN(qty) || qty <= 0) {
@@ -121,7 +125,6 @@ window.addEventListener("DOMContentLoaded", () => {
             qtyEl.value = 1;
         }
         const subtotal = productData.price * qty;
-        const curStockEl = document.getElementById('product-stock');
         document.getElementById('subtotal').textContent = formatCurrency(subtotal);
     }
 
@@ -158,7 +161,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
     // Add to Cart
     function addToCart(quantity) {
-        // CHANGE - samain either pake XHR atau lgsg
         fetch('/app/controller/buyer/cart.php?action=add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -173,16 +175,17 @@ window.addEventListener("DOMContentLoaded", () => {
                     showCustomAlert('success', `${quantity} item ${productData.product_name} telah ditambahkan ke keranjang!`);
                     console.log("Item added to cart: ", id, " with quantity ", quantity);
                 } else {
-                    showCustomAlert('error', "Gagal menambahkan item.");
-                    console.log("Failed to add item: " + data.message);
+                    showCustomAlert('error', "Failed to add item: " + data.message); //CHANGE ke toast notification
                 }
             })
             .catch(err => console.error("Error adding to cart:", err));
     }
 
     document.querySelector('.see-shop-btn').addEventListener('click', () => {
-        const url = `/shop?id=${productData.store_id}`;
-        console.log(url)
-        window.location.href = url;
-    })
+        if (productData) {
+            const url = `/shop?id=${productData.store_id}`;
+            console.log(url);
+            window.location.href = url;
+        }
+    });
 });

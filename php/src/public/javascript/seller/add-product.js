@@ -1,184 +1,247 @@
-// Image upload handler
-const imageUploadArea = document.getElementById("imageUploadArea")
-const imageInput = document.getElementById("gambar")
-const imagePreview = document.getElementById("imagePreview")
-
+let selectedCategoryIds = [];
+let allCategories = [];
 let quillEditor;
+
+console.log('🔧 add-product.js loading...');
 
 checkAuth({
     requireAuth: true,
     allowedRoles: ['SELLER'],
     redirectIfNotAuth: '/explore',
     onSuccess: function(data) {
-        initializeQuillEditor();
-        loadCategories();
-        loadStoreInfo();
-        updateProgress();
+        console.log('✅ Auth success:', data);
+        initializeComponents();
+    },
+    onError: function(error) {
+        console.error('❌ Auth error:', error);
     }
 });
 
-function initializeQuillEditor() {
-    quillEditor = new Quill('#quill-editor', {
-        theme: 'snow',
-        placeholder: 'Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk...',
-        modules: {
-            toolbar: [
-                [{ 'header': [1, 2, 3, false] }],
-                ['bold', 'italic', 'underline', 'strike'],
-                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                [{ 'color': [] }, { 'background': [] }],
-                [{ 'align': [] }],
-                ['link'],
-                ['clean']
-            ]
+function initializeComponents() {
+    try {
+        console.log('🔧 Initializing components...');
+        
+        // Check if required elements exist
+        if (!document.getElementById('quill-editor')) {
+            throw new Error('Quill editor element not found');
         }
-    });
+        
+        if (!document.getElementById('categoryDropdown')) {
+            throw new Error('Category dropdown element not found');
+        }
 
-    // Update hidden textarea when content changes
-    quillEditor.on('text-change', function() {
-        const htmlContent = quillEditor.root.innerHTML;
-        const textContent = quillEditor.getText();
-        
-        // Update hidden textarea
-        document.getElementById('deskripsi').value = htmlContent;
-        
-        // Update character count (using text length, not HTML)
-        const charCount = textContent.trim().length;
-        document.getElementById('deskripsiCount').textContent = charCount;
-        
-        // Check if exceeds limit
-        if (charCount > 2000) {
-            document.querySelector('.form-hint').style.color = '#dc3545';
-        } else {
-            document.querySelector('.form-hint').style.color = '#999';
-        }
-        
+        initializeQuillEditor();
+        setupCategoryDropdown();
+        loadCategories();
+        loadStoreInfo();
+        setupEventListeners();
         updateProgress();
+        
+        console.log('✅ Components initialized successfully');
+    } catch (error) {
+        console.error('❌ Error initializing components:', error);
+        showCustomAlert('error', 'Error loading page: ' + error.message);
+    }
+}
+
+function initializeQuillEditor() {
+    try {
+        if (typeof Quill === 'undefined') {
+            throw new Error('Quill library not loaded');
+        }
+
+        quillEditor = new Quill('#quill-editor', {
+            theme: 'snow',
+            placeholder: 'Masukan kata kunci terkait manfaat, fitur, merek, dan deskripsi produk...',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ 'color': [] }, { 'background': [] }],
+                    [{ 'align': [] }],
+                    ['link'],
+                    ['clean']
+                ]
+            }
+        });
+
+        quillEditor.on('text-change', function() {
+            const htmlContent = quillEditor.root.innerHTML;
+            const textContent = quillEditor.getText();
+            
+            document.getElementById('deskripsi').value = htmlContent;
+            document.getElementById('deskripsiCount').textContent = textContent.trim().length;
+            updateProgress();
+        });
+
+        console.log('✅ Quill editor initialized');
+    } catch (error) {
+        console.error('❌ Quill initialization error:', error);
+        throw error;
+    }
+}
+
+function setupEventListeners() {
+    // Image upload
+    const imageUploadArea = document.getElementById("imageUploadArea");
+    const imageInput = document.getElementById("gambar");
+    
+    if (imageUploadArea && imageInput) {
+        imageUploadArea.addEventListener("click", () => imageInput.click());
+        imageInput.addEventListener("change", handleImageUpload);
+    }
+
+    // Form fields
+    const namaInput = document.getElementById("nama_produk");
+    const hargaInput = document.getElementById("harga_jual");
+    const kuantitasInput = document.getElementById("kuantitas");
+
+    if (namaInput) {
+        namaInput.addEventListener("input", function () {
+            document.getElementById("namaCount").textContent = this.value.length;
+            document.getElementById("previewName").textContent = this.value || "Nama Produk";
+            updateProgress();
+        });
+    }
+
+    if (hargaInput) {
+        hargaInput.addEventListener("input", function () {
+            const harga = Number.parseInt(this.value) || 0;
+            document.getElementById("previewPrice").textContent = "Rp " + harga.toLocaleString("id-ID");
+            updateProgress();
+        });
+    }
+
+    if (kuantitasInput) {
+        kuantitasInput.addEventListener("input", function () {
+            const stok = Number.parseInt(this.value) || 0;
+            document.getElementById("previewStock").textContent = "Stok: " + stok;
+            updateProgress();
+        });
+    }
+
+    // Form submission
+    const productForm = document.getElementById("productForm");
+    const submitBtn = document.getElementById("submitFormBtn");
+
+    if (productForm) {
+        productForm.addEventListener("submit", handleFormSubmit);
+    }
+
+    if (submitBtn) {
+        submitBtn.addEventListener("click", function(e) {
+            e.preventDefault();
+            if (this.disabled) {
+                showCustomAlert('error', "Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu");
+                return;
+            }
+            productForm.dispatchEvent(new Event('submit'));
+        });
+    }
+}
+
+function handleImageUpload(e) {
+    const file = e.target.files[0];
+    const imagePreview = document.getElementById("imagePreview");
+
+    if (file) {
+        if (file.size > 10 * 1024 * 1024) {
+            showCustomAlert('error', "File terlalu besar. Maksimal 10MB");
+            e.target.value = "";
+            return;
+        }
+
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            showCustomAlert('error', "Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP");
+            e.target.value = "";
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            imagePreview.innerHTML = `
+                <div class="preview-item">
+                    <img src="${e.target.result}" alt="Preview">
+                    <button type="button" class="remove-btn" onclick="removeImage()">×</button>
+                </div>
+            `;
+            document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+            updateProgress();
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function handleFormSubmit(e) {
+    e.preventDefault();
+
+    const submitBtn = document.getElementById("submitFormBtn");
+    
+    if (submitBtn.disabled) {
+        showCustomAlert('error', "Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu");
+        return;
+    }
+
+    const quillText = quillEditor ? quillEditor.getText().trim() : '';
+    if (quillText.length > 2000) {
+        showCustomAlert('error', "Deskripsi terlalu panjang! Maksimal 2000 karakter.");
+        return;
+    }
+
+    const originalText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Mengirim...";
+
+    const formData = new FormData(e.target);
+
+    fetch("/api/seller/products", {
+        method: "POST",
+        body: formData,
+    })
+    .then((response) => {
+        return response.json();
+    })
+    .then((data) => {
+        if (data.success) {
+            showCustomAlert('success', "Produk berhasil ditambahkan!");
+            setTimeout(() => {
+                window.location.href = "/seller/products";
+            }, 1500);
+        } else {
+            showCustomAlert('error', "Error: " + data.message);
+        }
+    })
+    .catch((error) => {
+        showCustomAlert('error', "Network error. Silakan coba lagi.");
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
     });
 }
 
-
-imageUploadArea.addEventListener("click", () => imageInput.click())
-
-imageInput.addEventListener("change", function (e) {
-    const file = e.target.files[0]
-  
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        showCustomAlert('error', "File terlalu besar. Maksimal 10MB")
-        this.value = ""
-        return
-      }
-
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        showCustomAlert('error', "Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP")
-        this.value = ""
-        return
-      }
-  
-      // Preview gambar
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        imagePreview.innerHTML = `
-                  <div class="preview-item">
-                      <img src="${e.target.result}" alt="Preview">
-                      <button type="button" class="remove-btn" onclick="removeImage()">×</button>
-                  </div>
-              `
-        document.getElementById("previewImage").innerHTML = `<img src="${e.target.result}" alt="Preview">`
-        updateProgress()
-      }
-      reader.readAsDataURL(file)
-    }
-  })
-
-function removeImage() {
-  imageInput.value = ""
-  imagePreview.innerHTML = ""
-  document.getElementById("previewImage").innerHTML = '<span class="placeholder-icon">📦</span>'
-  updateProgress()
-}
-
-// Nama produk character counter
-document.getElementById("nama_produk").addEventListener("input", function () {
-  document.getElementById("namaCount").textContent = this.value.length
-  document.getElementById("previewName").textContent = this.value || "Nama Produk"
-  updateProgress()
-})
-
-// Harga jual formatter
-document.getElementById("harga_jual").addEventListener("input", function () {
-  const harga = Number.parseInt(this.value) || 0
-  document.getElementById("previewPrice").textContent = "Rp " + harga.toLocaleString("id-ID")
-  updateProgress()
-})
-
-// Kuantitas updater
-document.getElementById("kuantitas").addEventListener("input", function () {
-  const stok = Number.parseInt(this.value) || 0
-  document.getElementById("previewStock").textContent = "Stok: " + stok
-  updateProgress()
-})
-
-// Kategori updater
-document.getElementById("kategori").addEventListener("change", function () {
-  updateProgress()
-})
-
-function updateProgress() {
-  // Check Informasi Dasar
-  const hasImage = document.getElementById("gambar").files.length > 0
-  const hasNama = document.getElementById("nama_produk").value.trim() !== ""
-  const hasKategori = document.getElementById("kategori").value !== ""
-  const infoDasarComplete = hasImage && hasNama && hasKategori
-
-    // Check Detail Produk
-    const quillText = quillEditor ? quillEditor.getText().trim() : '';
-    const hasDeskripsi = quillText.length > 0
-    const detailProdukComplete = hasDeskripsi
-
-  // Check Info Penjualan
-  const hasHarga =
-    document.getElementById("harga_jual").value !== "" &&
-    Number.parseInt(document.getElementById("harga_jual").value) >= 1000
-  const hasKuantitas =
-    document.getElementById("kuantitas").value !== "" && Number.parseInt(document.getElementById("kuantitas").value) >= 0
-  const infoPenjualanComplete = hasHarga && hasKuantitas
-
-  // Check kalau kelar
-  const allComplete = infoDasarComplete && detailProdukComplete && infoPenjualanComplete
-
-  // Update submit button
-  const submitBtn = document.getElementById("submitFormBtn")
-  submitBtn.disabled = !allComplete
-  submitBtn.style.background = allComplete ? "#1ba098" : "#666"
-  submitBtn.style.cursor = allComplete ? "pointer" : "not-allowed"
-
-  // Update progress indicator
-  const progressItems = document.querySelectorAll(".progress-item")
-
-  progressItems.forEach((item) => {
-    const section = item.dataset.section
-    let isComplete = false
-
-    if (section === "informasi-dasar") {
-      isComplete = infoDasarComplete
-      document.getElementById("status-informasi-dasar").textContent = isComplete ? "Lengkap" : "Belum lengkap"
-    } else if (section === "detail-produk") {
-      isComplete = detailProdukComplete
-      document.getElementById("status-detail-produk").textContent = isComplete ? "Lengkap" : "Belum lengkap"
-    } else if (section === "info-penjualan") {
-      isComplete = infoPenjualanComplete
-      document.getElementById("status-info-penjualan").textContent = isComplete ? "Lengkap" : "Belum lengkap"
-    }
-
-    if (isComplete) {
-      item.classList.add("completed")
-    } else {
-      item.classList.remove("completed")
-    }
-  })
+function loadCategories() {
+    console.log('🔧 Loading categories...');
+    
+    fetch("/api/seller/products/categories")
+    .then((response) => {
+        console.log('📡 Categories response status:', response.status);
+        return response.json();
+    })
+    .then((data) => {
+        console.log('📡 Categories data:', data);
+        if (data.success) {
+            allCategories = data.data;
+            renderCategoryOptions(allCategories);
+        } else {
+            showCustomAlert('error', 'Gagal memuat kategori: ' + data.message);
+        }
+    })
+    .catch((error) => {
+        showCustomAlert('error', 'Error loading categories: ' + error.message);
+    });
 }
 
 function loadStoreInfo() {
@@ -186,99 +249,273 @@ function loadStoreInfo() {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            document.getElementById('previewStore').textContent = data.data.store_name || 'Nama Toko';
+            document.getElementById("previewStore").textContent = data.data.store_name || "Nama Toko";
         }
     })
-    .catch(error => console.error('Error loading store info:', error));
+    .catch(error => console.error("Error loading store info:", error));
 }
 
-// Update kategori selection dengan preview
-document.getElementById("kategori").addEventListener("change", function () {
-    const selectedOption = this.options[this.selectedIndex];
-    const categoryText = selectedOption.text !== 'Pilih Kategori' ? selectedOption.text : 'Kategori';
-    document.getElementById("previewCategory").textContent = categoryText;
-    updateProgress();
-});
+function setupCategoryDropdown() {
+    const dropdownBtn = document.getElementById('categoryDropdownBtn');
+    const dropdownContent = document.getElementById('categoryDropdownContent');
+    const categorySearchInput = document.getElementById('categorySearchInput');
+    const categoryClearBtn = document.getElementById('categoryClearBtn');
+    const categoryApplyBtn = document.getElementById('categoryApplyBtn');
 
-// Load categories dengan update preview
-function loadCategories() {
-    fetch("/api/seller/products/categories")
-    .then((response) => response.json())
-    .then((data) => {
-        if (data.success) {
-            const select = document.getElementById("kategori");
-            data.data.forEach((category) => {
-                const option = document.createElement("option");
-                option.value = category.category_id;
-                option.textContent = category.name;
-                select.appendChild(option);
-            });
-        }
-    })
-    .catch((error) => console.error("Error loading categories:", error));
-}
-
-document.getElementById("productForm").addEventListener("submit", function (e) {
-  e.preventDefault()
-
-  const submitBtn = document.getElementById("submitFormBtn")
-  
-  if (submitBtn.disabled) {
-    showCustomAlert('error', "Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
-    return
-  }
-
-    // Validate Quill content
-    const quillText = quillEditor.getText().trim();
-    if (quillText.length > 2000) {
-        showCustomAlert('error', "Deskripsi terlalu panjang! Maksimal 2000 karakter.");
+    if (!dropdownBtn || !dropdownContent) {
         return;
     }
 
-  const originalText = submitBtn.textContent
-  submitBtn.disabled = true
-  submitBtn.textContent = "Mengirim..."
+    // Toggle dropdown
+    dropdownBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdownContent.classList.toggle('show');
+        dropdownBtn.classList.toggle('active');
+    });
 
-  const formData = new FormData(this)
+    // Category search
+    if (categorySearchInput) {
+        categorySearchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            filterCategoryOptions(searchTerm);
+        });
+    }
 
-  fetch("/api/seller/products", {
-    method: "POST",
-    body: formData,
-  })
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.success) {
-        showCustomAlert('success', "Produk berhasil ditambahkan!")
-        window.location.href = "/seller/products"
-      } else {
-        showCustomAlert('error', "Error: " + data.message)
-      }
-    })
-    .catch((error) => {
-      console.error("Error:", error)
-      showCustomAlert('error', "Network error. Silakan coba lagi.")
-    })
-    .finally(() => {
-      submitBtn.disabled = false
-      submitBtn.textContent = originalText
-    })
-})
+    // Clear all categories
+    if (categoryClearBtn) {
+        categoryClearBtn.addEventListener('click', function() {
+            selectedCategoryIds = [];
+            updateCategoryCheckboxes();
+            updateCategoryButtonText();
+            updateSelectedCategoriesDisplay();
+            updateHiddenInputs();
+            updateProgress();
+        });
+    }
 
-document.getElementById("submitFormBtn").addEventListener("click", function(e) {
-  e.preventDefault()
-  
-  if (this.disabled) {
-    showCustomAlert('error', "Gagal Mengirim: Lengkapi semua field yang diperlukan terlebih dahulu")
-    return
-  }
-  
-  document.getElementById("productForm").dispatchEvent(new Event('submit'))
-})
+    // Apply selection
+    if (categoryApplyBtn) {
+        categoryApplyBtn.addEventListener('click', function() {
+            dropdownContent.classList.remove('show');
+            dropdownBtn.classList.remove('active');
+            updateProgress();
+        });
+    }
 
-function goBack() {
-  window.location.href = "/seller/products"
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!document.getElementById('categoryDropdown').contains(e.target)) {
+            dropdownContent.classList.remove('show');
+            dropdownBtn.classList.remove('active');
+        }
+    });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  updateProgress()
-})
+function renderCategoryOptions(categories) {
+    const categoryOptions = document.getElementById('categoryOptions');
+    if (!categoryOptions) {
+        return;
+    }
+    
+    categoryOptions.innerHTML = '';
+
+    categories.forEach(category => {
+        const option = document.createElement('div');
+        option.className = 'category-option';
+        option.innerHTML = `
+            <input type="checkbox" 
+                   id="cat-${category.category_id}" 
+                   value="${category.category_id}" 
+                   ${selectedCategoryIds.includes(category.category_id) ? 'checked' : ''}>
+            <label for="cat-${category.category_id}">${category.name}</label>
+        `;
+
+        const checkbox = option.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', function() {
+            const categoryId = parseInt(this.value);
+            
+            if (this.checked) {
+                if (!selectedCategoryIds.includes(categoryId)) {
+                    selectedCategoryIds.push(categoryId);
+                }
+            } else {
+                selectedCategoryIds = selectedCategoryIds.filter(id => id !== categoryId);
+            }
+            
+            updateCategoryButtonText();
+            updateSelectedCategoriesDisplay();
+            updateHiddenInputs();
+            updateProgress();
+        });
+
+        categoryOptions.appendChild(option);
+    });
+}
+
+function filterCategoryOptions(searchTerm) {
+    const filteredCategories = allCategories.filter(category => 
+        category.name.toLowerCase().includes(searchTerm)
+    );
+    renderCategoryOptions(filteredCategories);
+}
+
+function updateCategoryButtonText() {
+    const buttonText = document.getElementById('categorySelectedText');
+    if (!buttonText) return;
+    
+    if (selectedCategoryIds.length === 0) {
+        buttonText.innerHTML = 'Pilih Kategori';
+    } else if (selectedCategoryIds.length === 1) {
+        const category = allCategories.find(cat => cat.category_id === selectedCategoryIds[0]);
+        buttonText.innerHTML = category ? category.name : 'Kategori Terpilih';
+    } else {
+        buttonText.innerHTML = `${selectedCategoryIds.length} Kategori Terpilih <span class="category-selected-badge">${selectedCategoryIds.length}</span>`;
+    }
+}
+
+function updateSelectedCategoriesDisplay() {
+    let selectedDisplay = document.getElementById('selectedCategoriesDisplay');
+    
+    if (!selectedDisplay) {
+        selectedDisplay = document.createElement('div');
+        selectedDisplay.id = 'selectedCategoriesDisplay';
+        selectedDisplay.className = 'selected-categories';
+        
+        const container = document.querySelector('.category-dropdown-wrapper');
+        if (container) {
+            container.appendChild(selectedDisplay);
+        }
+    }
+    
+    selectedDisplay.innerHTML = '';
+    
+    selectedCategoryIds.forEach(categoryId => {
+        const category = allCategories.find(cat => cat.category_id === categoryId);
+        if (category) {
+            const tag = document.createElement('span');
+            tag.className = 'selected-category-tag';
+            tag.innerHTML = `
+                ${category.name}
+                <button type="button" class="remove-category" onclick="removeCategory(${categoryId})">×</button>
+            `;
+            selectedDisplay.appendChild(tag);
+        }
+    });
+}
+
+function updateCategoryCheckboxes() {
+    document.querySelectorAll('#categoryOptions input[type="checkbox"]').forEach(checkbox => {
+        const categoryId = parseInt(checkbox.value);
+        checkbox.checked = selectedCategoryIds.includes(categoryId);
+    });
+}
+
+function updateHiddenInputs() {
+    const container = document.getElementById('selectedCategoriesContainer');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    selectedCategoryIds.forEach(categoryId => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'category_ids[]';
+        input.value = categoryId;
+        container.appendChild(input);
+    });
+}
+
+function updatePreviewCategory() {
+    const categoryNames = selectedCategoryIds.map(id => {
+        const category = allCategories.find(cat => cat.category_id === id);
+        return category ? category.name : '';
+    }).filter(name => name);
+    
+    const categoryText = categoryNames.length > 0 ? categoryNames.join(', ') : 'Kategori';
+    document.getElementById("previewCategory").textContent = categoryText;
+}
+
+function updateProgress() {
+    // Check Informasi Dasar
+    const hasImage = document.getElementById("gambar").files.length > 0;
+    const hasNama = document.getElementById("nama_produk").value.trim() !== "";
+    const hasKategori = selectedCategoryIds.length > 0;
+    const infoDasarComplete = hasImage && hasNama && hasKategori;
+    
+    // Check Detail Produk
+    const quillText = quillEditor ? quillEditor.getText().trim() : '';
+    const hasDeskripsi = quillText.length > 0;
+    const detailProdukComplete = hasDeskripsi;
+    
+    // Check Info Penjualan
+    const hasHarga = document.getElementById("harga_jual").value !== "" &&
+        Number.parseInt(document.getElementById("harga_jual").value) >= 1000;
+    const hasKuantitas = document.getElementById("kuantitas").value !== "" && 
+        Number.parseInt(document.getElementById("kuantitas").value) >= 0;
+    const infoPenjualanComplete = hasHarga && hasKuantitas;
+    
+    // Update preview
+    updatePreviewCategory();
+    
+    // Check kalau kelar
+    const allComplete = infoDasarComplete && detailProdukComplete && infoPenjualanComplete;
+    
+    // Update submit button
+    const submitBtn = document.getElementById("submitFormBtn");
+    if (submitBtn) {
+        submitBtn.disabled = !allComplete;
+        submitBtn.style.background = allComplete ? "#1ba098" : "#666";
+        submitBtn.style.cursor = allComplete ? "pointer" : "not-allowed";
+    }
+    
+    // Update progress indicators
+    const progressItems = document.querySelectorAll(".progress-item");
+    progressItems.forEach((item) => {
+        const section = item.dataset.section;
+        let isComplete = false;
+        
+        if (section === "informasi-dasar") {
+            isComplete = infoDasarComplete;
+            const statusEl = document.getElementById("status-informasi-dasar");
+            if (statusEl) statusEl.textContent = isComplete ? "Lengkap" : "Belum lengkap";
+        } else if (section === "detail-produk") {
+            isComplete = detailProdukComplete;
+            const statusEl = document.getElementById("status-detail-produk");
+            if (statusEl) statusEl.textContent = isComplete ? "Lengkap" : "Belum lengkap";
+        } else if (section === "info-penjualan") {
+            isComplete = infoPenjualanComplete;
+            const statusEl = document.getElementById("status-info-penjualan");
+            if (statusEl) statusEl.textContent = isComplete ? "Lengkap" : "Belum lengkap";
+        }
+        
+        if (isComplete) {
+            item.classList.add("completed");
+        } else {
+            item.classList.remove("completed");
+        }
+    });
+}
+
+function removeImage() {
+    document.getElementById("gambar").value = "";
+    document.getElementById("imagePreview").innerHTML = "";
+    document.getElementById("previewImage").innerHTML = '<span class="placeholder-icon">📦</span>';
+    updateProgress();
+}
+
+function removeCategory(categoryId) {
+    selectedCategoryIds = selectedCategoryIds.filter(id => id !== categoryId);
+    updateCategoryCheckboxes();
+    updateCategoryButtonText();
+    updateSelectedCategoriesDisplay();
+    updateHiddenInputs();
+    updateProgress();
+}
+
+function goBack() {
+    window.location.href = '/seller/products';
+}
+
+window.removeImage = removeImage;
+window.removeCategory = removeCategory;
+window.goBack = goBack;

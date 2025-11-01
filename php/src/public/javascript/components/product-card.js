@@ -57,34 +57,38 @@ export function createProductCard(product, isAuthenticated = false) {
 
 // Load Products (Pagination)
 export async function loadProducts(categoryId = null, minPrice = null, maxPrice = null, page = 1, limit = 24, searchQuery = "") {
-  return new Promise((resolve, reject) => {
-    console.log("cat id: ", categoryId)
-    const xhr = new XMLHttpRequest();
-    let url = `/app/controller/buyer/product.php?action=list&page=${page}&limit=${limit}`;
+  try {
+      const params = new URLSearchParams();
+      params.set('action', 'list');
+      if (categoryId && categoryId !== '0') params.set('category', categoryId);
+      if (minPrice) params.set('minPrice', minPrice);
+      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (page > 1) params.set('page', page);
+      if (limit !== 24) params.set('limit', limit);
+      if (searchQuery) params.set('search', searchQuery);
 
-    if (categoryId) url += `&category=${categoryId}`;
-    if (minPrice) url += `&minPrice=${minPrice}`;
-    if (maxPrice) url += `&maxPrice=${maxPrice}`;
-    if (searchQuery) url += `&search=${searchQuery}`;
-    console.log("url: ", url);
+      // ✅ GUNAKAN ENDPOINT BUYER YANG SUDAH DIPERBAIKI
+      const response = await fetch(`/app/controller/buyer/product.php?${params.toString()}`);
+      const data = await response.json();
 
-    console.log(searchQuery);
-
-    xhr.open("GET", url, true);
-    xhr.onload = function () {
-      if (xhr.status === 200) {
-        try {
-          const data = JSON.parse(xhr.responseText);
-          resolve(data);
-          console.log("fetched in product: ", data.products)
-        } catch (err) {
-          reject("Invalid JSON: " + xhr.responseText);
-        }
-      } else {
-        reject("Request failed: " + xhr.status);
+      if (!data.success) {
+          throw new Error(data.message || 'Failed to load products');
       }
-    };
-    xhr.onerror = () => reject("Network error");
-    xhr.send();
-  });
+
+      return {
+          products: data.data,
+          pagination: data.pagination
+      };
+  } catch (error) {
+      console.error('Error loading products:', error);
+      return {
+          products: [],
+          pagination: {
+              current_page: 1,
+              per_page: limit,
+              total_items: 0,
+              total_pages: 0
+          }
+      };
+  }
 }

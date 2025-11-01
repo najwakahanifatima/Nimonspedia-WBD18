@@ -654,6 +654,13 @@
     margin: 0;
 }
 
+.product-categories {
+    font-size: 0.75rem;
+    color: #666;
+    margin-top: 0.25rem;
+    font-style: italic;
+}
+
 .category-option label {
     flex: 1;
     cursor: pointer;
