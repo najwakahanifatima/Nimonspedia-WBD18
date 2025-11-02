@@ -64,7 +64,12 @@ window.addEventListener("DOMContentLoaded", () => {
         document.getElementById("shop-logo").src = store_logo_path;
         document.getElementById("shop-name").textContent = product.store_name;
         document.getElementById("product-category").textContent = product.category_name; 
-        document.getElementById("shop-desc").textContent = product.store_description;
+        // document.getElementById("shop-desc").textContent = product.store_description;
+        if (product.store_description && product.store_description.includes('<p>')) {
+            document.getElementById("shop-desc").innerHTML = product.store_description;
+        } else {
+            document.getElementById("shop-desc").textContent = product.store_description || '';
+        }
 
         if (!window.isAuthFlag) {
             const addCartButton = document.getElementById("btn-add-cart");
