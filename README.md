@@ -12,6 +12,16 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
 - Menghentikan Server:
   - docker compose down
 # Tangkapan Layar Tampilan Aplikasi 
+- Sebagai Guest:
+  - Home Page:
+    <img width="1873" height="663" alt="image" src="https://github.com/user-attachments/assets/7476e7b4-3182-400b-ad8a-aec9151c852b" />
+    <img width="1865" height="732" alt="image" src="https://github.com/user-attachments/assets/727245f0-2311-4d97-98db-04d4641dadac" />
+    <img width="1871" height="644" alt="image" src="https://github.com/user-attachments/assets/420b0147-37ea-44a6-9aa5-810da9d46cdb" />
+
+
+
+- Sebagai BUYER:
+- Sebagai SELLER:
 # Pembagian Tugas
 - Server-Side:
   - Login: 13523103
