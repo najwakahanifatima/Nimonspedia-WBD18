@@ -19,6 +19,7 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
   - Navbar: 13523103
   - Footer: 13523103
   - Profile: 13523103
+  - Error handling dan State Indicator: 13523103
   - Product Discovery:
   - Detail Produk:
   - Detail store:
@@ -38,16 +39,17 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
   - Navbar: 13523103
   - Footer: 13523103
   - Profile: 13523103
-  - Product Discovery:
-  - Detail Produk:
-  - Detail store:
-  - Shopping Cart:
-  - Checkout:
-  - Order History:
-  - Dashboard:
-  - Product Management:
-  - Add Product:
-  - Edit Product:
-  - Order Management:
-  - Data Export:
+  - Error handling dan State Indicator: 13523103
+  - Product Discovery: 13523043
+  - Detail Produk: 13523043
+  - Detail store: 13523043
+  - Shopping Cart: 13523043
+  - Checkout: 13523043
+  - Order History: 13523043
+  - Dashboard: 13523049
+  - Product Management: 13523049
+  - Add Product: 13523049
+  - Edit Product: 13523049
+  - Order Management: 13523049
+  - Data Export: 13523049
   - Advanced Search: 13523103
