@@ -18,7 +18,19 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
     <img width="1865" height="732" alt="image" src="https://github.com/user-attachments/assets/727245f0-2311-4d97-98db-04d4641dadac" />
     <img width="1871" height="644" alt="image" src="https://github.com/user-attachments/assets/420b0147-37ea-44a6-9aa5-810da9d46cdb" />
 
+  - Detail Product:
+    <img width="1868" height="821" alt="image" src="https://github.com/user-attachments/assets/469fb46d-376d-4500-a27a-eb72dcea84db" />
+    <img width="1863" height="569" alt="image" src="https://github.com/user-attachments/assets/feba7a0e-81c2-4261-80ad-05dcfda1aa77" />
+    
+  - Login:
+    <img width="1887" height="818" alt="image" src="https://github.com/user-attachments/assets/7aa86201-0e71-4ac2-b7ca-70f9fa5b851c" />
 
+  - Register:
+    <img width="1865" height="817" alt="image" src="https://github.com/user-attachments/assets/e9657463-3907-4e2b-8a49-43a7f356a362" />
+    <img width="1867" height="197" alt="image" src="https://github.com/user-attachments/assets/bd81bff1-dc90-4b4e-95c9-5458f4b394ac" />
+  - Register-toko:
+    <img width="1870" height="823" alt="image" src="https://github.com/user-attachments/assets/f0f364d8-442b-46b2-a02d-4fd3fb7d8059" />
+    <img width="1868" height="124" alt="image" src="https://github.com/user-attachments/assets/14d83efe-a2a9-4076-bd1c-3d92209c9ca0" />
 
 - Sebagai BUYER:
 - Sebagai SELLER:
