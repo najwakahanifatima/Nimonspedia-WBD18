@@ -16,6 +16,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <link rel="stylesheet" href="/public/css/store.css" />
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/components/shop-skeleton.css" />
+    <link rel="stylesheet" href="/public/css/explore.css" />
 </head>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
@@ -75,6 +76,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
             <div id="product-list" class="product-grid">
             </div>
         </section>
+
+        <div id="pagination" class="pagination-bar"></div>
     </div>
      <script>
         // Expose PHP session state to JS

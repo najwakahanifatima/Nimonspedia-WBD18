@@ -119,8 +119,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
                     new Promise(resolve => setTimeout(resolve, 0)) // yield untuk browser
                 ]);
 
-                categories.unshift({ category_id: 0, name: "All" });
-                renderCategoryBar("category-filter", categories, isAuthenticated);
+                categories.unshift({ category_id: 0, name: "Semua" });
+                renderCategoryBar("category-filter", categories);
 
                 const params = new URLSearchParams(window.location.search);
                 const categoryId = params.get("category");
@@ -198,4 +198,5 @@ $authenticated = AuthMiddleware::isAuthenticated();
         }
     </script>
 </body>
+<?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>

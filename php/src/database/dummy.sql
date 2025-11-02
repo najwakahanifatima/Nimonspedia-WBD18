@@ -45,7 +45,7 @@ VALUES
 INSERT INTO "product" (store_id, product_name, description, price, stock, main_image_path)
 VALUES
 (1, 'Cotton T-Shirt', 'Soft cotton shirt for daily wear', 20000, 50, '1.jpg'),
-(1, 'Summer Dress', 'Floral dress for warm days', 45000, 20, '2 .jpg'),
+(1, 'Summer Dress', 'Floral dress for warm days', 45000, 20, '2.jpg'),
 (1, 'Handmade Necklace', 'Unique artisan necklace', 30000, 15,'3.jpg'),
 (2, 'Wireless Mouse', 'Ergonomic wireless mouse', 25000, 40, '4.jpg'),
 (2, 'Mechanical Keyboard', 'RGB keyboard with tactile keys', 85000, 25, '5.jpg'),
