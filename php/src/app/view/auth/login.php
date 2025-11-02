@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/public/css/login.css">
     <link rel="stylesheet" href="/public/css/alert.css">
     <link rel="stylesheet" href="/public/css/loading.css">
+    <link rel="stylesheet" href="/public/css/global.css">
 
 </head>
 <body>

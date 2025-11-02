@@ -5,8 +5,15 @@
   padding-top: 0;
 }
 
-.product-detail {
+.product-detail.active {
   display: grid;
+}
+
+.product-detail.hidden {
+  display: none;
+}
+
+.product-detail {
   grid-template-columns: 2.25fr 3fr 2fr;
   gap: 2rem;
   background: white;

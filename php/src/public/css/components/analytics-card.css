@@ -319,12 +319,6 @@
       transform: translateX(100%);
     }
   }
-  
-  /* Notification styles */
-  .analytics-notification {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-  
   .notification-success {
     background: #d4edda !important;
     color: #155724 !important;

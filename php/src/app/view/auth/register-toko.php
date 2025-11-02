@@ -12,6 +12,7 @@
     <script src="/public/javascript/checkAuth.js"></script>
     <script src="/public/javascript/alert.js"></script>
     <script src="/public/javascript/loading.js"></script>
+    <link rel="stylesheet" href="/public/css/global.css">
 </head>
 <body>
     <div class="register-bg"></div>

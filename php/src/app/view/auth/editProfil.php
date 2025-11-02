@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/public/css/alert.css">
     <script src="/public/javascript/editProfil.js"></script>
     <link rel="icon" href="/public/img/favicon.svg">
+    <link rel="stylesheet" href="/public/css/global.css">
     <script src="/public/javascript/alert.js"></script>
 </head>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>

@@ -1,5 +1,12 @@
-.product-skeleton {
+.product-skeleton.active {
   display: grid;
+}
+
+.product-skeleton.hidden {
+  display: none;
+}
+
+.product-skeleton {
   grid-template-columns: 2fr 3fr 2fr;
   gap: 2rem;
   padding: 2rem;

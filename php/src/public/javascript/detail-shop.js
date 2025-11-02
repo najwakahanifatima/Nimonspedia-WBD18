@@ -13,13 +13,25 @@ window.addEventListener("DOMContentLoaded", () => {
   console.log("Store ID:", store_id);
 
   function showSkeleton() {
-    document.getElementById("shop-skeleton").style.display = "block";
-    document.getElementById("shop-page").style.display = "none";
+    const skeleton = document.getElementById("shop-skeleton");
+    const page = document.getElementById("shop-page");
+
+    skeleton.classList.add("active");
+    skeleton.classList.remove("hidden");
+
+    page.classList.add("hidden");
+    page.classList.remove("active");
   }
 
   function hideSkeleton() {
-    document.getElementById("shop-skeleton").style.display = "none";
-    document.getElementById("shop-page").style.display = "block";
+    const skeleton = document.getElementById("shop-skeleton");
+    const page = document.getElementById("shop-page");
+
+    skeleton.classList.add("hidden");
+    skeleton.classList.remove("active");
+
+    page.classList.add("active");
+    page.classList.remove("hidden");
   }
 
   showSkeleton();

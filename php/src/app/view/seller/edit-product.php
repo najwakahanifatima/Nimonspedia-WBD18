@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Produk</title>
     <link rel="stylesheet" href="/public/css/seller/edit-product.css">
+    <link rel="stylesheet" href="/public/css/global.css">
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>

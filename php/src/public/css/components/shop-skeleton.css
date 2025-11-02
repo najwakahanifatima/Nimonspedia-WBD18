@@ -7,13 +7,28 @@
   animation: fadeIn 0.25s ease-in;
 }
 
-/* Fade-in saat muncul */
+#shop-skeleton,
+#shop-page {
+  transition: opacity 0.3s ease;
+}
+
+#shop-skeleton.hidden,
+#shop-page.hidden {
+  display: none;
+  opacity: 0;
+}
+
+#shop-skeleton.active,
+#shop-page.active {
+  display: block;
+  opacity: 1;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-/* === SHIMMER EFFECT === */
 .skeleton {
   position: relative;
   background: #e9e9e9;

@@ -7,6 +7,7 @@
     <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/login.css">
     <link rel="stylesheet" href="/public/css/profil.css">
+    <link rel="stylesheet" href="/public/css/global.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>

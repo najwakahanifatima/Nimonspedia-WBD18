@@ -5,14 +5,27 @@ window.addEventListener("DOMContentLoaded", () => {
     console.log('id: ', id);
 
     function showSkeleton() {
-        document.getElementById('product-detail-skeleton').style.display = 'grid';
-        document.querySelector('.product-detail').style.display = 'none';
+        const skeleton = document.querySelector('.product-skeleton');
+        const detail = document.querySelector('.product-detail');
+
+        skeleton.classList.add('active');
+        skeleton.classList.remove('hidden');
+
+        detail.classList.add('hidden');
+        detail.classList.remove('active');
     }
 
     function hideSkeleton() {
-        document.getElementById('product-detail-skeleton').style.display = 'none';
-        document.querySelector('.product-detail').style.display = 'grid';
+        const skeleton = document.querySelector('.product-skeleton');
+        const detail = document.querySelector('.product-detail');
+
+        skeleton.classList.add('hidden');
+        skeleton.classList.remove('active');
+
+        detail.classList.add('active');
+        detail.classList.remove('hidden');
     }
+
 
     showSkeleton();
 

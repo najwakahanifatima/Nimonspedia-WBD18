@@ -6,6 +6,7 @@
     <title>Kelola Produk - Seller Center</title>
     <link rel="stylesheet" href="/public/css/seller/products.css">
     <script src="/public/javascript/checkAuth.js"></script>
+    <link rel="stylesheet" href="/public/css/global.css">
 </head>
 <body>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>

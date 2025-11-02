@@ -1,4 +1,5 @@
 <link rel="stylesheet" href="/public/css/footer.css">
+<link rel="stylesheet" href="/public/css/global.css">
 <footer class="footer">
   <div class="footer-main">
     <div class="footer-section">

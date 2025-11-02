@@ -6,6 +6,7 @@
     <title>Dashboard - Seller</title>
     <link rel="stylesheet" href="/public/css/components/analytics-card.css">
     <link rel="stylesheet" href="/public/css/seller/dashboard.css">
+    <link rel="stylesheet" href="/public/css/global.css">
     <script src="/public/javascript/checkAuth.js"></script>
 </head>
 <body>
