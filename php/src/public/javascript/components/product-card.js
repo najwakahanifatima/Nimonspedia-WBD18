@@ -42,7 +42,9 @@ export function createProductCard(product, isAuthenticated = false) {
     const cat = card.querySelector(".product-category");
     const shop = card.querySelector(".product-shop");
     const price = card.querySelector(".product-price");
-    const image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
+    let image_path = product.main_image_path;
+    if (!image_path) image_path = 'image_placeholder.png';
+    image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
     ? product.main_image_path 
     : `/public/uploads/products/${product.main_image_path}`;
 
