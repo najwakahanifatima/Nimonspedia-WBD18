@@ -270,37 +270,72 @@ function showDetailModal(orderId) {
   xhr.send();
 }
 
-function approveOrder(orderId) {
-  if (confirm("Apakah Anda yakin ingin menyetujui pesanan ini?")) {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `/api/seller/orders/${orderId}?action=approve`, true);
-    
-    xhr.onload = function() {
-      if (xhr.status === 200) {
-        try {
-          const data = JSON.parse(xhr.responseText);
-          if (data.success) {
-            showCustomAlert('success', "Pesanan berhasil disetujui")
-            loadOrders()
-          } else {
-            showCustomAlert('error', "Error: " + data.message)
-          }
-        } catch (error) {
-          console.error("Error parsing response:", error)
-          showCustomAlert('error', "Network error")
+async function approveOrder(orderId) {
+  const res = await openConfirmApprovalOrder();
+
+  if (!res) {
+    return;
+  };
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `/api/seller/orders/${orderId}?action=approve`, true);
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          showCustomAlert('success', "Pesanan berhasil disetujui")
+          loadOrders()
+        } else {
+          showCustomAlert('error', "Error: " + data.message)
         }
-      } else {
-        showCustomAlert('error', "HTTP Error: " + xhr.status)
+      } catch (error) {
+        console.error("Error parsing response:", error)
+        showCustomAlert('error', "Network error")
       }
-    };
-    
-    xhr.onerror = function() {
-      console.error("Network error")
-      showCustomAlert('error', "Network error")
-    };
+    } else {
+      showCustomAlert('error', "HTTP Error: " + xhr.status)
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error("Network error")
+    showCustomAlert('error', "Network error")
+  };
     
     xhr.send();
-  }
+}
+
+// Untuk confirm order
+function openConfirmApprovalOrder() {
+  return new Promise((resolve) => {
+    const modal = document.createElement('div');
+    modal.id = 'address-modal';
+
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>Apakah Anda yakin ingin menyetujui pesanan ini?</h3>
+            <div class="modal-actions">
+                <div>
+                    <button id="cancel-address" class="btn-change">Batal</button>
+                    <button id="save-address" class="btn-change">Ya</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('cancel-address').addEventListener('click', () => {
+      modal.remove();
+      resolve(false);
+    });
+    document.getElementById('save-address').addEventListener('click', () => { 
+      modal.remove();
+      resolve(true); 
+    })
+  })
 }
 
 function showRejectModal(orderId) {

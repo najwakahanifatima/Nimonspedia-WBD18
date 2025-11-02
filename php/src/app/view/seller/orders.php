@@ -6,6 +6,8 @@
     <title>Kelola Pesanan - Seller</title>
     <link rel="stylesheet" href="/public/css/seller/orders.css">
     <script src="/public/javascript/checkAuth.js"></script>
+    <link rel="stylesheet" href="/public/css/components/modal.css">
+    <link rel="stylesheet" href="/public/css/global.css">
 </head>
 <body>
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
