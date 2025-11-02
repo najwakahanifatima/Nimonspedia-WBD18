@@ -21,6 +21,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
     <div class="container" id="app"></div>
+    <div id="overlay" class="topup-popup-overlay"></div>
     <!-- Load JS -->
     <script src="/public/javascript/checkAuth.js"></script>
     <script type="module" src="/public/javascript/checkout.js"></script>

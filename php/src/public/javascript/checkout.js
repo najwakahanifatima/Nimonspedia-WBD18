@@ -268,6 +268,61 @@ export function renderCheckout(cartItems) {
     updateTotals();
 }
 
+// Top Up Modal
+function openTopUpModal(e) {
+  console.log("Masuk top up modal")
+      e.stopPropagation();
+      const overlay = document.getElementById('overlay');
+      overlay.innerHTML = `
+          <div class="topup-popup" style="position:relative;">
+              <button class="topup-popup-close" id="topupPopupCloseBtn">&times;</button>
+              <div class="topup-popup-title">Top Up Balance</div>
+              <input type="number" min="1" placeholder="Nominal Topup" class="topup-popup-input" id="topupPopupInput">
+              <button type="button" class="topup-popup-confirm-btn" id="topupPopupConfirmBtn">Confirm</button>
+          </div>
+      `;
+      overlay.classList.add('active');
+      document.getElementById('topupPopupCloseBtn').onclick = function() {
+          overlay.classList.remove('active');
+      };
+      document.getElementById('topupPopupConfirmBtn').onclick = function() {
+          const input = document.getElementById('topupPopupInput');
+          const nominal = parseInt(input.value, 10);
+          if (isNaN(nominal) || nominal < 1) {
+              showCustomAlert('error', 'Masukkan nominal topup yang valid!');
+              return;
+          }
+          // AJAX POST ke endpoint navbar.php
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', '/app/controller/Layout/navbar.php', true);
+          xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+          xhr.withCredentials = true;
+          xhr.onload = function() {
+              try {
+                  const response = JSON.parse(xhr.responseText);
+                  if (response.success) {
+                      // Update balance di mobile setelah topup
+                      var balanceElem = document.getElementById('mobileBalanceBtn');
+                      if (balanceElem) {
+                          balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+                      }
+                      showCustomAlert('success', 'Topup berhasil!');
+                  } else {
+                      showCustomAlert('error', response.message || 'Topup gagal!');
+                  }
+              } catch (err) {
+                  showCustomAlert('error', 'Topup gagal!');
+              }
+              input.value = '';
+              overlay.classList.remove('active');
+          };
+          xhr.onerror = function() {
+              showCustomAlert('error', 'Network error!');
+          };
+          xhr.send('amount=' + encodeURIComponent(nominal));
+      };
+  };
+
 // Update Total Harga
 function updateTotals() {
     let totalPrice = 0, shippingCost = 0, protectionCost = 0;
@@ -334,8 +389,9 @@ function updateTotals() {
         if (balanceAfter < 0 && !summary.querySelector('.topup-link')) {
             const topup = document.createElement('div');
             topup.className = 'topup-link';
-            topup.innerHTML = `<a href="#" onclick="openTopupModal()">Saldo tidak cukup. Top-up Balance</a>`;
+            topup.innerHTML = `<a href="#" id="topupLink">Saldo tidak cukup. Top-up Balance</a>`;
             summary.querySelector('.balance-after-info').appendChild(topup);
+            document.getElementById('topupLink').addEventListener('click', openTopUpModal);
         }
     } else {
         checkoutBtn.classList.add('active');
