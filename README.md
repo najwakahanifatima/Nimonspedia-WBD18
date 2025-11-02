@@ -54,6 +54,24 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
     <img width="1868" height="553" alt="image" src="https://github.com/user-attachments/assets/d2daa356-a274-486d-a738-03a4463fb91a" />
 
 - Sebagai SELLER:
+  - Dashboard:
+    <img width="1871" height="796" alt="image" src="https://github.com/user-attachments/assets/2291ed57-ddb3-4d52-97ff-d9d664909e2c" />
+    <img width="1862" height="389" alt="image" src="https://github.com/user-attachments/assets/1a08f0fe-3fee-4cdf-b9b5-b0362fee7fc3" />
+  - Tambah Product:
+    <img width="1874" height="794" alt="image" src="https://github.com/user-attachments/assets/6c1ebca8-97fb-4eb9-adb8-f061e8aeb1a7" />
+    <img width="1860" height="674" alt="image" src="https://github.com/user-attachments/assets/ae9e3dbf-3793-4116-8693-d50d1299e914" />
+    <img width="1870" height="252" alt="image" src="https://github.com/user-attachments/assets/06095808-f8eb-4b77-acbc-b4c6792c89ae" />
+  - Product:
+    <img width="1890" height="815" alt="image" src="https://github.com/user-attachments/assets/a8f40f02-cf3a-4c12-82f9-e09667cbfcf9" />
+  - Order:
+    <img width="1887" height="819" alt="image" src="https://github.com/user-attachments/assets/1a9c05ee-c98c-45ac-af01-3c232bf722ef" />
+
+
+
+
+
+
+  
 # Pembagian Tugas
 - Server-Side:
   - Login: 13523103
