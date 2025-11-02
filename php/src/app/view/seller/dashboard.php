@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Seller</title>
+    <link rel="icon" href="/public/img/favicon.svg">
     <link rel="stylesheet" href="/public/css/components/analytics-card.css">
     <link rel="stylesheet" href="/public/css/seller/dashboard.css">
     <link rel="stylesheet" href="/public/css/global.css">
