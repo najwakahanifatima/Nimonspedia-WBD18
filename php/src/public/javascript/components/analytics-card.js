@@ -52,37 +52,42 @@ class AnalyticsCard {
         this.setButtonLoadingState(button, true, format);
         this.setCardLoadingState(true);
         
-        try {
-            const response = await fetch(`/api/seller/export/${format}?period=${timeRange}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    timeRange: timeRange,
-                    includeProducts: true,
-                    includeOrders: true,
-                    includeAnalytics: true
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `/api/seller/export/${format}?period=${timeRange}`, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.responseType = 'blob';
+        
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                try {
+                    // Handle file download
+                    this.downloadFile(xhr.response, format);
+                    this.showCustomAlert('success', `File ${format.toUpperCase()} berhasil diunduh!`);
+                } catch (error) {
+                    console.error('Download error:', error);
+                    this.showCustomAlert('error', `Gagal mengunduh file ${format.toUpperCase()}.`);
+                }
+            } else {
+                console.error('Export failed:', xhr.status);
+                this.showCustomAlert('error', `Gagal mengunduh file ${format.toUpperCase()}.`);
             }
-
-            // Handle file download
-            const blob = await response.blob();
-            this.downloadFile(blob, format);
-            
-            this.showCustomAlert('success', `File ${format.toUpperCase()} berhasil diunduh!`);
-            
-        } catch (error) {
-            console.error('Export error:', error);
-            this.showCustomAlert('error', `Gagal mengunduh file ${format.toUpperCase()}. Silakan coba lagi.`);
-        } finally {
             this.setButtonLoadingState(button, false, format);
             this.setCardLoadingState(false);
-        }
+        }.bind(this);
+        
+        xhr.onerror = function() {
+            console.error('Network error during export');
+            this.showCustomAlert('error', `Gagal mengunduh file ${format.toUpperCase()}.`);
+            this.setButtonLoadingState(button, false, format);
+            this.setCardLoadingState(false);
+        }.bind(this);
+        
+        xhr.send(JSON.stringify({
+            timeRange: timeRange,
+            includeProducts: true,
+            includeOrders: true,
+            includeAnalytics: true
+        }));
     }
 
     setButtonLoadingState(button, loading, format) {

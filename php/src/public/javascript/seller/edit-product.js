@@ -68,14 +68,29 @@ function initializeQuillEditor() {
 }
 
 function loadStoreInfo() {
-    fetch('/api/seller/store')
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            document.getElementById('previewStore').textContent = data.data.store_name || 'Nama Toko';
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/seller/store', true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    document.getElementById('previewStore').textContent = data.data.store_name || 'Nama Toko';
+                }
+            } catch (error) {
+                console.error('Error parsing store info:', error);
+            }
+        } else {
+            console.error('Error loading store info:', xhr.status);
         }
-    })
-    .catch(error => console.error('Error loading store info:', error));
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error loading store info');
+    };
+    
+    xhr.send();
 }
 
 function setupEventListeners() {
@@ -93,15 +108,30 @@ function setupEventListeners() {
 }
 
 function loadCategories() {
-    fetch('/api/seller/products/categories')
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            allCategories = data.data;
-            renderCategoryOptions(allCategories);
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/seller/products/categories', true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    allCategories = data.data;
+                    renderCategoryOptions(allCategories);
+                }
+            } catch (error) {
+                console.error('Error parsing categories:', error);
+            }
+        } else {
+            console.error('Error loading categories:', xhr.status);
         }
-    })
-    .catch(error => console.error('Error loading categories:', error));
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error loading categories');
+    };
+    
+    xhr.send();
 }
 
 function setupCategoryDropdown() {
@@ -292,23 +322,37 @@ function removeCategory(categoryId) {
 }
 
 function loadProductData() {
-    fetch(`/api/seller/products/${productId}`)
-    .then(response => response.json())
-    .then(data => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/seller/products/${productId}`, true);
+    
+    xhr.onload = function() {
         document.getElementById('loading').style.display = 'none';
-
-        if (data.success) {
-            populateForm(data.data);
-            showEditForm();
+        
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    populateForm(data.data);
+                    showEditForm();
+                } else {
+                    showError(data.message || 'Gagal memuat data produk');
+                }
+            } catch (error) {
+                console.error('Error parsing product data:', error);
+                showError('Network error saat memuat data produk');
+            }
         } else {
-            showError(data.message || 'Gagal memuat data produk');
+            showError('HTTP Error: ' + xhr.status);
         }
-    })
-    .catch(error => {
+    };
+    
+    xhr.onerror = function() {
         document.getElementById('loading').style.display = 'none';
-        console.error('Error loading product:', error);
+        console.error('Network error loading product');
         showError('Network error saat memuat data produk');
-    });
+    };
+    
+    xhr.send();
 }
 
 function populateForm(product) {
@@ -480,32 +524,44 @@ function handleFormSubmit(e) {
     submitBtn.disabled = true;
     submitBtn.textContent = "Memperbarui...";
 
-    const formData = new FormData(this);
+    const formData = new FormData(e.target);
     formData.append('_method', 'PUT');
 
-    fetch(`/api/seller/products/${productId}`, {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            showCustomAlert('success', 'Produk berhasil diperbarui!');
-            setTimeout(() => {
-                window.location.href = '/seller/products';
-            }, 1500);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/seller/products/${productId}`, true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    showCustomAlert('success', 'Produk berhasil diperbarui!');
+                    setTimeout(() => {
+                        window.location.href = '/seller/products';
+                    }, 1500);
+                } else {
+                    showCustomAlert('error', 'Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error parsing response:', error);
+                showCustomAlert('error', 'Network error. Silakan coba lagi.');
+            }
         } else {
-            showCustomAlert('error', 'Error: ' + data.message);
+            showCustomAlert('error', 'HTTP Error: ' + xhr.status);
         }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showCustomAlert('error', 'Network error. Silakan coba lagi.');
-    })
-    .finally(() => {
+        
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
-    });
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error updating product');
+        showCustomAlert('error', 'Network error. Silakan coba lagi.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+    };
+    
+    xhr.send(formData);
 }
 
 function showEditForm() {

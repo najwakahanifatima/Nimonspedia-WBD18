@@ -66,29 +66,43 @@ function loadOrders() {
   document.getElementById("emptyState").style.display = "none"
   document.getElementById("paginationSection").style.display = "none"
 
-  fetch(`/api/seller/orders?${params}`)
-    .then((response) => response.json())
-    .then((data) => {
-      document.getElementById("loading").style.display = "none"
-
-      if (data.success) {
-        if (data.data.length === 0) {
-          document.getElementById("emptyState").style.display = "block"
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', `/api/seller/orders?${params}`, true);
+  
+  xhr.onload = function() {
+    document.getElementById("loading").style.display = "none"
+    
+    if (xhr.status === 200) {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          if (data.data.length === 0) {
+            document.getElementById("emptyState").style.display = "block"
+          } else {
+            displayOrders(data.data)
+            displayPagination(data.pagination)
+            document.getElementById("ordersTable").style.display = "table"
+            document.getElementById("paginationSection").style.display = "flex"
+          }
         } else {
-          displayOrders(data.data)
-          displayPagination(data.pagination)
-          document.getElementById("ordersTable").style.display = "table"
-          document.getElementById("paginationSection").style.display = "flex"
+          showCustomAlert('error', "Error: " + data.message)
         }
-      } else {
-        showCustomAlert('error', "Error: " + data.message)
+      } catch (error) {
+        console.error("Error parsing response:", error)
+        showCustomAlert('error', "Network error")
       }
-    })
-    .catch((error) => {
-      document.getElementById("loading").style.display = "none"
-      console.error("Error:", error)
-      showCustomAlert('error', "Network error")
-    })
+    } else {
+      showCustomAlert('error', "HTTP Error: " + xhr.status)
+    }
+  };
+  
+  xhr.onerror = function() {
+    document.getElementById("loading").style.display = "none"
+    console.error("Network error")
+    showCustomAlert('error', "Network error")
+  };
+  
+  xhr.send();
 }
 
 function displayOrders(orders) {
@@ -184,82 +198,108 @@ function displayPagination(pagination) {
 function showDetailModal(orderId) {
   currentOrderId = orderId
 
-  fetch(`/api/seller/orders/${orderId}`)
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.success) {
-        const order = data.data
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', `/api/seller/orders/${orderId}`, true);
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          const order = data.data
 
-        document.getElementById("buyerName").textContent = order.buyer_name
-        document.getElementById("buyerEmail").textContent = order.buyer_email
-        document.getElementById("buyerPhone").textContent = order.buyer_phone || "N/A"
-        document.getElementById("buyerAddress").textContent = order.buyer_address || "N/A"
+          document.getElementById("buyerName").textContent = order.buyer_name
+          document.getElementById("buyerEmail").textContent = order.buyer_email
+          document.getElementById("buyerPhone").textContent = order.buyer_phone || "N/A"
+          document.getElementById("buyerAddress").textContent = order.buyer_address || "N/A"
 
-        const productsBody = document.getElementById("productsBody")
-        productsBody.innerHTML = ""
+          const productsBody = document.getElementById("productsBody")
+          productsBody.innerHTML = ""
 
-        if (order.items && order.items.length > 0) {
-          order.items.forEach((item) => {
-            const row = document.createElement("tr")
-            const subtotal = item.price_at_order * item.quantity
-            row.innerHTML = `
-                            <td>${item.product_name}</td>
-                            <td>${item.quantity}</td>
-                            <td>Rp ${new Intl.NumberFormat("id-ID").format(item.price_at_order)}</td>
-                            <td>Rp ${new Intl.NumberFormat("id-ID").format(subtotal)}</td>
-                        `
-            productsBody.appendChild(row)
-          })
+          if (order.items && order.items.length > 0) {
+            order.items.forEach((item) => {
+              const row = document.createElement("tr")
+              const subtotal = item.price_at_order * item.quantity
+              row.innerHTML = `
+                              <td>${item.product_name}</td>
+                              <td>${item.quantity}</td>
+                              <td>Rp ${new Intl.NumberFormat("id-ID").format(item.price_at_order)}</td>
+                              <td>Rp ${new Intl.NumberFormat("id-ID").format(subtotal)}</td>
+                          `
+              productsBody.appendChild(row)
+            })
+          }
+
+          document.getElementById("totalPrice").textContent =
+            `Rp ${new Intl.NumberFormat("id-ID").format(order.total_price)}`
+          document.getElementById("paymentStatus").textContent = "Sudah Dibayar"
+
+          const statusHistory = document.getElementById("statusHistory")
+          statusHistory.innerHTML = ""
+
+          if (order.status_history && order.status_history.length > 0) {
+            order.status_history.forEach((history) => {
+              const historyDiv = document.createElement("div")
+              historyDiv.style.marginBottom = "0.75rem"
+              historyDiv.innerHTML = `
+                              <p><strong>${history.status}</strong></p>
+                              <small>${new Date(history.created_at).toLocaleString("id-ID")}</small>
+                          `
+              statusHistory.appendChild(historyDiv)
+            })
+          } else {
+            statusHistory.innerHTML = "<p>Tidak ada riwayat status</p>"
+          }
+
+          document.getElementById("detailModal").style.display = "block"
         }
-
-        document.getElementById("totalPrice").textContent =
-          `Rp ${new Intl.NumberFormat("id-ID").format(order.total_price)}`
-        document.getElementById("paymentStatus").textContent = "Sudah Dibayar"
-
-        const statusHistory = document.getElementById("statusHistory")
-        statusHistory.innerHTML = ""
-
-        if (order.status_history && order.status_history.length > 0) {
-          order.status_history.forEach((history) => {
-            const historyDiv = document.createElement("div")
-            historyDiv.style.marginBottom = "0.75rem"
-            historyDiv.innerHTML = `
-                            <p><strong>${history.status}</strong></p>
-                            <small>${new Date(history.created_at).toLocaleString("id-ID")}</small>
-                        `
-            statusHistory.appendChild(historyDiv)
-          })
-        } else {
-          statusHistory.innerHTML = "<p>Tidak ada riwayat status</p>"
-        }
-
-        document.getElementById("detailModal").style.display = "block"
+      } catch (error) {
+        console.error("Error parsing response:", error)
+        showCustomAlert('error', "Gagal memuat detail pesanan")
       }
-    })
-    .catch((error) => {
-      console.error("Error:", error)
-      showCustomAlert('error', "Gagal memuat detail pesanan")
-    })
+    } else {
+      showCustomAlert('error', "HTTP Error: " + xhr.status)
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error("Network error")
+    showCustomAlert('error', "Gagal memuat detail pesanan")
+  };
+  
+  xhr.send();
 }
 
 function approveOrder(orderId) {
   if (confirm("Apakah Anda yakin ingin menyetujui pesanan ini?")) {
-    fetch(`/api/seller/orders/${orderId}?action=approve`, {
-      method: "POST",
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.success) {
-          showCustomAlert('success', "Pesanan berhasil disetujui")
-          loadOrders()
-        } else {
-          showCustomAlert('error', "Error: " + data.message)
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/seller/orders/${orderId}?action=approve`, true);
+    
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (data.success) {
+            showCustomAlert('success', "Pesanan berhasil disetujui")
+            loadOrders()
+          } else {
+            showCustomAlert('error', "Error: " + data.message)
+          }
+        } catch (error) {
+          console.error("Error parsing response:", error)
+          showCustomAlert('error', "Network error")
         }
-      })
-      .catch((error) => {
-        console.error("Error:", error)
-        showCustomAlert('error', "Network error")
-      })
+      } else {
+        showCustomAlert('error', "HTTP Error: " + xhr.status)
+      }
+    };
+    
+    xhr.onerror = function() {
+      console.error("Network error")
+      showCustomAlert('error', "Network error")
+    };
+    
+    xhr.send();
   }
 }
 
@@ -279,24 +319,35 @@ function confirmReject() {
   const formData = new FormData()
   formData.append("reason", reason)
 
-  fetch(`/api/seller/orders/${currentOrderId}?action=reject`, {
-    method: "POST",
-    body: formData,
-  })
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.success) {
-        showCustomAlert('success', "Pesanan berhasil ditolak")
-        closeModal("rejectModal")
-        loadOrders()
-      } else {
-        showCustomAlert('error', "Error: " + data.message)
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `/api/seller/orders/${currentOrderId}?action=reject`, true);
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          showCustomAlert('success', "Pesanan berhasil ditolak")
+          closeModal("rejectModal")
+          loadOrders()
+        } else {
+          showCustomAlert('error', "Error: " + data.message)
+        }
+      } catch (error) {
+        console.error("Error parsing response:", error)
+        showCustomAlert('error', "Network error")
       }
-    })
-    .catch((error) => {
-      console.error("Error:", error)
-      showCustomAlert('error', "Network error")
-    })
+    } else {
+      showCustomAlert('error', "HTTP Error: " + xhr.status)
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error("Network error")
+    showCustomAlert('error', "Network error")
+  };
+  
+  xhr.send(formData);
 }
 
 function showShipModal(orderId) {
@@ -317,24 +368,35 @@ function confirmShip() {
   const formData = new FormData()
   formData.append("delivery_time", deliveryDate)
 
-  fetch(`/api/seller/orders/${currentOrderId}?action=ship`, {
-    method: "POST",
-    body: formData,
-  })
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.success) {
-        showCustomAlert('success', "Barang berhasil dikirim")
-        closeModal("shipModal")
-        loadOrders()
-      } else {
-        showCustomAlert('error', "Error: " + data.message)
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `/api/seller/orders/${currentOrderId}?action=ship`, true);
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          showCustomAlert('success', "Barang berhasil dikirim")
+          closeModal("shipModal")
+          loadOrders()
+        } else {
+          showCustomAlert('error', "Error: " + data.message)
+        }
+      } catch (error) {
+        console.error("Error parsing response:", error)
+        showCustomAlert('error', "Network error")
       }
-    })
-    .catch((error) => {
-      console.error("Error:", error)
-      showCustomAlert('error', "Network error")
-    })
+    } else {
+      showCustomAlert('error', "HTTP Error: " + xhr.status)
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error("Network error")
+    showCustomAlert('error', "Network error")
+  };
+  
+  xhr.send(formData);
 }
 
 function closeModal(modalId) {

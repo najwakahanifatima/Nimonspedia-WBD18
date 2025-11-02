@@ -74,37 +74,57 @@ function createOrderItem(order) {
 }
 
 async function confirmReceived(orderId) {
-    console.log("clicked confirm received with orderID ", orderId);
-    const order = ordersData.find(o => o.id == orderId);
-    if (!order) return;
+  console.log("clicked confirm received with orderID ", orderId);
+  const order = ordersData.find(o => o.id == orderId);
+  if (!order) return;
 
-    const res = await openConfirmReceivedItem();
+  const res = await openConfirmReceivedItem();
 
-    if (!res) return;
+  if (!res) return;
 
-    try {
-        // update status
-        const response = await fetch(`/app/controller/buyer/order.php?action=confirm_received`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: orderId })
-        });
+  return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/app/controller/buyer/order.php?action=confirm_received`, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      
+      xhr.onload = function() {
+          console.log("res ", xhr);
+          
+          if (xhr.status === 200) {
+              try {
+                  const data = JSON.parse(xhr.responseText);
+                  if (data.success) {
+                      // Update status di frontend
+                      order.status = 'received';
+                      order.statusText = 'Diterima';
 
-        console.log("res ", response);
+                      filterOrders(); // re-render daftar order
 
-        if (!response.ok) throw new Error('Gagal mengonfirmasi');
-
-        // Update status di frontend
-        order.status = 'received';
-        order.statusText = 'Diterima';
-
-        filterOrders(); // re-render daftar order
-
-        showCustomAlert('success', 'Status order telah diperbarui menjadi Diterima.');
-    } catch (err) {
-        console.error(err);
-        showCustomAlert('error', 'Gagal mengonfirmasi. Silakan coba lagi.');
-    }
+                      showCustomAlert('success', 'Status order telah diperbarui menjadi Diterima.');
+                      resolve();
+                  } else {
+                      showCustomAlert('error', 'Gagal mengonfirmasi: ' + data.message);
+                      reject(new Error(data.message));
+                  }
+              } catch (err) {
+                  console.error(err);
+                  showCustomAlert('error', 'Gagal mengonfirmasi. Silakan coba lagi.');
+                  reject(err);
+              }
+          } else {
+              showCustomAlert('error', 'HTTP Error: ' + xhr.status);
+              reject(new Error('HTTP Error: ' + xhr.status));
+          }
+      };
+      
+      xhr.onerror = function() {
+          console.error('Network error');
+          showCustomAlert('error', 'Gagal mengonfirmasi. Silakan coba lagi.');
+          reject(new Error('Network error'));
+      };
+      
+      xhr.send(JSON.stringify({ id: orderId }));
+  });
 }
 
 // Modal Konfirmasi Received Item
@@ -231,25 +251,45 @@ export async function fetchOrders() {
   const orderList = document.getElementById('orderList');
   orderList.innerHTML = '<div class="loading">Memuat data...</div>';
   
-  try {
-    const response = await fetch('/app/controller/buyer/order.php?action=get');
-    if (!response.ok) throw new Error('Network error');
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/app/controller/buyer/order.php?action=get', true);
     
-    const data = await response.json();
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          console.log(data)
+          
+          if (!data || data.length === 0) {
+            orderList.innerHTML = '<div class="empty-state">Belum ada transaksi</div>';
+            resolve([]);
+            return;
+          }
+          
+          ordersData = data;
+          filteredOrders = [...ordersData];
 
-    console.log(data)
+          filterOrders();
+          resolve(data);
+        } catch (err) {
+          console.error('Error parsing orders:', err);
+          orderList.innerHTML = '<div class="empty-state">Gagal memuat data. Silakan coba lagi.</div>';
+          reject(err);
+        }
+      } else {
+        console.error('HTTP Error fetching orders:', xhr.status);
+        orderList.innerHTML = '<div class="empty-state">Gagal memuat data. Silakan coba lagi.</div>';
+        reject(new Error('HTTP Error: ' + xhr.status));
+      }
+    };
     
-    if (!data || data.length === 0) {
-      orderList.innerHTML = '<div class="empty-state">Belum ada transaksi</div>';
-      return;
-    }
+    xhr.onerror = function() {
+      console.error('Network error fetching orders');
+      orderList.innerHTML = '<div class="empty-state">Gagal memuat data. Silakan coba lagi.</div>';
+      reject(new Error('Network error'));
+    };
     
-    ordersData = data;
-    filteredOrders = [...ordersData];
-
-    filterOrders();
-  } catch (err) {
-    console.error('Error fetching orders:', err);
-    orderList.innerHTML = '<div class="empty-state">Gagal memuat data. Silakan coba lagi.</div>';
-  }
+    xhr.send();
+  });
 }

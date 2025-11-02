@@ -172,20 +172,36 @@ function setupCheckboxLogic() {
   // Hapus terpilih
   deleteSelectedBtn.addEventListener("click", async () => {
     if (selectedItems.size === 0) return showCustomAlert('error', "Tidak ada item yang dipilih.");
-
+  
     const res = await openConfirmDeleteItemFromCart();
     if (!res) return;
-
+  
     showLoading(true);
+    
+    let completed = 0;
+    const total = selectedItems.size;
+    
     for (const id of selectedItems) {
-      await fetch("/app/controller/buyer/cart.php?action=delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cart_id: id }),
-      });
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/app/controller/buyer/cart.php?action=delete", true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      
+      xhr.onload = function() {
+        completed++;
+        if (completed === total) {
+          loadCart();
+        }
+      };
+      
+      xhr.onerror = function() {
+        completed++;
+        if (completed === total) {
+          loadCart();
+        }
+      };
+      
+      xhr.send(JSON.stringify({ cart_id: id }));
     }
-    await loadCart();
-    showLoading(false);
   });
 }
 
@@ -286,28 +302,55 @@ function renderEmpty() {
 
 async function updateQty(cart_id, newQty) {
   showLoading(true);
-  await fetch("/app/controller/buyer/cart.php?action=update", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cart_id, quantity: newQty }),
-  });
-  console.log("updated cart id: ", cart_id, " to qty: ", newQty);
-  await loadCart();
-  showLoading(false);
+  
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/app/controller/buyer/cart.php?action=update", true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      console.log("updated cart id: ", cart_id, " to qty: ", newQty);
+      loadCart();
+    } else {
+      console.error("Update qty failed:", xhr.status);
+      showLoading(false);
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error("Network error updating qty");
+    showLoading(false);
+  };
+  
+  xhr.send(JSON.stringify({ cart_id, quantity: newQty }));
 }
 
 async function removeItem(cart_id) {
   const res = await openConfirmDeleteItemFromCart();
   if (!res) return;
+  
   showLoading(true);
-  await fetch("/app/controller/buyer/cart.php?action=delete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cart_id }),
-  });
-  console.log("remove cart id: ", cart_id);
-  await loadCart();
-  showLoading(false);
+  
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/app/controller/buyer/cart.php?action=delete", true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      console.log("remove cart id: ", cart_id);
+      loadCart();
+    } else {
+      console.error("Remove item failed:", xhr.status);
+      showLoading(false);
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error("Network error removing item");
+    showLoading(false);
+  };
+  
+  xhr.send(JSON.stringify({ cart_id }));
 }
 
 // Loading

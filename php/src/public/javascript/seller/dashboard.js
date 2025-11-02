@@ -23,27 +23,42 @@ function loadDashboard() {
 }
 
 function loadStoreInfo() {
-    return fetch('/api/seller/store')
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.success) {
-                // Update store information
-                document.getElementById('storeName').textContent = data.data.store_name || 'Nama Toko';
-                document.getElementById('storeDescription').innerHTML = data.data.store_description || 'Deskripsi toko belum diatur';
-                document.getElementById('ownerName').textContent = data.data.owner_name || 'Pemilik Toko';
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/seller/store', true);
+        
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    if (data.success) {
+                        // Update store information
+                        document.getElementById('storeName').textContent = data.data.store_name || 'Nama Toko';
+                        document.getElementById('storeDescription').innerHTML = data.data.store_description || 'Deskripsi toko belum diatur';
+                        document.getElementById('ownerName').textContent = data.data.owner_name || 'Pemilik Toko';
 
-                // Update store logo
-                updateStoreLogo(data.data.store_logo_path);
+                        // Update store logo
+                        updateStoreLogo(data.data.store_logo_path);
+                        resolve(data);
+                    } else {
+                        console.error('Store API error:', data.message);
+                        reject(new Error(data.message));
+                    }
+                } catch (error) {
+                    console.error('Error parsing store info:', error);
+                    reject(error);
+                }
             } else {
-                console.error('Store API error:', data.message);
-                throw new Error(data.message);
+                reject(new Error(`HTTP error! status: ${xhr.status}`));
             }
-        });
+        };
+        
+        xhr.onerror = function() {
+            reject(new Error('Network error loading store info'));
+        };
+        
+        xhr.send();
+    });
 }
 
 function updateStoreLogo(logoPath) {
@@ -75,25 +90,40 @@ function showLogoPlaceholder() {
 }
 
 function loadDashboardStats() {
-    return fetch('/api/seller/store?action=dashboard')
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.success) {
-                // Update statistics with animation
-                updateStatWithAnimation('totalProducts', data.data.total_products || 0);
-                updateStatWithAnimation('pendingOrders', data.data.pending_orders || 0);
-                updateStatWithAnimation('lowStock', data.data.low_stock_products || 0);
-                updateStatWithAnimation('totalRevenue', 'Rp ' + new Intl.NumberFormat('id-ID').format(data.data.total_revenue || 0));
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/seller/store?action=dashboard', true);
+        
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    if (data.success) {
+                        // Update statistics with animation
+                        updateStatWithAnimation('totalProducts', data.data.total_products || 0);
+                        updateStatWithAnimation('pendingOrders', data.data.pending_orders || 0);
+                        updateStatWithAnimation('lowStock', data.data.low_stock_products || 0);
+                        updateStatWithAnimation('totalRevenue', 'Rp ' + new Intl.NumberFormat('id-ID').format(data.data.total_revenue || 0));
+                        resolve(data);
+                    } else {
+                        console.error('Dashboard API error:', data.message);
+                        reject(new Error(data.message));
+                    }
+                } catch (error) {
+                    console.error('Error parsing dashboard stats:', error);
+                    reject(error);
+                }
             } else {
-                console.error('Dashboard API error:', data.message);
-                throw new Error(data.message);
+                reject(new Error(`HTTP error! status: ${xhr.status}`));
             }
-        });
+        };
+        
+        xhr.onerror = function() {
+            reject(new Error('Network error loading dashboard stats'));
+        };
+        
+        xhr.send();
+    });
 }
 
 function updateStatWithAnimation(elementId, value) {

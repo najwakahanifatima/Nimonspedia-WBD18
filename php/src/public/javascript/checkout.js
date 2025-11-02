@@ -13,30 +13,42 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log("selected items: ", selectedItems)
 
   // Fetch detail produk
-  fetch('/app/controller/buyer/Get_checkout_items.php', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: selectedItems })
-  })
-  .then(res => res.json())
-  .then(data => {
-    console.log("data: ", data);
-    console.log("cartItems: ", data.infos);
-    cartItems = data.infos;
-    userData = data.userData;
-    console.log("user data: ", userData);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/app/controller/buyer/Get_checkout_items.php', true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        console.log("data: ", data);
+        console.log("cartItems: ", data.infos);
+        cartItems = data.infos;
+        userData = data.userData;
+        console.log("user data: ", userData);
 
-    if(cartItems.length === 0){
-      showCustomAlert('error', 'Item tidak tersedia.');
-      window.location.href = '/cart';
-      return;
+        if(cartItems.length === 0){
+          showCustomAlert('error', 'Item tidak tersedia.');
+          window.location.href = '/cart';
+          return;
+        }
+        renderCheckout(cartItems);
+      } catch (err) {
+        console.error('Error parsing response:', err);
+        showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
+      }
+    } else {
+      console.error('Request failed:', xhr.status);
+      showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
     }
-    renderCheckout(cartItems);
-  })
-  .catch(err => {
-    console.error(err);
+  };
+  
+  xhr.onerror = function() {
+    console.error('Network error');
     showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
-  });
+  };
+  
+  xhr.send(JSON.stringify({ items: selectedItems }));
 });
 
 // Format nominal uang/harga
@@ -355,21 +367,17 @@ async function handleCheckout() {
   console.log("cartItems: ", cartItems);
   console.log("Grand Total: ", grandTotal);
 
-  fetch('/app/controller/buyer/cart.php?action=checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-          cart: cartItems,
-          total: grandTotal, 
-          shippingAddress: userData.address
-      })
-  })
-  .then(res => res.json())
-  .then(res => {
-      if (res.success) {
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/app/controller/buyer/cart.php?action=checkout', true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      try {
+        const res = JSON.parse(xhr.responseText);
+        if (res.success) {
           userData.balance = res.remaining_balance; 
           
-
           if (window.GetBalanceAndUpdate) {
               window.GetBalanceAndUpdate('BUYER');
           }
@@ -377,18 +385,37 @@ async function handleCheckout() {
           sessionStorage.removeItem('checkout_selected_items');
           showCustomAlert('success', `Checkout berhasil!\nTotal dibayar: ${formatIDR(res.total_paid)}\nSisa saldo: ${formatIDR(res.remaining_balance)}`);
           window.location.href = '/order-history';
-      } else {
+        } else {
           showCustomAlert('error', 'Checkout gagal: ' + res.message);
           checkoutBtn.disabled = false;
           checkoutBtn.innerText = 'Bayar Sekarang';
+        }
+      } catch (err) {
+        console.error('Error parsing response:', err);
+        showCustomAlert('error', 'Terjadi kesalahan saat proses checkout.');
+        checkoutBtn.disabled = false;
+        checkoutBtn.innerText = 'Bayar Sekarang';
       }
-  })
-  .catch(err => {
-      console.error(err);
+    } else {
+      console.error('Checkout failed:', xhr.status);
       showCustomAlert('error', 'Terjadi kesalahan saat proses checkout.');
       checkoutBtn.disabled = false;
       checkoutBtn.innerText = 'Bayar Sekarang';
-  });
+    }
+  };
+  
+  xhr.onerror = function() {
+    console.error('Network error during checkout');
+    showCustomAlert('error', 'Terjadi kesalahan saat proses checkout.');
+    checkoutBtn.disabled = false;
+    checkoutBtn.innerText = 'Bayar Sekarang';
+  };
+  
+  xhr.send(JSON.stringify({ 
+    cart: cartItems,
+    total: grandTotal, 
+    shippingAddress: userData.address
+  }));
 }
 
 // Untuk confirm checkout
@@ -457,26 +484,37 @@ function openChangeAddressModal(currentAddress) {
         }
 
         // Kirim ke server
-        fetch('/app/controller/buyer/profile.php?action=update-address', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({address: newAddress })
-        })
-        .then(res => res.json())
-        .then(data => {
-            console.log(newAddress)
-            if(data.success){
-                userData.address = newAddress; // update local
-                document.querySelector('.address-text').textContent = newAddress;
-                showCustomAlert('success', 'Alamat berhasil diperbarui!');
-                modal.remove();
-            } else {
-                showCustomAlert('error', 'Gagal update alamat: ' + data.message);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/app/controller/buyer/profile.php?action=update-address', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        
+        xhr.onload = function() {
+          if (xhr.status === 200) {
+            try {
+              const data = JSON.parse(xhr.responseText);
+              console.log(newAddress)
+              if(data.success){
+                  userData.address = newAddress;
+                  document.querySelector('.address-text').textContent = newAddress;
+                  showCustomAlert('success', 'Alamat berhasil diperbarui!');
+                  modal.remove();
+              } else {
+                  showCustomAlert('error', 'Gagal update alamat: ' + data.message);
+              }
+            } catch (err) {
+              console.error('Error parsing response:', err);
+              showCustomAlert('error', 'Terjadi kesalahan saat update alamat.');
             }
-        })
-        .catch(err => {
-            console.error(err);
+          } else {
             showCustomAlert('error', 'Terjadi kesalahan saat update alamat.');
-        });
+          }
+        };
+        
+        xhr.onerror = function() {
+          console.error('Network error');
+          showCustomAlert('error', 'Terjadi kesalahan saat update alamat.');
+        };
+        
+        xhr.send(JSON.stringify({address: newAddress }));
     });
 }

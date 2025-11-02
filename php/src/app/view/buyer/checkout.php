@@ -27,33 +27,43 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <script src="/public/javascript/alert.js"></script>
 
     <script type="module">
-        import { renderCheckout } from '/public/javascript/checkout.js';
+    import { renderCheckout } from '/public/javascript/checkout.js';
 
-        checkAuth({
-            requireAuth: true,
-            allowedRoles: ['BUYER'],
-            redirectIfNotAuth: '/explore',
-            onSuccess: function() {
-                // Render stlh checked
-                const selectedItems = JSON.parse(sessionStorage.getItem('checkout_selected_items') || '[]');
-                fetch('/app/controller/buyer/Get_checkout_items.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ items: selectedItems })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    window.user = <?= json_encode($user) ?>;
-                    window.userData = data.userData;
-                    renderCheckout(data.infos);
-                })
-                .catch(err => {
-                    console.error(err);
+    checkAuth({
+        requireAuth: true,
+        allowedRoles: ['BUYER'],
+        redirectIfNotAuth: '/explore',
+        onSuccess: function() {
+            const selectedItems = JSON.parse(sessionStorage.getItem('checkout_selected_items') || '[]');
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/app/controller/buyer/Get_checkout_items.php', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        const data = JSON.parse(xhr.responseText);
+                        window.user = <?= json_encode($user) ?>;
+                        window.userData = data.userData;
+                        renderCheckout(data.infos);
+                    } catch (err) {
+                        console.error(err);
+                        showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
+                    }
+                } else {
                     showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
-                });
-            }
-        });
-    </script>
+                }
+            };
+            
+            xhr.onerror = function() {
+                showCustomAlert('error', 'Terjadi kesalahan saat memuat data checkout.');
+            };
+            
+            xhr.send(JSON.stringify({ items: selectedItems }));
+        }
+    });
+</script>
     <script src="/public/javascript/alert.js"></script>
 </body>
 <?php include __DIR__ . '/../layout/footer.php'; ?>

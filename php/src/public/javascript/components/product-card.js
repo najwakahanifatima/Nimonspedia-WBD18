@@ -7,13 +7,27 @@
 export async function loadProductCardTemplate() {
   if (document.getElementById("product-card-template")) return;
 
-  const response = await fetch("/app/view/buyer/product-card.php");
-  const html = await response.text();
-
-  const templateContainer = document.createElement("div");
-  templateContainer.innerHTML = html.trim();
-
-  document.body.appendChild(templateContainer.firstElementChild);
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', "/app/view/buyer/product-card.php", true);
+    
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        const templateContainer = document.createElement("div");
+        templateContainer.innerHTML = xhr.responseText.trim();
+        document.body.appendChild(templateContainer.firstElementChild);
+        resolve();
+      } else {
+        reject(new Error('Failed to load template'));
+      }
+    };
+    
+    xhr.onerror = function() {
+      reject(new Error('Network error loading template'));
+    };
+    
+    xhr.send();
+  });
 }
 
 // Create Product Card
@@ -57,37 +71,70 @@ export function createProductCard(product, isAuthenticated = false) {
 
 // Load Products (Pagination)
 export async function loadProducts(categoryId = null, minPrice = null, maxPrice = null, page = 1, limit = 24, searchQuery = "") {
-  try {
-      const params = new URLSearchParams();
-      params.set('action', 'list');
-      if (categoryId && categoryId !== '0') params.set('category', categoryId);
-      if (minPrice) params.set('minPrice', minPrice);
-      if (maxPrice) params.set('maxPrice', maxPrice);
-      if (page > 1) params.set('page', page);
-      if (limit !== 24) params.set('limit', limit);
-      if (searchQuery) params.set('search', searchQuery);
+  return new Promise((resolve, reject) => {
+    const params = new URLSearchParams();
+    params.set('action', 'list');
+    if (categoryId && categoryId !== '0') params.set('category', categoryId);
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
+    if (page > 1) params.set('page', page);
+    if (limit !== 24) params.set('limit', limit);
+    if (searchQuery) params.set('search', searchQuery);
 
-      const response = await fetch(`/app/controller/buyer/product.php?${params.toString()}`);
-      const data = await response.json();
-
-      if (!data.success) {
-          throw new Error(data.message || 'Failed to load products');
-      }
-
-      return {
-          products: data.data,
-          pagination: data.pagination
-      };
-  } catch (error) {
-      console.error('Error loading products:', error);
-      return {
-          products: [],
-          pagination: {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/app/controller/buyer/product.php?${params.toString()}`, true);
+    
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (data.success) {
+            resolve({
+              products: data.data,
+              pagination: data.pagination
+            });
+          } else {
+            reject(new Error(data.message || 'Failed to load products'));
+          }
+        } catch (error) {
+          console.error('Error parsing products:', error);
+          resolve({
+            products: [],
+            pagination: {
               current_page: 1,
               per_page: limit,
               total_items: 0,
               total_pages: 0
+            }
+          });
+        }
+      } else {
+        console.error('HTTP Error:', xhr.status);
+        resolve({
+          products: [],
+          pagination: {
+            current_page: 1,
+            per_page: limit,
+            total_items: 0,
+            total_pages: 0
           }
-      };
-  }
+        });
+      }
+    };
+    
+    xhr.onerror = function() {
+      console.error('Network error loading products');
+      resolve({
+        products: [],
+        pagination: {
+          current_page: 1,
+          per_page: limit,
+          total_items: 0,
+          total_pages: 0
+        }
+      });
+    };
+    
+    xhr.send();
+  });
 }

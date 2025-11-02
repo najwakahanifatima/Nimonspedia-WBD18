@@ -7,31 +7,48 @@ export function fetchProducts({
   searchQuery = "",
   limitOverride = null
 } = {}) {
-  const params = new URLSearchParams();
-  params.set('action', 'list');
-  if (categories.length > 0) params.set('category', categories.join(','));
-  if (minPrice) params.set('minPrice', minPrice);
-  if (maxPrice) params.set('maxPrice', maxPrice);
-  if (page > 1) params.set('page', page);
-  if (searchQuery) params.set('search', searchQuery);
-  params.set('limit', limitOverride !== null ? limitOverride : limit);
+  return new Promise((resolve, reject) => {
+    const params = new URLSearchParams();
+    params.set('action', 'list');
+    if (categories.length > 0) params.set('category', categories.join(','));
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
+    if (page > 1) params.set('page', page);
+    if (searchQuery) params.set('search', searchQuery);
+    params.set('limit', limitOverride !== null ? limitOverride : limit);
 
-  return fetch(`/app/controller/buyer/product.php?${params.toString()}`)
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) {
-        return {
-          products: data.data,
-          pagination: data.pagination
-        };
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/app/controller/buyer/product.php?${params.toString()}`, true);
+    
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (data.success) {
+            resolve({
+              products: data.data,
+              pagination: data.pagination
+            });
+          } else {
+            reject(new Error(data.message || 'Failed to fetch products'));
+          }
+        } catch (err) {
+          console.error('Error parsing products:', err);
+          resolve({ products: [], pagination: null });
+        }
       } else {
-        throw new Error(data.message || 'Failed to fetch products');
+        console.error('Request failed:', xhr.status);
+        resolve({ products: [], pagination: null });
       }
-    })
-    .catch(error => {
-      console.error('Error fetching products:', error);
-      return { products: [], pagination: null };
-    });
+    };
+    
+    xhr.onerror = function() {
+      console.error('Network error fetching products');
+      resolve({ products: [], pagination: null });
+    };
+    
+    xhr.send();
+  });
 }
 import { loadProducts, createProductCard } from "./product-card.js";
 
@@ -43,19 +60,36 @@ let currentMinPrice = null;
 let currentMaxPrice = null;
 
 export function fetchCategories() {
-  return fetch('/app/controller/buyer/product.php?action=categories')
-      .then(response => response.json())
-      .then(data => {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/app/controller/buyer/product.php?action=categories', true);
+    
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        try {
+          const data = JSON.parse(xhr.responseText);
           if (data.success) {
-              return data.data;
+            resolve(data.data || []);
           } else {
-              throw new Error(data.message || 'Failed to fetch categories');
+            reject(new Error(data.message || 'Failed to fetch categories'));
           }
-      })
-      .catch(error => {
-          console.error('Error fetching categories:', error);
-          return [];
-      });
+        } catch (err) {
+          console.error('Error parsing categories:', err);
+          resolve([]);
+        }
+      } else {
+        console.error('Request failed:', xhr.status);
+        resolve([]);
+      }
+    };
+    
+    xhr.onerror = function() {
+      console.error('Network error fetching categories');
+      resolve([]);
+    };
+    
+    xhr.send();
+  });
 }
 
 // Render Category and Filter bars
@@ -208,47 +242,63 @@ export async function refreshProducts(
       if (searchQuery) params.set('search', searchQuery);
       params.set('limit', limit);
 
-      const response = await fetch(`/app/controller/buyer/product.php?${params.toString()}`);
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', `/app/controller/buyer/product.php?${params.toString()}`, true);
       
-      if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      xhr.onload = function() {
+        if (xhr.status === 200) {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            console.log('Response data:', data);
 
-      const data = await response.json();
-      console.log('Response data:', data);
+            if (!data.success) {
+              container.innerHTML = "<p>Gagal memuat produk: " + (data.message || 'Unknown error') + "</p>";
+              return;
+            }
 
-      if (!data.success) {
-          throw new Error(data.message || 'Failed to load products');
-      }
+            const products = data.data;
+            const pagination = data.pagination;
 
-      const products = data.data;
-      const pagination = data.pagination;
+            if (!products) {
+              console.warn('Products data is null or undefined');
+              container.innerHTML = "<p>Tidak ada data produk.</p>";
+              return;
+            }
 
-      if (!products) {
-          console.warn('Products data is null or undefined');
-          container.innerHTML = "<p>Tidak ada data produk.</p>";
-          return;
-      }
+            currentPage = pagination.current_page;
+            totalPages = pagination.total_pages;
 
-      // Update pagination info
-      currentPage = pagination.current_page;
-      totalPages = pagination.total_pages;
+            container.innerHTML = "";
 
-      // Clear container
-      container.innerHTML = "";
+            if (products.length === 0) {
+              container.innerHTML = "<p>Produk tidak ditemukan.</p>";
+              return;
+            }
 
-      if (products.length === 0) {
-          container.innerHTML = "<p>Produk tidak ditemukan.</p>";
-          return;
-      }
-      // Render products
-      products.forEach((p) => {
-          const card = createProductCard(p, isAuthenticated);
-          container.appendChild(card);
-      });
+            products.forEach((p) => {
+              const card = createProductCard(p, isAuthenticated);
+              container.appendChild(card);
+            });
 
-      renderPagination(isAuthenticated);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+            renderPagination(isAuthenticated);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+          } catch (err) {
+            console.error('Error parsing response:', err);
+            container.innerHTML = "<p>Gagal memuat produk. Error: " + err.message + "</p>";
+          }
+        } else {
+          console.error('HTTP Error:', xhr.status);
+          container.innerHTML = "<p>Gagal memuat produk. HTTP Error: " + xhr.status + "</p>";
+        }
+      };
+      
+      xhr.onerror = function() {
+        console.error('Network error loading products');
+        container.innerHTML = "<p>Gagal memuat produk. Network error.</p>";
+      };
+      
+      xhr.send();
 
   } catch (err) {
       console.error('Error loading products:', err);

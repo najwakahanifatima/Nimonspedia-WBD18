@@ -161,24 +161,39 @@ window.addEventListener("DOMContentLoaded", () => {
 
     // Add to Cart
     function addToCart(quantity) {
-        fetch('/app/controller/buyer/cart.php?action=add', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                product_id: id,
-                quantity: quantity
-            })
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    showCustomAlert('success', `${quantity} item ${productData.product_name} telah ditambahkan ke keranjang!`);
-                    console.log("Item added to cart: ", id, " with quantity ", quantity);
-                } else {
-                    showCustomAlert('error', "Failed to add item: " + data.message); //CHANGE ke toast notification
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/app/controller/buyer/cart.php?action=add', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    if (data.success) {
+                        showCustomAlert('success', `${quantity} item ${productData.product_name} telah ditambahkan ke keranjang!`);
+                        console.log("Item added to cart: ", id, " with quantity ", quantity);
+                    } else {
+                        showCustomAlert('error', "Failed to add item: " + data.message);
+                    }
+                } catch (err) {
+                    console.error("Error parsing response:", err);
+                    showCustomAlert('error', "Terjadi kesalahan saat menambah ke keranjang");
                 }
-            })
-            .catch(err => console.error("Error adding to cart:", err));
+            } else {
+                console.error("Add to cart failed:", xhr.status);
+                showCustomAlert('error', "Terjadi kesalahan saat menambah ke keranjang");
+            }
+        };
+        
+        xhr.onerror = function() {
+            console.error("Network error adding to cart");
+            showCustomAlert('error', "Terjadi kesalahan saat menambah ke keranjang");
+        };
+        
+        xhr.send(JSON.stringify({ 
+            product_id: id,
+            quantity: quantity
+        }));
     }
 
     document.querySelector('.see-shop-btn').addEventListener('click', () => {

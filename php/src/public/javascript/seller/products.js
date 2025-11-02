@@ -124,15 +124,30 @@ function setupCategoryDropdown() {
 }
 
 function loadCategories() {
-    fetch('/api/seller/products/categories')
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            allCategories = data.data;
-            renderCategoryOptions(allCategories);
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/seller/products/categories', true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    allCategories = data.data;
+                    renderCategoryOptions(allCategories);
+                }
+            } catch (error) {
+                console.error('Error parsing categories:', error);
+            }
+        } else {
+            console.error('Error loading categories:', xhr.status);
         }
-    })
-    .catch(error => console.error('Error loading categories:', error));
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error loading categories');
+    };
+    
+    xhr.send();
 }
 
 function renderCategoryOptions(categories) {
@@ -219,43 +234,72 @@ function loadProducts() {
     document.getElementById('emptyState').style.display = 'none';
     document.getElementById('paginationSection').style.display = 'none';
 
-    fetch(`/api/seller/products?${params}`)
-    .then(response => response.json())
-    .then(data => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/seller/products?${params}`, true);
+    
+    xhr.onload = function() {
         document.getElementById('loading').style.display = 'none';
-
-        if (data.success) {
-            if (data.data.length === 0) {
-                showEmptyState();
-            } else {
-                displayProducts(data.data);
-                displayPagination(data.pagination);
-                document.getElementById('tableWrapper').style.display = 'block';
-                document.getElementById('paginationSection').style.display = 'flex';
+        
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    if (data.data.length === 0) {
+                        showEmptyState();
+                    } else {
+                        displayProducts(data.data);
+                        displayPagination(data.pagination);
+                        document.getElementById('tableWrapper').style.display = 'block';
+                        document.getElementById('paginationSection').style.display = 'flex';
+                    }
+                } else {
+                    showError('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error parsing response:', error);
+                showError('Network error');
             }
         } else {
-            showError('Error: ' + data.message);
+            showError('HTTP Error: ' + xhr.status);
         }
-    })
-    .catch(error => {
+    };
+    
+    xhr.onerror = function() {
         document.getElementById('loading').style.display = 'none';
-        console.error('Error:', error);
+        console.error('Network error');
         showError('Network error');
-    });
+    };
+    
+    xhr.send();
 }
 
 // Load Product Counts for Tabs
 function loadProductCounts() {
-    fetch('/api/seller/products/counts')
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            document.getElementById('count-all').textContent = data.data.all || 0;
-            document.getElementById('count-active').textContent = data.data.active || 0;
-            document.getElementById('count-deleted').textContent = data.data.deleted || 0;
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/seller/products/counts', true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    document.getElementById('count-all').textContent = data.data.all || 0;
+                    document.getElementById('count-active').textContent = data.data.active || 0;
+                    document.getElementById('count-deleted').textContent = data.data.deleted || 0;
+                }
+            } catch (error) {
+                console.error('Error parsing counts:', error);
+            }
+        } else {
+            console.error('Error loading counts:', xhr.status);
         }
-    })
-    .catch(error => console.error('Error loading counts:', error));
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error loading counts');
+    };
+    
+    xhr.send();
 }
 
 function displayProducts(products) {
@@ -379,23 +423,35 @@ function editProduct(productId) {
 
 function deleteProduct(productId) {
     if (confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
-        fetch(`/api/seller/products/${productId}`, {
-            method: 'DELETE'
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showSuccess('Produk berhasil dihapus');
-                loadProducts();
-                loadProductCounts(); // Refresh counts
+        const xhr = new XMLHttpRequest();
+        xhr.open('DELETE', `/api/seller/products/${productId}`, true);
+        
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    if (data.success) {
+                        showSuccess('Produk berhasil dihapus');
+                        loadProducts();
+                        loadProductCounts(); // Refresh counts
+                    } else {
+                        showError('Error: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error('Error parsing response:', error);
+                    showError('Network error');
+                }
             } else {
-                showError('Error: ' + data.message);
+                showError('HTTP Error: ' + xhr.status);
             }
-        })
-        .catch(error => {
-            console.error('Error:', error);
+        };
+        
+        xhr.onerror = function() {
+            console.error('Network error');
             showError('Network error');
-        });
+        };
+        
+        xhr.send();
     }
 }
 

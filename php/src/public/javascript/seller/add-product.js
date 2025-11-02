@@ -112,7 +112,6 @@ function setupEventListeners() {
     if (kuantitasInput) {
         kuantitasInput.addEventListener("input", function () {
             const stok = Number.parseInt(this.value) || 0;
-            document.getElementById("previewStock").textContent = "Stok: " + stok;
             updateProgress();
         });
     }
@@ -193,63 +192,102 @@ function handleFormSubmit(e) {
 
     const formData = new FormData(e.target);
 
-    fetch("/api/seller/products", {
-        method: "POST",
-        body: formData,
-    })
-    .then((response) => {
-        return response.json();
-    })
-    .then((data) => {
-        if (data.success) {
-            showCustomAlert('success', "Produk berhasil ditambahkan!");
-            setTimeout(() => {
-                window.location.href = "/seller/products";
-            }, 1500);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', "/api/seller/products", true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    showCustomAlert('success', "Produk berhasil ditambahkan!");
+                    setTimeout(() => {
+                        window.location.href = "/seller/products";
+                    }, 1500);
+                } else {
+                    showCustomAlert('error', "Error: " + data.message);
+                }
+            } catch (error) {
+                console.error('Error parsing response:', error);
+                showCustomAlert('error', "Network error. Silakan coba lagi.");
+            }
         } else {
-            showCustomAlert('error', "Error: " + data.message);
+            showCustomAlert('error', "HTTP Error: " + xhr.status);
         }
-    })
-    .catch((error) => {
-        showCustomAlert('error', "Network error. Silakan coba lagi.");
-    })
-    .finally(() => {
+        
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
-    });
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error adding product');
+        showCustomAlert('error', "Network error. Silakan coba lagi.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+    };
+    
+    xhr.send(formData);
 }
 
 function loadCategories() {
     console.log('Loading categories...');
     
-    fetch("/api/seller/products/categories")
-    .then((response) => {
-        console.log('Categories response status:', response.status);
-        return response.json();
-    })
-    .then((data) => {
-        console.log('Categories data:', data);
-        if (data.success) {
-            allCategories = data.data;
-            renderCategoryOptions(allCategories);
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', "/api/seller/products/categories", true);
+    
+    xhr.onload = function() {
+        console.log('Categories response status:', xhr.status);
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                console.log('Categories data:', data);
+                if (data.success) {
+                    allCategories = data.data;
+                    renderCategoryOptions(allCategories);
+                } else {
+                    showCustomAlert('error', 'Gagal memuat kategori: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error parsing categories:', error);
+                showCustomAlert('error', 'Error loading categories: ' + error.message);
+            }
         } else {
-            showCustomAlert('error', 'Gagal memuat kategori: ' + data.message);
+            showCustomAlert('error', 'HTTP Error loading categories: ' + xhr.status);
         }
-    })
-    .catch((error) => {
-        showCustomAlert('error', 'Error loading categories: ' + error.message);
-    });
+    };
+    
+    xhr.onerror = function() {
+        console.error('Network error loading categories');
+        showCustomAlert('error', 'Error loading categories: Network error');
+    };
+    
+    xhr.send();
 }
 
 function loadStoreInfo() {
-    fetch('/api/seller/store')
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            document.getElementById("previewStore").textContent = data.data.store_name || "Nama Toko";
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/seller/store', true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    document.getElementById("previewStore").textContent = data.data.store_name || "Nama Toko";
+                }
+            } catch (error) {
+                console.error("Error parsing store info:", error);
+            }
+        } else {
+            console.error("Error loading store info:", xhr.status);
         }
-    })
-    .catch(error => console.error("Error loading store info:", error));
+    };
+    
+    xhr.onerror = function() {
+        console.error("Network error loading store info");
+    };
+    
+    xhr.send();
 }
 
 function setupCategoryDropdown() {
