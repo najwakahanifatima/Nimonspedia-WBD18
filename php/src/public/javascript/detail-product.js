@@ -1,7 +1,6 @@
 window.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
-    
     let productData = null;
     console.log('id: ', id);
 
@@ -70,6 +69,14 @@ window.addEventListener("DOMContentLoaded", () => {
         if (!window.isAuthFlag) {
             const addCartButton = document.getElementById("btn-add-cart");
             addCartButton.textContent = "Login untuk Tambah ke Keranjang";
+            addCartButton.classList.remove('btn-cart');
+            addCartButton.classList.add('btn-inactive-cart');
+        }
+
+        if (window.isAuthFlag && window.user.role === "SELLER") {
+            console.log("DEBUG seller");
+            const addCartButton = document.getElementById("btn-add-cart");
+            addCartButton.textContent = "Login sebagai BUYER";
             addCartButton.classList.remove('btn-cart');
             addCartButton.classList.add('btn-inactive-cart');
         }
@@ -151,7 +158,14 @@ window.addEventListener("DOMContentLoaded", () => {
     document.getElementById('btn-add-cart').addEventListener('click', () => {
         if (!window.isAuthFlag) {
             showCustomAlert('error', "Anda harus login untuk memasukkan item ke keranjang.");
-            window.location.href = '/login';
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 1000);
+            return;
+        }
+
+        if (window.isAuthFlag && window.user.role == "SELLER") {
+            showCustomAlert('error', "Silakan logout dan login dengan akun BUYER untuk memasukkan item ke keranjang.");
             return;
         }
         const quantityEl = document.getElementById('quantity');
