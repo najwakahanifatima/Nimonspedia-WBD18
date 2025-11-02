@@ -6,7 +6,7 @@
   color: #222;
   margin-top: 32px;
   position: relative;
-  z-index: 1000;
+  z-index: 500;
 }
 
 .footer-main {

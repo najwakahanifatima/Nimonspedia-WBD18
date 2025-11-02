@@ -135,7 +135,7 @@ function openConfirmReceivedItem() {
 
     modal.innerHTML = `
         <div class="modal-content">
-            <h3>Hapus item yang dipilih dari keranjang?</h3>
+            <h3>Konfirmasi barang sudah diterima?</h3>
             <div class="modal-actions">
                 <div>
                     <button id="cancel-address" class="btn-change">Batal</button>
@@ -233,7 +233,7 @@ function viewDetail(orderId) {
         <p><strong>Status:</strong> ${order.statusText}</p>
         <p><strong>Alamat Pengiriman:</strong> ${order.shippingAddress}</p>
         ${order.status === 'on_delivery' ? `<p><strong>Estimasi Delivery:</strong> ${order.estimatedDelivery}</p>` : ''}
-        ${order.status === 'rejected' ? `<p><strong>Alasan Ditolak:</strong> ${order.rejectReason}</p><p><strong>Refund:</strong> Rp ${formatRupiah(order.refund)}</p>` : ''}
+        ${order.status === 'rejected' ? `<p><strong>Alasan Ditolak:</strong> ${order.rejectReason}</p><p><strong>Refund:</strong> Rp ${formatRupiah(order.total)}</p>` : ''}
         <h3>Produk:</h3>
         <ul>
             ${order.products.map(p => `<li>${p.name} x${p.quantity} - Rp ${formatRupiah(p.price)}</li>`).join('')}
