@@ -1,5 +1,8 @@
 let ordersData = [];
 let filteredOrders = [];
+let visibleCount = 4;
+const ITEMS_PER_PAGE = 3;
+
 
 function formatRupiah(number) {
   return new Intl.NumberFormat('id-ID').format(number);
@@ -158,18 +161,40 @@ function openConfirmReceivedItem() {
   })
 }
 
-
 function renderOrders() {
   const orderList = document.getElementById('orderList');
-  
+  const loadMoreContainerId = 'loadMoreContainer';
+
   if (filteredOrders.length === 0) {
     orderList.innerHTML = '<div class="empty-state">Tidak ada transaksi ditemukan</div>';
     return;
   }
 
-  orderList.innerHTML = filteredOrders.map(order => createOrderItem(order)).join('');
-  
-  // Event listener untuk tombol detail
+  // Render only visible orders
+  const visibleOrders = filteredOrders.slice(0, visibleCount);
+  orderList.innerHTML = visibleOrders.map(order => createOrderItem(order)).join('');
+
+  // Load More Button
+  if (visibleCount < filteredOrders.length) {
+    let loadMoreContainer = document.getElementById(loadMoreContainerId);
+    if (!loadMoreContainer) {
+      loadMoreContainer = document.createElement('div');
+      loadMoreContainer.id = loadMoreContainerId;
+      loadMoreContainer.className = 'load-more-container';
+      loadMoreContainer.innerHTML = `<button id="loadMoreBtn" class="btn btn-loadmore">Muat Lebih Banyak</button>`;
+      orderList.appendChild(loadMoreContainer);
+    }
+
+    document.getElementById('loadMoreBtn').onclick = () => {
+      visibleCount += ITEMS_PER_PAGE;
+      renderOrders();
+    };
+  } else {
+    const loadMoreContainer = document.getElementById(loadMoreContainerId);
+    if (loadMoreContainer) loadMoreContainer.remove();
+  }
+
+  // Event listeners
   document.querySelectorAll('.btn-detail').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const orderId = e.target.dataset.id;
@@ -184,11 +209,8 @@ function renderOrders() {
     });
   });
 
-  // Close modal listener
   const closeBtn = document.querySelector('.close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closeModal);
-  }
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
 }
 
 function filterOrders() {
@@ -199,8 +221,10 @@ function filterOrders() {
     .filter(order => !statusFilter || order.status === statusFilter)
     .sort((a, b) => new Date(b.date) - new Date(a.date)); // newest first
 
+  visibleCount = ITEMS_PER_PAGE; // reset when filtering
   renderOrders();
 }
+
 
 export function initEventListeners() {  
   document.querySelectorAll('.status-btn').forEach(btn => {

@@ -544,3 +544,22 @@ h1 {
 .btn-success:hover {
   background-color: #15803d;
 }
+
+
+.load-more-container {
+  text-align: center;
+  margin: 1rem 0;
+}
+
+.btn-loadmore {
+  padding: 0.6rem 1.2rem;
+  border: none;
+  background-color: #16A34A;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-loadmore:hover {
+  background-color: #15803d;
+}
