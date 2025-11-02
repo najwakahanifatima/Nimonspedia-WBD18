@@ -31,7 +31,7 @@ export async function loadProductCardTemplate() {
 }
 
 // Create Product Card
-export function createProductCard(product, isAuthenticated = false) {
+export function createProductCard(product) {
 
     const template = document.getElementById("product-card-template");
     const card = template.content.cloneNode(true);
