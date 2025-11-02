@@ -25,6 +25,7 @@ export function fetchProducts({
         try {
           const data = JSON.parse(xhr.responseText);
           if (data.success) {
+            totalPages = data.pagination.total_pages;
             resolve({
               products: data.data,
               pagination: data.pagination
@@ -53,8 +54,8 @@ export function fetchProducts({
 import { loadProducts, createProductCard } from "./product-card.js";
 
 let currentPage = 1;
-const limit = 5; // jumlah produk per halaman (pagination)
-let totalPages = 4;
+let limit = 12; // jumlah produk per halaman (pagination)
+let totalPages = null;
 let currentCategories = [];
 let currentMinPrice = null;
 let currentMaxPrice = null;
@@ -93,7 +94,7 @@ export function fetchCategories() {
 }
 
 // Render Category and Filter bars
-export function renderCategoryBar(containerId, categories, isAuthenticated = false) {
+export function renderCategoryBar(containerId, categories) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
@@ -133,7 +134,7 @@ export function renderCategoryBar(containerId, categories, isAuthenticated = fal
         url.searchParams.delete("category");
         window.history.pushState({}, "", url);
 
-        refreshProducts([], isAuthenticated, currentMinPrice, currentMaxPrice);
+        refreshProducts([], currentMinPrice, currentMaxPrice);
         return;
       }
 
@@ -169,42 +170,81 @@ export function renderCategoryBar(containerId, categories, isAuthenticated = fal
 
       // Refresh produk
       updateActiveCategoriesUI();
-      refreshProducts(currentCategories, isAuthenticated, currentMinPrice, currentMaxPrice);
+      refreshProducts(currentCategories, currentMinPrice, currentMaxPrice);
       
     });
     list.appendChild(item);
   });
 
-// Price Filter
-const priceFilter = document.createElement("div");
-priceFilter.classList.add("price-filter");
-priceFilter.innerHTML = `
-  <label>Filter Harga:</label>
-  <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
-  <span>-</span>
-  <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
-  <button id="apply-price-filter">Terapkan</button>
-`;
+  // Price Filter
+  const priceFilter = document.createElement("div");
+  priceFilter.classList.add("price-filter");
+  priceFilter.innerHTML = `
+    <div>
+      <label>Filter Harga:</label>
+      <input type="number" id="min-price" placeholder="Min (Rp)" min="0">
+      <span>-</span>
+      <input type="number" id="max-price" placeholder="Max (Rp)" min="0">
+      <button id="apply-price-filter">Terapkan</button>
+    </div>
+    <div class="filter-right">
+      <label for="limit-select">Produk per Halaman:</label>
+      <div class="custom-select-wrapper">
+        <select id="limit-select">
+          <option value="12">12</option>
+          <option value="24">24</option>
+          <option value="36">36</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+    </div>
 
-  container.appendChild(list);
-  container.appendChild(priceFilter);
 
-  // Handle price filter click
-  document.getElementById("apply-price-filter").addEventListener("click", () => {
-    const minPrice = parseFloat(document.getElementById("min-price").value) || null;
-    const maxPrice = parseFloat(document.getElementById("max-price").value) || null;
+  `;
 
-    const url = new URL(window.location);
-    if (minPrice !== null) url.searchParams.set("min", minPrice);
-    else url.searchParams.delete("min");
 
-    if (maxPrice !== null) url.searchParams.set("max", maxPrice);
-    else url.searchParams.delete("max");
+    container.appendChild(list);
+    container.appendChild(priceFilter);
 
-    window.history.pushState({}, "", url);
+    // Handle price filter click
+    document.getElementById("apply-price-filter").addEventListener("click", () => {
+      const minPrice = parseFloat(document.getElementById("min-price").value) || null;
+      const maxPrice = parseFloat(document.getElementById("max-price").value) || null;
 
-    refreshProducts(currentCategories, isAuthenticated, minPrice, maxPrice);
-  });
+      const url = new URL(window.location);
+      if (minPrice !== null) {
+        url.searchParams.set("min", minPrice);
+        currentMinPrice = minPrice;
+      } else {
+        url.searchParams.delete("min");
+        currentMinPrice = null;
+      };
+
+      if (maxPrice !== null) {
+        url.searchParams.set("max", maxPrice);
+        currentMaxPrice = maxPrice;
+      } else {
+        url.searchParams.delete("max");
+        currentMaxPrice = null;
+      }
+
+      window.history.pushState({}, "", url);
+
+      refreshProducts(currentCategories, minPrice, maxPrice);
+    });
+
+    // Handle dropdown limit
+    const limitSelect = document.getElementById("limit-select");
+    limitSelect.value = limit; // sinkron dengan nilai global
+    limitSelect.addEventListener("change", (e) => {
+      limit = parseInt(e.target.value);
+      const url = new URL(window.location);
+      url.searchParams.set("limit", limit);
+      window.history.pushState({}, "", url);
+
+      refreshProducts(currentCategories, currentMinPrice, currentMaxPrice, 1);
+    });
+
 }
 
 function updateActiveCategoriesUI() {
@@ -222,7 +262,6 @@ function updateActiveCategoriesUI() {
 
 export async function refreshProducts(
   categories = [],
-  isAuthenticated = false,
   minPrice = null,
   maxPrice = null,
   page = 1,
@@ -276,11 +315,11 @@ export async function refreshProducts(
             }
 
             products.forEach((p) => {
-              const card = createProductCard(p, isAuthenticated);
+              const card = createProductCard(p);
               container.appendChild(card);
             });
 
-            renderPagination(isAuthenticated);
+            renderPagination();
             window.scrollTo({ top: 0, behavior: "smooth" });
 
           } catch (err) {
@@ -307,13 +346,13 @@ export async function refreshProducts(
 }
 
 // Pagination
-function renderPagination(isAuthenticated) {
+function renderPagination() {
   const paginationBar = document.getElementById("pagination");
   if (!paginationBar) return;
   
   paginationBar.innerHTML = "";
 
-  if (totalPages <= 1) return;
+  // if (totalPages <= 1) return;
 
   const createBtn = (label, page, disabled = false, active = false) => {
     const btn = document.createElement("button");
@@ -322,7 +361,7 @@ function renderPagination(isAuthenticated) {
     if (disabled) btn.disabled = true;
     btn.addEventListener("click", () => {
       if (!disabled && page !== currentPage) {
-        refreshProducts(currentCategories, isAuthenticated, currentMinPrice, currentMaxPrice, page);
+        refreshProducts(currentCategories, currentMinPrice, currentMaxPrice, page);
       }
     });
     paginationBar.appendChild(btn);
