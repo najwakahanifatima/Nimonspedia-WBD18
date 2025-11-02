@@ -12,7 +12,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     function hideSkeleton() {
         document.getElementById('product-detail-skeleton').style.display = 'none';
-        document.querySelector('.product-detail').style.display = 'flex';
+        document.querySelector('.product-detail').style.display = 'grid';
     }
 
     showSkeleton();

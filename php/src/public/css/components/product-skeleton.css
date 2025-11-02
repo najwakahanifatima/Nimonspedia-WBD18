@@ -5,12 +5,13 @@
   padding: 2rem;
 }
 
+/* Base skeleton style */
 .skeleton {
   background: #e0e0e0;
   border-radius: 0.5rem;
   position: relative;
   overflow: hidden;
-  animation: pulse 0.5s infinite ease-in-out;
+  animation: pulse 1s infinite ease-in-out;
 }
 .skeleton::after {
   content: "";
@@ -19,12 +20,18 @@
   left: -150px;
   height: 100%;
   width: 150px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
   animation: shimmer 1.5s infinite;
 }
+
 @keyframes shimmer {
   0% { left: -150px; }
   100% { left: 100%; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.6; }
 }
 
 /* Skeleton parts */
@@ -32,27 +39,32 @@
   width: 100%;
   height: 400px;
 }
+
 .skeleton-title {
   height: 32px;
   width: 70%;
   margin-bottom: 1rem;
 }
+
 .skeleton-price {
   height: 24px;
   width: 40%;
   margin-bottom: 1.5rem;
 }
+
 .skeleton-tab {
   height: 40px;
   width: 100%;
   margin-bottom: 1rem;
   border-radius: 0.75rem;
 }
+
 .skeleton-text {
   height: 14px;
   width: 100%;
   margin-bottom: 0.6rem;
 }
+
 .w-80 { width: 80%; }
 .w-60 { width: 60%; }
 .w-50 { width: 50%; }
@@ -63,6 +75,7 @@
   gap: 1rem;
   margin-top: 2rem;
 }
+
 .skeleton-circle {
   width: 48px;
   height: 48px;
@@ -75,8 +88,146 @@
   width: 100%;
   margin-bottom: 1rem;
 }
+
 .skeleton-btn {
   height: 48px;
   width: 100%;
   border-radius: 0.75rem;
+}
+
+/* ---------------------------------- */
+/* RESPONSIVE ADJUSTMENTS             */
+/* ---------------------------------- */
+
+/* Large screens (≤1200px) */
+@media (max-width: 1200px) {
+  .product-skeleton {
+    grid-template-columns: 1.5fr 2fr 1.5fr;
+    gap: 1.5rem;
+  }
+
+  .skeleton-img {
+    height: 350px;
+  }
+}
+
+/* Tablets (≤992px) */
+@media (max-width: 992px) {
+  .product-skeleton {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    padding: 1.5rem;
+  }
+
+  .skeleton-img {
+    height: 300px;
+  }
+
+  .skeleton-tab {
+    height: 36px;
+  }
+
+  .skeleton-box {
+    height: 180px;
+  }
+
+  .skeleton-btn {
+    height: 44px;
+  }
+}
+
+/* Small tablets & large phones (≤768px) */
+@media (max-width: 768px) {
+  .product-skeleton {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .skeleton-img {
+    height: 260px;
+  }
+
+  .skeleton-title {
+    width: 80%;
+    height: 28px;
+  }
+
+  .skeleton-price {
+    width: 50%;
+    height: 22px;
+  }
+
+  .skeleton-text {
+    height: 12px;
+  }
+
+  .skeleton-circle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .skeleton-box {
+    height: 150px;
+  }
+}
+
+/* Phones (≤480px) */
+@media (max-width: 480px) {
+  .product-skeleton {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .skeleton-img {
+    height: 200px;
+  }
+
+  .skeleton-title {
+    width: 90%;
+    height: 24px;
+  }
+
+  .skeleton-price {
+    width: 60%;
+  }
+
+  .skeleton-tab {
+    height: 32px;
+    border-radius: 0.5rem;
+  }
+
+  .skeleton-btn {
+    height: 42px;
+    border-radius: 0.5rem;
+  }
+
+  .skeleton-circle {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* Extra small (≤375px) */
+@media (max-width: 375px) {
+  .product-skeleton {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .skeleton-img {
+    height: 180px;
+  }
+
+  .skeleton-title {
+    height: 22px;
+  }
+
+  .skeleton-price {
+    height: 20px;
+  }
+
+  .skeleton-text {
+    height: 10px;
+  }
 }
