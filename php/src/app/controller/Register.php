@@ -43,18 +43,6 @@ try {
         throw new Exception('Role tidak valid');
     }
 
-    if ($role === 'SELLER') {
-        if (empty($storeName)) {
-            throw new Exception('Nama toko wajib diisi untuk penjual');
-        }
-        if (strlen($storeName) > 16) {
-            throw new Exception('Nama toko maksimal 16 karakter');
-        }
-        if (empty($storeDescription)) {
-            throw new Exception('Deskripsi toko wajib diisi untuk penjual');
-        }
-    }
-
     $db = new Database();
     $pdo = $db->connect();
 
@@ -62,14 +50,6 @@ try {
     $stmt->execute([$email]);
     if ($stmt->fetch()) {
         throw new Exception('Email sudah terdaftar');
-    }
-
-    if ($role === 'SELLER') {
-        $stmt = $pdo->prepare('SELECT store_id FROM "store" WHERE store_name = ?');
-        $stmt->execute([$storeName]);
-        if ($stmt->fetch()) {
-            throw new Exception('Nama toko sudah digunakan');
-        }
     }
 
     $pdo->beginTransaction();
@@ -95,30 +75,13 @@ try {
         throw new Exception('Registrasi gagal');
     }
 
-    if ($role === 'SELLER') {
-        $storeSql = 'INSERT INTO "store" (user_id, store_name, store_description, balance, created_at, updated_at)
-                     VALUES (?, ?, ?, 0, NOW(), NOW())
-                     RETURNING store_id';
-        
-        $storeStmt = $pdo->prepare($storeSql);
-        $storeStmt->execute([
-            $result['user_id'],
-            $storeName,
-            $storeDescription
-        ]);
-
-        $storeResult = $storeStmt->fetch();
-        if (!$storeResult) {
-            throw new Exception('Gagal membuat toko');
-        }
-    }
-
     $pdo->commit();
 
     $_SESSION['user_id'] = $result['user_id'];
     $_SESSION['email'] = $result['email'];
     $_SESSION['role'] = $result['role'];
     $_SESSION['name'] = $result['name'];
+    $_SESSION['address'] = $result['address'];
 
     echo json_encode([
         'success' => true,

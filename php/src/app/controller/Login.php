@@ -41,6 +41,7 @@ try {
     $_SESSION['email'] = $user['email'];
     $_SESSION['role'] = $user['role'];
     $_SESSION['name'] = $user['name'];
+    $_SESSION['address'] = $user['address'];
     session_write_close();
     
     // SESUAIKAN REDIRECT PATH
@@ -55,7 +56,8 @@ try {
             'user_id' => $user['user_id'],
             'email' => $user['email'],
             'role' => $user['role'],
-            'name' => $user['name']
+            'name' => $user['name'],
+            'address' => $user['address'],
         ],
         'redirect' => $redirectPath
     ]);
