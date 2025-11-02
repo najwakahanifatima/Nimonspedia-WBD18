@@ -40,7 +40,13 @@ $authenticated = AuthMiddleware::isAuthenticated();
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
 <body>
     
-    
+    <!-- Image Header -->
+    <section id="image-header">
+        <img src="/public/img/explore1.svg" alt="Image Header">
+        <img src="/public/img/explore2.svg" alt="Image Header">
+    </section>
+
+
     <!-- Product Skeleton Template -->
     <template id="product-card-skeleton">
         <div class="product-card skeleton">
@@ -94,7 +100,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
                 const isAuthenticated = <?= $authenticated ? 'true' : 'false' ?>;
 
-                function showSkeletonCards(count = 5) {
+                function showSkeletonCards(count = 6) {
                     const template = document.getElementById("product-card-skeleton");
                     const container = document.getElementById("product-list");
                     container.innerHTML = "";
