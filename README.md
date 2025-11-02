@@ -1,4 +1,5 @@
 # Deskripsi aplikasi web 
+Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar Milestone 1 untuk mata kuliah IF3110 Web Based Development. Aplikasi ini memfasilitasi proses jual beli dengan dua peran utama: Buyer dan Seller. Fungsionalitas utama untuk Buyer mencakup autentikasi , manajemen saldo , penemuan produk dengan fitur pencarian dan filter , keranjang belanja yang persisten , serta alur checkout dan riwayat pemesanan. Bagi Seller, mencakup autentikasi, fitur untuk mengelola produk (tambah, edit, soft delete) serta mengelola pesanan yang masuk (approve, reject, dan atur pengiriman). Sesuai spesifikasi, proyek ini dibangun murni menggunakan PHP untuk server-side dan HTML, CSS, serta JavaScript murni untuk client-side, tanpa bantuan framework. Aplikasi ini menggunakan database relasional (PostgreSQL), memanfaatkan AJAX untuk request secara asinkron , dan dikonfigurasi untuk dapat dijalankan sepenuhnya menggunakan Docker.
 
 # Daftar requirement
 - Docker
