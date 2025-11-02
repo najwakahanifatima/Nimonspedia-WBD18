@@ -17,14 +17,11 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
     <img width="1873" height="663" alt="image" src="https://github.com/user-attachments/assets/7476e7b4-3182-400b-ad8a-aec9151c852b" />
     <img width="1865" height="732" alt="image" src="https://github.com/user-attachments/assets/727245f0-2311-4d97-98db-04d4641dadac" />
     <img width="1871" height="644" alt="image" src="https://github.com/user-attachments/assets/420b0147-37ea-44a6-9aa5-810da9d46cdb" />
-
   - Detail Product:
     <img width="1868" height="821" alt="image" src="https://github.com/user-attachments/assets/469fb46d-376d-4500-a27a-eb72dcea84db" />
     <img width="1863" height="569" alt="image" src="https://github.com/user-attachments/assets/feba7a0e-81c2-4261-80ad-05dcfda1aa77" />
-    
   - Login:
     <img width="1887" height="818" alt="image" src="https://github.com/user-attachments/assets/7aa86201-0e71-4ac2-b7ca-70f9fa5b851c" />
-
   - Register:
     <img width="1865" height="817" alt="image" src="https://github.com/user-attachments/assets/e9657463-3907-4e2b-8a49-43a7f356a362" />
     <img width="1867" height="197" alt="image" src="https://github.com/user-attachments/assets/bd81bff1-dc90-4b4e-95c9-5458f4b394ac" />
@@ -33,6 +30,29 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
     <img width="1868" height="124" alt="image" src="https://github.com/user-attachments/assets/14d83efe-a2a9-4076-bd1c-3d92209c9ca0" />
 
 - Sebagai BUYER:
+  - Home Page:
+    <img width="1870" height="676" alt="image" src="https://github.com/user-attachments/assets/cd27d9b8-edf2-4695-a93c-5d7fd5be597d" />
+    <img width="1859" height="733" alt="image" src="https://github.com/user-attachments/assets/0e86553e-b92a-434c-97eb-d44dc821407d" />
+    <img width="1860" height="659" alt="image" src="https://github.com/user-attachments/assets/acb654e2-3161-45f0-a2d3-1720709da52c" />
+  - Detail Product:
+    <img width="1869" height="821" alt="image" src="https://github.com/user-attachments/assets/cb4f40be-86ba-4131-af27-71fcb17d6217" />
+    <img width="1863" height="582" alt="image" src="https://github.com/user-attachments/assets/54f9b159-7077-4122-892a-957bc8a24d8a" />
+  - Keranjang:
+    <img width="1870" height="565" alt="image" src="https://github.com/user-attachments/assets/85b0fc7a-8cc1-47e4-8c79-a565e3099a7e" />
+    <img width="1869" height="552" alt="image" src="https://github.com/user-attachments/assets/5f291a1e-c825-435d-a0be-0ec9e1b1233d" />
+  - Check Out:
+    <img width="1864" height="817" alt="image" src="https://github.com/user-attachments/assets/94758e0d-a975-4ee8-8d52-6a97e667cf5f" />
+    <img width="1865" height="562" alt="image" src="https://github.com/user-attachments/assets/604b27b0-4e05-4be5-aaab-806c102412fb" />
+  - Profil:
+    <img width="1870" height="818" alt="image" src="https://github.com/user-attachments/assets/3cdad4f4-0d18-4662-9c06-335d8b7028fa" />
+  - Edit-Profil:
+    <img width="1869" height="821" alt="image" src="https://github.com/user-attachments/assets/267a6fae-d86e-4b3a-a4f7-d8043d4de76b" />
+  - Change-Password:
+    <img width="1870" height="819" alt="image" src="https://github.com/user-attachments/assets/be842728-f0ba-4c4d-9043-e736974d7823" />
+  - Order-History:
+    <img width="1867" height="559" alt="image" src="https://github.com/user-attachments/assets/14974cde-552e-48fd-8b83-02af526953a1" />
+    <img width="1868" height="553" alt="image" src="https://github.com/user-attachments/assets/d2daa356-a274-486d-a738-03a4463fb91a" />
+
 - Sebagai SELLER:
 # Pembagian Tugas
 - Server-Side:
