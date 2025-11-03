@@ -106,7 +106,7 @@ function OrderCard({ storeName, products, protection, shipping, notes }) {
   const protectionDiv = document.createElement('div');
   protectionDiv.className = 'protection-option';
   protectionDiv.innerHTML = `
-    <input type="checkbox" class="protection-checkbox">
+    <input type="checkbox" class="protection-checkbox" aria-label="">
     <div class="protection-info">
       <label class="protection-label">
         <span class="protection-icon">🛡️</span>
@@ -127,7 +127,7 @@ function OrderCard({ storeName, products, protection, shipping, notes }) {
     </div>
     <div class="shipping-estimate">${shipping.estimate}</div>
     <div class="shipping-insurance">
-      <input type="checkbox" class="insurance-checkbox">
+      <input type="checkbox" class="insurance-checkbox" aria-label="">
       <label class="insurance-label">${shipping.insurance}</label>
     </div>
   `;

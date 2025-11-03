@@ -52,7 +52,7 @@ function renderCart(cart) {
     const shopHeader = document.createElement("div");
     shopHeader.classList.add("shop-header");
     shopHeader.innerHTML = `
-      <label>
+      <label for="shop-checkbox">
         <input type="checkbox" class="shop-checkbox" data-store="${store}"> 
         ${store}
       </label>
@@ -74,7 +74,13 @@ function renderCart(cart) {
       const row = document.createElement("div");
       row.classList.add("cart-item");
       row.innerHTML = `
-       <input type="checkbox" class="item-checkbox" data-id="${item.cart_item_id}">
+       <input 
+          type="checkbox" 
+          class="item-checkbox" 
+          id="item-${item.cart_item_id}" 
+          data-id="${item.cart_item_id}"
+          aria-label="Pilih produk ${item.product_name}"
+        >
         <img src="${image_path}" alt="${item.product_name}">
         <div class="name">${item.product_name}</div>
         <div class="details-row">

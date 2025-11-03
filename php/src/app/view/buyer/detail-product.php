@@ -52,7 +52,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
             <!-- Left Column: Product Gallery -->
             <div class="product-gallery">
                 <div class="image-wrapper">
-                    <img id="product-image"/>
+                    <img id="product-image" alt="Gambar Produk"/>
                 </div>
             </div>
 
@@ -146,7 +146,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 <h3>Harga Terbaik</h3>
                 
                 <div class="quantity-section">
-                    <h4>Atur jumlah dan catatan</h4>
+                    <label for="quantity" class="label-qty"> <h4>Atur jumlah</h4> </label>
                     <div class="quantity-control">
                     <button id="decrease">-</button>
                     <input type="number" id="quantity" value="1" min="1" />

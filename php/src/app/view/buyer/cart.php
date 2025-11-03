@@ -25,8 +25,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
     <main class="cart-container">
         <section class="cart-left">
         <div class="cart-header">
-            <label>
-            <input type="checkbox" id="select-all"> Pilih Semua (<span id="cart-badge-count">0</span>)
+            <label for="select-all">
+                <input type="checkbox" id="select-all"> Pilih Semua (<span id="cart-badge-count">0</span>)
             </label>
             <button id="delete-selected" class="link-btn" disabled>Hapus</button>
         </div>

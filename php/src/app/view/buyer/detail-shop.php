@@ -53,7 +53,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
         <!-- SHOP HEADER -->
         <header class="shop-header">
             <div class="shop-header-left">
-            <img alt="Logo Toko" class="shop-logo" />
+            <img alt="Logo Toko" class="shop-logo" alt="Foto Produk"/>
             <div class="shop-info">
                 <h1 class="shop-name"></h1>
                 <p class="shop-location">Kota Bandung</p>

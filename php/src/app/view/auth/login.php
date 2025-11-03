@@ -15,7 +15,7 @@
     <div class="login-bg"></div>
     <div class="login-center">
         <a href="/explore">
-            <img src="/public/img/nimonspedia.svg" alt="Nimonspedia Logo" class="login-logo-outside">
+            <img src="/public/img/nimonspedia.png" alt="Nimonspedia Logo" class="login-logo-outside">
         </a>
         <div class="login-card">
             <div class="login-header-row">
