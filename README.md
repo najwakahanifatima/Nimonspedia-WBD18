@@ -316,6 +316,89 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
   </tbody>
 </table>
 
+# Google Lighthouse
+<table>
+  <thead>
+    <tr>
+      <th>Page</th>
+      <th>Hasil</th>
+      <th>Perubahan</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Product Discovery</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="1764" height="1059" alt="image" src="https://github.com/user-attachments/assets/09a15fce-fdcf-476b-9ced-d4b3f7250029" />
+            <img width="2877" height="1713" alt="Screenshot 2025-11-04 030852" src="https://github.com/user-attachments/assets/ce1fa00f-69b8-4f77-a42c-17d34ac4ec53" />
+        </div>
+      </td>
+      <td> 
+          Mengubah hero section image format dari svg menjadi png.
+      </td>
+    </tr>
+    <tr>
+      <td>Detail Produk</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2862" height="1715" alt="Screenshot 2025-11-04 033102" src="https://github.com/user-attachments/assets/d7994550-b954-4a77-81fa-baa627a28736" />
+            <img width="2877" height="1705" alt="Screenshot 2025-11-04 034743" src="https://github.com/user-attachments/assets/77283cdd-d023-4ea1-bdd5-653e02e24d65" />
+        </div>
+      </td>
+      <td> 
+          Mengubah penggunaan bbrp image assets dari svg ke png, menambah label untuk input quantity. Menambahkan cache control untuk css, png, jpg, jpeg, webp, svg.
+      </td>
+    </tr>
+    <tr>
+      <td>Store</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2869" height="1715" alt="Screenshot 2025-11-04 034810" src="https://github.com/user-attachments/assets/b99675c4-c346-4783-af9a-60727c2c6401" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan.
+      </td>
+    </tr>
+    <tr>
+      <td>Cart/Keranjang</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="1779" height="1048" alt="image" src="https://github.com/user-attachments/assets/e4fac391-df63-49ce-a049-39c67faee793" />
+            <img width="2863" height="1714" alt="Screenshot 2025-11-04 035549" src="https://github.com/user-attachments/assets/1d77d1df-4607-4108-a01e-5b2fef24eaf5" />
+        </div>
+      </td>
+      <td> 
+          Menambahkan label pada checkbox.
+      </td>
+    </tr>
+    <tr>
+      <td>Checkout</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2879" height="1713" alt="Screenshot 2025-11-04 035731" src="https://github.com/user-attachments/assets/984ab533-8dd0-4118-99da-17790411742c" />
+            <img width="2878" height="1713" alt="Screenshot 2025-11-04 040055" src="https://github.com/user-attachments/assets/c170b14f-8070-41ac-91b4-96b6a3fab44d" />
+        </div>
+      </td>
+      <td> 
+          Menambahkan label pada checkbox.
+      </td>
+    </tr>
+    <tr>
+      <td>Order History</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2862" height="1720" alt="Screenshot 2025-11-04 040201" src="https://github.com/user-attachments/assets/c59da0f2-eca8-4efd-bcfd-1dc05b37b9ed" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+  </tbody>
+</table>
+
 # Pembagian Tugas
 <table class="developer-table" border="1" cellpadding="8" cellspacing="0">
   <thead>
@@ -367,4 +450,3 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
     </tr>
   </tbody>
 </table>
-
