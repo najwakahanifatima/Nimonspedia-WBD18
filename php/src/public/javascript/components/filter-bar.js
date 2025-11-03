@@ -380,7 +380,7 @@ function renderPagination() {
     if (start > 2) {
       const dots = document.createElement("span");
       dots.textContent = "…";
-      dots.style.padding = "0 4px";
+      dots.classList.add('span-pagination');
       paginationBar.appendChild(dots);
     }
   }
@@ -393,7 +393,7 @@ function renderPagination() {
     if (end < totalPages - 1) {
       const dots = document.createElement("span");
       dots.textContent = "…";
-      dots.style.padding = "0 4px";
+      dots.classList.add('span-pagination');
       paginationBar.appendChild(dots);
     }
     createBtn(totalPages, totalPages);

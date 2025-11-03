@@ -263,11 +263,11 @@ function viewDetail(orderId) {
             ${order.products.map(p => `<li>${p.name} x${p.quantity} - Rp ${formatRupiah(p.price)}</li>`).join('')}
         </ul>
     `;
-    document.getElementById('orderModal').style.display = 'block';
+    document.getElementById('orderModal').classList.add('active');
 }
 
 function closeModal() {
-  document.getElementById('orderModal').style.display = 'none';
+  document.getElementById('orderModal').classList.remove('active');
 }
 
 // Fetch order

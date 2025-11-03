@@ -388,6 +388,10 @@ h1 {
   transition: opacity 0.3s ease;
 }
 
+.modal.active {
+    display: block;
+}
+
 .modal-content {
   background-color: #fff;
   margin:7% auto;
@@ -454,7 +458,7 @@ h1 {
 /* Responsive */
 @media (max-width: 640px) {
     .modal-content {
-    width: 95%;
+    width: 80%;
     padding: 16px 20px;
     }
 

@@ -85,8 +85,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
     <!-- Optimizign JS nya -->
     <script type="module">
-        document.body.style.opacity = '1';
-
         // Dynamic Import
         const loadApp = async () => {
             try {
