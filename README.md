@@ -452,6 +452,51 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
           Tidak ada perubahan
       </td>
     </tr>
+    <tr>
+      <td>Seller Dashboard</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2861" height="1710" alt="image" src="https://github.com/user-attachments/assets/fe42e297-b9f4-4611-96f7-9fe5dd6a8719" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Seller Produk</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2875" height="1719" alt="image" src="https://github.com/user-attachments/assets/56a95924-ed79-47b3-ad0a-19654417582e" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Seller Orders</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2870" height="1712" alt="image" src="https://github.com/user-attachments/assets/94e94f6e-2c46-49c1-bb32-f50e63e063bc" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Seller Tambah Produk</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2875" height="1709" alt="image" src="https://github.com/user-attachments/assets/cc0215e4-4440-48d3-9ee8-f5dcfad61b05" />
+            <img width="2875" height="1702" alt="image" src="https://github.com/user-attachments/assets/5622d4a9-1a10-4400-b027-bbd11fa96894" />
+        </div>
+      </td>
+      <td> 
+          Menyesuaikan warna yang kurang kontras dan menambah aria labels untuk buttons pada elemen Quill.
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -488,7 +533,7 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       </td>
       <td>
         <strong>Server-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History<br>
-        <strong>Client-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History, Google Lighthouse (Buyer and Profile)
+        <strong>Client-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History, Google Lighthouse
       </td>
     </tr>
     <tr>
