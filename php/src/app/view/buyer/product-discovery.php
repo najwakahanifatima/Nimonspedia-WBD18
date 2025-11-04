@@ -148,16 +148,15 @@ $authenticated = AuthMiddleware::isAuthenticated();
                         searchQuery
                     });
                     hideSkeleton();
-                    // [FIX] Definisikan container di sini
+                   
                     const container = document.getElementById("product-list");
                     container.innerHTML = "";
                     products.forEach(p => {
                         const card = createProductCard(p, isAuthenticated);
                         container.appendChild(card);
                     });
-                    // Gunakan renderPagination dari filter-bar.js
+                   
                     if (typeof window.renderPagination === "function") {
-                        // Set state global agar pagination tetap sinkron
                         window.currentCategories = categories;
                         window.currentMinPrice = null;
                         window.currentMaxPrice = null;
@@ -170,7 +169,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
                 // Initial render
                 await renderProductsPage({ page: 1, searchQuery: "", categories: lastCategories });
 
-                // Debounced Search dengan RequestIdleCallback
+                // Debounced Search
                 const searchInput = document.getElementById("navbarSearchInput");
                 let searchTimeout = null;
 
