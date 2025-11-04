@@ -501,10 +501,6 @@ h1 {
 }
 
 @media (max-width: 640px) {
-    body {
-    padding: 0.5rem;
-    }
-
     .card {
     padding: 1rem;
     }

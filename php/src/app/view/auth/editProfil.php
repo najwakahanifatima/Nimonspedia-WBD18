@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Profil | Nimonspedia</title>
     <link rel="stylesheet" href="/public/css/login.css">
     <link rel="stylesheet" href="/public/css/profil.css">

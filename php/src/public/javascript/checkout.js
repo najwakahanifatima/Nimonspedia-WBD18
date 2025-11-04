@@ -260,7 +260,8 @@ export function renderCheckout(cartItems) {
     });
 
     document.querySelector('.btn-change').addEventListener('click', () => {
-        openChangeAddressModal(userData.address);
+      window.location.href = '/edit-profile'
+        // openChangeAddressModal(userData.address);
     });
 
     const checkoutBtn = document.querySelector('.btn-checkout');

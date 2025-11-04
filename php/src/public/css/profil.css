@@ -2,13 +2,15 @@
   background: #fff;
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-  padding: 40px 32px 32px 32px;
+  padding: 2.5rem 2rem;
   max-width: 400px;
-  width: 100%;
+  width: 90%;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  margin: 0 auto; 
+  box-sizing: border-box;
 }
 
 .profile-title {
@@ -40,11 +42,23 @@
   padding: 10px 12px;
   font-size: 1em;
   border: 1px solid #e0e0e0;
+  width: 90%;
+  display: flex;
 }
 
-@media (max-width: 500px) {
+@media (max-width: 768px) {
   .profile-card {
-    margin-left: 24px;
+    max-width: 90%;
+    padding: 2rem 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-card {
+    max-width: 100%;
+    border-radius: 12px;
+    padding: 1.5rem 1rem;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   }
 }
 
