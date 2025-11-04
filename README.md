@@ -396,6 +396,62 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
           Tidak ada perubahan
       </td>
     </tr>
+    <tr>
+      <td>Cart/Keranjang</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="1779" height="1048" alt="image" src="https://github.com/user-attachments/assets/e4fac391-df63-49ce-a049-39c67faee793" />
+            <img width="2863" height="1714" alt="Screenshot 2025-11-04 035549" src="https://github.com/user-attachments/assets/1d77d1df-4607-4108-a01e-5b2fef24eaf5" />
+        </div>
+      </td>
+      <td> 
+          Menambahkan label pada checkbox.
+      </td>
+    </tr>
+    <tr>
+      <td>Profile</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2840" height="1610" alt="image" src="https://github.com/user-attachments/assets/d0109430-507c-48f6-9a70-f75f09520792" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan.
+      </td>
+    </tr>
+    <tr>
+      <td>Edit Profile</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2868" height="1704" alt="image" src="https://github.com/user-attachments/assets/5ab6965e-1129-498d-9c11-56d5c609abf5" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Login</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2872" height="1709" alt="image" src="https://github.com/user-attachments/assets/8dfb89a8-4e45-4486-beba-2e593ab6bfde" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Register</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="2870" height="1708" alt="image" src="https://github.com/user-attachments/assets/8ec76477-1a3e-4026-9c97-50fd536a6e84" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -432,7 +488,7 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       </td>
       <td>
         <strong>Server-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History<br>
-        <strong>Client-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History
+        <strong>Client-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History, Google Lighthouse (Buyer and Profile)
       </td>
     </tr>
     <tr>
