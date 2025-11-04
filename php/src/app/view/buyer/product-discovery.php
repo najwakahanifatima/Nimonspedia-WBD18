@@ -42,8 +42,8 @@ $authenticated = AuthMiddleware::isAuthenticated();
     
     <!-- Image Header -->
     <section id="image-header">
-        <img src="/public/img/explore1.svg" alt="Image Header">
-        <img src="/public/img/explore2.svg" alt="Image Header">
+        <img src="/public/img/explore1.png" alt="Image Header">
+        <img src="/public/img/explore2.png" alt="Image Header">
     </section>
 
 
@@ -85,8 +85,6 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
     <!-- Optimizign JS nya -->
     <script type="module">
-        document.body.style.opacity = '1';
-
         // Dynamic Import
         const loadApp = async () => {
             try {

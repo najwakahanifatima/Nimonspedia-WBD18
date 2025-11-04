@@ -1,3 +1,8 @@
+body {
+  color: #222;
+  background-color: #fff;
+}
+
 .product-page {
   max-width: 1400px;
   margin: 0 auto;
@@ -370,6 +375,10 @@
 }
 .tab-pane.active {
   display: block;
+}
+
+.label-qty {
+  margin-bottom: 2rem;
 }
 
 /* Mobile */

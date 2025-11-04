@@ -248,3 +248,7 @@
 .select-wrapper:hover::after {
   filter: brightness(0.7) saturate(1.2);
 }
+
+.span-pagination {
+  padding: 0 4px;
+}
