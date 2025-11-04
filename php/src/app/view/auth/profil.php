@@ -30,8 +30,8 @@
             </div>
 
             <div class="profile-actions">
-                <button class="Edit-Profile" onclick="window.location.href='/app/view/auth/editProfil.php'">Edit Profil</button>
-                <button class="Change-Password" onclick="window.location.href='/app/view/auth/changePassword.php'">Ganti Password</button>
+                <button class="Edit-Profile" onclick="window.location.href='/edit-profile'">Edit Profil</button>
+                <button class="Change-Password" onclick="window.location.href='/change-password'">Ganti Password</button>
             </div>
         </div>
     </div>
