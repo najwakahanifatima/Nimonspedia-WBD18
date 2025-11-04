@@ -118,7 +118,7 @@ switch ($uri) {
         require $baseDir . '/app/view/auth/editProfil.php';
         break;
     case '/change-password':
-        require $baseDir . '/app/view/auth/editProfil.php';
+        require $baseDir . '/app/view/auth/changePassword.php';
         break;
     case '/register-toko':
         require $baseDir . '/app/view/auth/register-toko.php';
