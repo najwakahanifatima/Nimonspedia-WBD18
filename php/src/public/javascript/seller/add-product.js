@@ -62,6 +62,42 @@ function initializeQuillEditor() {
             }
         });
 
+        // Add accessible names for toolbar buttons
+        const toolbarLabels = {
+            'ql-bold': 'Bold',
+            'ql-italic': 'Italic',
+            'ql-underline': 'Underline',
+            'ql-strike': 'Strikethrough',
+            'ql-list': 'List',
+            'ql-header': 'Header level',
+            'ql-color': 'Text color',
+            'ql-background': 'Background color',
+            'ql-align': 'Text alignment',
+            'ql-link': 'Insert link',
+            'ql-clean': 'Clear formatting'
+        };
+
+        // Tunggu rendered quill
+        setTimeout(() => {
+            Object.entries(toolbarLabels).forEach(([className, label]) => {
+                document.querySelectorAll(`.${className}`).forEach(btn => {
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                });
+            });
+
+            document.querySelectorAll('.ql-picker-label').forEach(picker => {
+                const parent = picker.closest('.ql-picker');
+                if (parent) {
+                    const type = parent.className.match(/ql-(\w+)/);
+                    if (type && !picker.hasAttribute('aria-label')) {
+                        picker.setAttribute('aria-label', `Select ${type[1]}`);
+                        picker.setAttribute('title', `Select ${type[1]}`);
+                    }
+                }
+            });
+        }, 100);
+
         quillEditor.on('text-change', function() {
             const htmlContent = quillEditor.root.innerHTML;
             const textContent = quillEditor.getText();
