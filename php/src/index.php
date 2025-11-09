@@ -17,6 +17,10 @@ switch ($uri) {
         break;
         
     // API Controller routes
+    case '/hash':
+        require __DIR__ . '/app/model/hash.php';
+        break;
+
     case '/app/controller/register.php':
         require $baseDir . '/app/controller/Register.php';
         break;
