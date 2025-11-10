@@ -58,7 +58,7 @@ try {
     
     $sql = 'INSERT INTO "user" (email, password, role, name, address, balance, created_at, updated_at) 
             VALUES (?, ?, ?, ?, ?, 0, NOW(), NOW()) 
-            RETURNING user_id, email, role, name';
+            RETURNING user_id, email, role, name, address';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
