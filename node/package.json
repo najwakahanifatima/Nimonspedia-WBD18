@@ -1,0 +1,21 @@
+{
+  "name": "nimonspedia-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Nimonspedia Node.js Backend - WebSocket & Admin API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "hono": "^4.0.0",
+    "@hono/node-server": "^1.12.0",
+    "socket.io": "^4.7.0",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3",
+    "pg": "^8.11.0",
+    "dotenv": "^16.4.0",
+    "web-push": "^3.6.0"
+  }
+}
