@@ -46,7 +46,7 @@ services:
       - "3001"
     volumes:
       - ./node:/app
-      - /app/node_modules
+      - node_modules:/app/node_modules # Named Volume
     depends_on:
       db:
         condition: service_healthy
@@ -71,7 +71,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data # Named Volume
       - ./php/src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
       - ./php/src/database/dummy.sql:/docker-entrypoint-initdb.d/02-dummy.sql
     networks:
@@ -89,7 +89,7 @@ services:
     networks:
       - ecommerce_network
     volumes:
-      - redis_data:/data
+      - redis_data:/data # Named Volume
 
 networks:
   ecommerce_network:
@@ -98,3 +98,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  node_modules:
