@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: '0.0.0.0',
-    port: 5173,
+    port: 8080,
+    historyApiFallback: true,
     proxy: {
       '/api/php': {
         target: 'http://nginx',
