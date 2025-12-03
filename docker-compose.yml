@@ -30,11 +30,11 @@ services:
     networks:
       - ecommerce_network
     environment:
-      - DB_HOST=db
-      - DB_NAME=nimonspedia_db
-      - DB_USER=postgres
-      - DB_PASSWORD=owen
-      - DB_PORT=5432
+      - DB_HOST=${DB_HOST}
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PORT=${DB_PORT}
 
   nodejs:
     build:
@@ -46,41 +46,42 @@ services:
       - "3001"
     volumes:
       - ./node:/app
-      - node_modules:/app/node_modules # Named Volume
+      - node_modules:/app/node_modules
     depends_on:
       db:
         condition: service_healthy
     networks:
       - ecommerce_network
     environment:
-      - DB_HOST=db
-      - DB_NAME=nimonspedia_db
-      - DB_USER=postgres
-      - DB_PASSWORD=owen
-      - DB_PORT=5432
-      - JWT_SECRET=your-secret-key-change-this
-      - NODE_ENV=production
+      - DB_HOST=${DB_HOST}
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PORT=${DB_PORT}
+      - JWT_SECRET=${JWT_SECRET}
+      - NODE_ENV=${NODE_ENV}
 
   db:
     image: postgres:15
     container_name: ecommerce_db
     environment:
-      POSTGRES_DB: nimonspedia_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: owen
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data # Named Volume
+      - postgres_data:/var/lib/postgresql/data
       - ./php/src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
       - ./php/src/database/dummy.sql:/docker-entrypoint-initdb.d/02-dummy.sql
     networks:
       - ecommerce_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 5s
       timeout: 5s
       retries: 5
+
   redis:
     image: redis:alpine
     container_name: ecommerce_redis
@@ -89,7 +90,7 @@ services:
     networks:
       - ecommerce_network
     volumes:
-      - redis_data:/data # Named Volume
+      - redis_data:/data
 
 networks:
   ecommerce_network:
