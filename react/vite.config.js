@@ -15,6 +15,10 @@ export default defineConfig({
         target: 'http://nginx',
         changeOrigin: true,
       },
+      '/app/controller':{
+        target: 'http://nginx',
+        changeOrigin: true,
+      },
       '/socket.io': {
         target: 'http://nginx',
         changeOrigin: true,
