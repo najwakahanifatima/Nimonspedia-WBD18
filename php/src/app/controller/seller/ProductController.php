@@ -113,34 +113,30 @@ class ProductController {
             $totalItems = $countStmt->fetchColumn();
     
             $sql = "
-                SELECT p.product_id,
-                       p.product_name,
-                       p.description,
-                       p.price,
-                       p.stock,
-                       p.main_image_path,
-                       p.created_at,
-                       p.updated_at,
-                       p.deleted_at,
-                       COALESCE(
-                           (SELECT string_agg(c.name, ', ') 
-                            FROM category_item ci 
-                            JOIN category c ON ci.category_id = c.category_id 
-                            WHERE ci.product_id = p.product_id), 
-                           'Uncategorized'
-                       ) as categories,
-                       COALESCE(
-                           (SELECT array_agg(c.category_id) 
-                            FROM category_item ci 
-                            JOIN category c ON ci.category_id = c.category_id 
-                            WHERE ci.product_id = p.product_id), 
-                           '{}'::integer[]
-                       ) as category_ids
-                FROM product p 
-                $whereClause
-                GROUP BY p.product_id, p.product_name, p.description, p.price, p.stock, 
-                         p.main_image_path, p.created_at, p.updated_at, p.deleted_at
-                ORDER BY $orderBy
+                SELECT DISTINCT 
+                    p.product_id, 
+                    p.product_name, 
+                    p.price, 
+                    p.stock, 
+                    p.created_at, 
+                    p.updated_at,
+                    p.main_image_path,
+                    COALESCE(
+                        (SELECT string_agg(c.name, \', \')
+                        FROM category_item ci
+                        JOIN category c ON ci.category_id = c.category_id
+                        WHERE ci.product_id = p.product_id
+                        GROUP BY ci.product_id),
+                        \'Uncategorized\'
+                    ) as categories,
+                    a.status as auction_status,
+                    a.auction_id
+                FROM product p
+                LEFT JOIN auction a ON p.product_id = a.product_id 
+                    AND a.status IN (\'SCHEDULED\', \'AKTIF\')
+                WHERE p.store_id = ? AND p.deleted_at IS NULL
+                ' . $statusFilter . $searchFilter . $categoryFilter . $stockFilter . '
+                ORDER BY ' . $orderBy . '
                 LIMIT ? OFFSET ?
             ";
     
