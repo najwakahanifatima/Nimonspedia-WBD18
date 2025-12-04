@@ -78,6 +78,14 @@ VALUES (
         'Julia White',
         '99 Cypress Ln',
         3500000
+    ),
+    (
+        'owen@gmail.com',
+        '$2a$10$6RXU31wB1UQNdKE4CqHBLukp.hHjYeYOniKSIEdByjMRz9RqxwwV6',
+        'ADMIN',
+        'Owen',
+        'Jl. Mawar No. 123, Jakarta',
+        0
     );
 INSERT INTO "store" (
         user_id,
