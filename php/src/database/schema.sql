@@ -1,20 +1,20 @@
-DROP TABLE IF EXISTS "order_items";
-DROP TABLE IF EXISTS "order";
-DROP TYPE IF EXISTS order_status;
-DROP TABLE IF EXISTS "cart_item";
-DROP TABLE IF EXISTS "category_item";
-DROP TABLE IF EXISTS "category";
-DROP TABLE IF EXISTS "product";
-DROP TABLE IF EXISTS "store";
-DROP TABLE IF EXISTS "user";
-DROP TABLE IF EXISTS "migrations";
-DROP TABLE IF EXISTS "user_feature_access";
-DROP TABLE IF EXISTS "push_preferences";
-DROP TABLE IF EXISTS "push_subscriptions";
-DROP TABLE IF EXISTS "chat_messages";
-DROP TABLE IF EXISTS "chat_room";
 DROP TABLE IF EXISTS "auction_bids";
 DROP TABLE IF EXISTS "auctions";
+DROP TABLE IF EXISTS "chat_messages";
+DROP TABLE IF EXISTS "chat_room";
+DROP TABLE IF EXISTS "order_items";
+DROP TABLE IF EXISTS "order";
+DROP TABLE IF EXISTS "cart_item";
+DROP TABLE IF EXISTS "category_item";
+DROP TABLE IF EXISTS "product";
+DROP TABLE IF EXISTS "category";
+DROP TABLE IF EXISTS "store";
+DROP TABLE IF EXISTS "push_subscriptions";
+DROP TABLE IF EXISTS "push_preferences";
+DROP TABLE IF EXISTS "user_feature_access";
+DROP TABLE IF EXISTS "user";
+DROP TABLE IF EXISTS "migrations";
+DROP TYPE IF EXISTS order_status;
 DROP TYPE IF EXISTS user_role;
 DROP TYPE IF EXISTS auction_status;
 DROP TYPE IF EXISTS message_type;
@@ -121,7 +121,7 @@ CREATE TABLE "auctions" (
     auction_id SERIAL PRIMARY KEY,
     product_id INT NOT NULL,
     starting_price INT NOT NULL CHECK (starting_price >= 0),
-    current_price INT DEFAULT starting_price CHECK (current_price >= 0),
+    current_price INT DEFAULT 0 CHECK (current_price >= 0),
     min_increment INT NOT NULL CHECK (min_increment > 0),
     quantity INT NOT NULL CHECK (quantity > 0),
     start_time TIMESTAMP WITH TIME ZONE NOT NULL,
