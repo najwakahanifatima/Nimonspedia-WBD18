@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Chat from './pages/Chat'
 import Auction from './pages/Auction'
 import Admin from './pages/Admin'
+import AdminLogin from './pages/AdminLogin'
+import PrivateRoute from './components/PrivateRoute'
 import './App.css'
 
 function App() {
@@ -11,7 +13,15 @@ function App() {
         <Routes>
           <Route path="/chat" element={<Chat />} />
           <Route path="/auction" element={<Auction />} />
-          <Route path="/admin" element={<Admin />} />
+              <Route
+                path="/admin"
+                element={
+                  <PrivateRoute requiredRole="ADMIN">
+                    <Admin />
+                  </PrivateRoute>
+                }
+              />
+          <Route path="/adminlogin" element={<AdminLogin />} />
           <Route path="*" element={<div>404 Not Found</div>} />
         </Routes>
       </div>
