@@ -8,6 +8,17 @@ DROP TABLE IF EXISTS "product";
 DROP TABLE IF EXISTS "store";
 DROP TABLE IF EXISTS "user";
 DROP TABLE IF EXISTS "migrations";
+DROP TABLE IF EXISTS "user_feature_access";
+DROP TABLE IF EXISTS "push_preferences";
+DROP TABLE IF EXISTS "push_subscriptions";
+DROP TABLE IF EXISTS "chat_messages";
+DROP TABLE IF EXISTS "chat_room";
+DROP TABLE IF EXISTS "auction_bids";
+DROP TABLE IF EXISTS "auctions";
+DROP TYPE IF EXISTS user_role;
+DROP TYPE IF EXISTS auction_status;
+DROP TYPE IF EXISTS message_type;
+DROP TYPE IF EXISTS feature_name;
 CREATE TYPE order_status AS ENUM (
     'waiting_approval',
     'approved',
@@ -15,17 +26,26 @@ CREATE TYPE order_status AS ENUM (
     'on_delivery',
     'received'
 );
+CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER', 'ADMIN');
+CREATE TYPE auction_status AS ENUM ('scheduled', 'active', 'ended', 'cancelled');
+CREATE TYPE message_type AS ENUM ('text', 'image', 'item_preview');
+CREATE TYPE feature_name AS ENUM (
+    'checkout_enabled',
+    'chat_enabled',
+    'auction_enabled'
+);
 CREATE TABLE "user" (
     user_id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
-    role VARCHAR(50) CHECK (role IN ('BUYER', 'SELLER')) NOT NULL,
+    role user_role NOT NULL,
     name VARCHAR(255) NOT NULL,
     address TEXT NOT NULL,
     balance INT DEFAULT 0 CHECK (balance >= 0),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+CREATE INDEX idx_user_role ON "user"(role);
 CREATE TABLE "store" (
     store_id SERIAL PRIMARY KEY,
     user_id INT UNIQUE NOT NULL,
@@ -97,6 +117,96 @@ CREATE TABLE "order_items" (
     FOREIGN KEY (order_id) REFERENCES "order"(order_id),
     FOREIGN KEY (product_id) REFERENCES "product"(product_id)
 );
+CREATE TABLE "auctions" (
+    auction_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL,
+    starting_price INT NOT NULL CHECK (starting_price >= 0),
+    current_price INT DEFAULT starting_price CHECK (current_price >= 0),
+    min_increment INT NOT NULL CHECK (min_increment > 0),
+    quantity INT NOT NULL CHECK (quantity > 0),
+    start_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    end_time TIMESTAMP WITH TIME ZONE,
+    status auction_status DEFAULT 'scheduled',
+    winner_id INT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (product_id) REFERENCES "product"(product_id),
+    FOREIGN KEY (winner_id) REFERENCES "user"(user_id)
+);
+CREATE INDEX idx_auctions_product_id ON "auctions"(product_id);
+CREATE INDEX idx_auctions_status ON "auctions"(status);
+CREATE INDEX idx_auctions_start_time ON "auctions"(start_time);
+CREATE INDEX idx_auctions_end_time ON "auctions"(end_time);
+CREATE TABLE "auction_bids" (
+    bid_id SERIAL PRIMARY KEY,
+    auction_id INT NOT NULL,
+    bidder_id INT NOT NULL,
+    bid_amount INT NOT NULL CHECK (bid_amount > 0),
+    bid_time TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (auction_id) REFERENCES "auctions"(auction_id),
+    FOREIGN KEY (bidder_id) REFERENCES "user"(user_id)
+);
+CREATE INDEX idx_auction_bids_auction_id ON "auction_bids"(auction_id);
+CREATE INDEX idx_auction_bids_bidder_id ON "auction_bids"(bidder_id);
+CREATE INDEX idx_auction_bids_bid_time ON "auction_bids"(bid_time);
+CREATE TABLE "chat_room" (
+    store_id INT NOT NULL,
+    buyer_id INT NOT NULL,
+    last_message_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    PRIMARY KEY (store_id, buyer_id),
+    FOREIGN KEY (store_id) REFERENCES "store"(store_id),
+    FOREIGN KEY (buyer_id) REFERENCES "user"(user_id)
+);
+CREATE INDEX idx_chat_room_store_id ON "chat_room"(store_id);
+CREATE INDEX idx_chat_room_buyer_id ON "chat_room"(buyer_id);
+CREATE INDEX idx_chat_room_last_message_at ON "chat_room"(last_message_at);
+CREATE TABLE "chat_messages" (
+    message_id SERIAL PRIMARY KEY,
+    store_id INT NOT NULL,
+    buyer_id INT NOT NULL,
+    sender_id INT NOT NULL,
+    message_type message_type NOT NULL,
+    content TEXT,
+    product_id INT,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (store_id, buyer_id) REFERENCES "chat_room"(store_id, buyer_id),
+    FOREIGN KEY (sender_id) REFERENCES "user"(user_id),
+    FOREIGN KEY (product_id) REFERENCES "product"(product_id)
+);
+CREATE INDEX idx_chat_messages_store_buyer ON "chat_messages"(store_id, buyer_id);
+CREATE INDEX idx_chat_messages_sender_id ON "chat_messages"(sender_id);
+CREATE INDEX idx_chat_messages_created_at ON "chat_messages"(created_at);
+CREATE TABLE "push_subscriptions" (
+    subscription_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    endpoint TEXT NOT NULL,
+    p256dh_key VARCHAR(255) NOT NULL,
+    auth_key VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+);
+CREATE INDEX idx_push_subscriptions_user_id ON "push_subscriptions"(user_id);
+CREATE TABLE "push_preferences" (
+    user_id INT PRIMARY KEY,
+    chat_enabled BOOLEAN DEFAULT TRUE,
+    auction_enabled BOOLEAN DEFAULT TRUE,
+    order_enabled BOOLEAN DEFAULT TRUE,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+);
+CREATE TABLE "user_feature_access" (
+    access_id SERIAL PRIMARY KEY,
+    user_id INT,
+    feature_name feature_name NOT NULL,
+    is_enabled BOOLEAN DEFAULT TRUE,
+    reason TEXT,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+);
+CREATE INDEX idx_user_feature_access_user_id ON "user_feature_access"(user_id);
+CREATE INDEX idx_user_feature_access_feature_name ON "user_feature_access"(feature_name);
 CREATE OR REPLACE FUNCTION product_search_vector_update() RETURNS trigger AS $$ BEGIN NEW.search_vector := to_tsvector(
         'indonesian',
         coalesce(NEW.product_name, '') || ' ' || coalesce(NEW.description, '')
