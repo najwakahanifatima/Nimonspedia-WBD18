@@ -21,7 +21,7 @@ const AuctionDetailPage: React.FC = () => {
 
     const bidInputRef = useRef<HTMLInputElement>(null);
 
-    // ✅ Initialize WebSocket
+    // Initialize WebSocket
     useEffect(() => {
         if (!auctionId) return;
 
@@ -31,13 +31,13 @@ const AuctionDetailPage: React.FC = () => {
         });
 
         socketConnection.on('connect', () => {
-            console.log('✅ WebSocket connected to auction detail');
+            console.log('WebSocket connected to auction detail');
             socketConnection.emit('join-auction', { auction_id: auctionId });
         });
 
         socketConnection.on('new-bid', (data: WsBidUpdate) => {
             if (data.auction_id === auctionId) {
-                console.log('🔔 New bid received:', data);
+                console.log('New bid received:', data);
                 setAuction((prev) => {
                     if (!prev) return prev;
                     return {
@@ -67,7 +67,7 @@ const AuctionDetailPage: React.FC = () => {
         };
     }, [auctionId]);
 
-    // ✅ Fetch auction detail
+    // Fetch auction detail
     const fetchAuction = useCallback(async () => {
         if (!auctionId) return;
 
@@ -97,7 +97,7 @@ const AuctionDetailPage: React.FC = () => {
         fetchAuction();
     }, [fetchAuction]);
 
-    // ✅ Countdown timer
+    // Countdown timer
     useEffect(() => {
         if (!auction || auction.status !== 'AKTIF') return;
 
@@ -114,7 +114,7 @@ const AuctionDetailPage: React.FC = () => {
         return () => clearInterval(interval);
     }, [auction?.status, fetchAuction]);
 
-    // ✅ Place bid handler
+    // Place bid handler
     const handlePlaceBid = async () => {
         if (!auction || !bidAmount) return;
 
@@ -165,7 +165,7 @@ const AuctionDetailPage: React.FC = () => {
         }
     };
 
-    // ✅ Format helpers
+    // Format helpers
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -218,7 +218,7 @@ const AuctionDetailPage: React.FC = () => {
         );
     };
 
-    // ✅ Loading state
+    // Loading state
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -230,7 +230,7 @@ const AuctionDetailPage: React.FC = () => {
         );
     }
 
-    // ✅ Error state
+    // Error state
     if (error || !auction) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
