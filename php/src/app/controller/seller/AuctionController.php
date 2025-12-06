@@ -102,9 +102,9 @@ class SellerAuctionController {
 
             // Check seller doesn't have active auction
             $activeAuctionStmt = $this->pdo->prepare('
-                SELECT COUNT(*) FROM auction a
+                SELECT COUNT(*) FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
-                WHERE p.store_id = :store_id AND a.status IN (\'SCHEDULED\', \'AKTIF\')
+                WHERE p.store_id = :store_id AND a.status IN (\'scheduled\', \'active\')
             ');
             $activeAuctionStmt->execute([':store_id' => $storeId]);
             $activeCount = (int)$activeAuctionStmt->fetchColumn();
@@ -130,8 +130,8 @@ class SellerAuctionController {
 
             // Create auction
             $insertStmt = $this->pdo->prepare('
-                INSERT INTO auction (product_id, quantity, starting_price, current_price, min_increment, start_time, status, created_at)
-                VALUES (:product_id, :quantity, :starting_price, :starting_price, :min_increment, :start_time, \'SCHEDULED\', NOW())
+                INSERT INTO auctions (product_id, quantity, starting_price, current_price, min_increment, start_time, status, created_at)
+                VALUES (:product_id, :quantity, :starting_price, :starting_price, :min_increment, :start_time, \'scheduled\', NOW())
                 RETURNING auction_id
             ');
             $insertStmt->execute([
@@ -177,7 +177,7 @@ class SellerAuctionController {
             // Get auction
             $stmt = $this->pdo->prepare('
                 SELECT a.*, p.store_id
-                FROM auction a
+                FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
                 WHERE a.auction_id = :auction_id
                 FOR UPDATE
@@ -205,7 +205,7 @@ class SellerAuctionController {
             }
 
             // Cancel auction
-            $updateStmt = $this->pdo->prepare('UPDATE auction SET status = \'CANCELLED\' WHERE auction_id = :auction_id');
+            $updateStmt = $this->pdo->prepare('UPDATE auctions SET status = \'cancelled\' WHERE auction_id = :auction_id');
             $updateStmt->execute([':auction_id' => $auctionId]);
 
             $this->pdo->commit();
@@ -237,7 +237,7 @@ class SellerAuctionController {
             // Get auction
             $stmt = $this->pdo->prepare('
                 SELECT a.*, p.store_id
-                FROM auction a
+                FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
                 WHERE a.auction_id = :auction_id
                 FOR UPDATE
@@ -252,7 +252,7 @@ class SellerAuctionController {
                 return;
             }
 
-            if ($auction['status'] !== 'AKTIF') {
+            if ($auction['status'] !== 'active') {
                 $this->pdo->rollBack();
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Only active auctions can be stopped']);
@@ -279,8 +279,8 @@ class SellerAuctionController {
 
             // End auction with winner
             $updateStmt = $this->pdo->prepare('
-                UPDATE auction 
-                SET status = \'BERAKHIR\', 
+                UPDATE auctions 
+                SET status = \'ended\', 
                     winner_id = :winner_id,
                     end_time = NOW()
                 WHERE auction_id = :auction_id

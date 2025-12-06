@@ -14,20 +14,20 @@ class BuyerAuctionController {
 
     public function listAuctions(): void {
         try {
-            $status = $_GET['status'] ?? 'AKTIF';
+            $status = $_GET['status'] ?? 'active';
             $search = trim($_GET['search'] ?? '');
             $page = max(1, (int)($_GET['page'] ?? 1));
             $limit = max(1, min(50, (int)($_GET['limit'] ?? 12)));
             $offset = ($page - 1) * $limit;
 
             // Validate status
-            if (!in_array($status, ['AKTIF', 'SCHEDULED'])) {
-                $status = 'AKTIF';
+            if (!in_array($status, ['active', 'scheduled'])) {
+                $status = 'active';
             }
 
             // Base query
             $baseQuery = '
-                FROM auction a
+                FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
                 JOIN store s ON p.store_id = s.store_id
                 WHERE a.status = :status AND p.deleted_at IS NULL
@@ -66,9 +66,9 @@ class BuyerAuctionController {
                     s.store_name,
                     (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
                     CASE 
-                        WHEN a.status = \'AKTIF\' THEN 
+                        WHEN a.status = \'active\' THEN 
                             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
-                        WHEN a.status = \'SCHEDULED\' THEN
+                        WHEN a.status = \'scheduled\' THEN
                             GREATEST(0, EXTRACT(EPOCH FROM (a.start_time - NOW())))::INTEGER
                         ELSE 0
                     END as seconds_remaining,
@@ -82,8 +82,8 @@ class BuyerAuctionController {
                     ) as current_leader_name
                 ' . $baseQuery . '
                 ORDER BY 
-                    CASE WHEN a.status = \'AKTIF\' THEN a.end_time END ASC,
-                    CASE WHEN a.status = \'SCHEDULED\' THEN a.start_time END ASC
+                    CASE WHEN a.status = \'active\' THEN a.end_time END ASC,
+                    CASE WHEN a.status = \'scheduled\' THEN a.start_time END ASC
                 LIMIT :limit OFFSET :offset
             ';
 
@@ -156,11 +156,11 @@ class BuyerAuctionController {
                     s.store_logo_path,
                     (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
                     CASE 
-                        WHEN a.status = \'AKTIF\' THEN 
+                        WHEN a.status = \'active\' THEN 
                             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
                         ELSE 0
                     END as seconds_remaining
-                FROM auction a
+                FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
                 JOIN store s ON p.store_id = s.store_id
                 WHERE a.auction_id = :auction_id AND p.deleted_at IS NULL
@@ -298,7 +298,7 @@ class BuyerAuctionController {
                     a.*,
                     p.store_id,
                     s.user_id as seller_id
-                FROM auction a
+                FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
                 JOIN store s ON p.store_id = s.store_id
                 WHERE a.auction_id = :auction_id
@@ -315,7 +315,7 @@ class BuyerAuctionController {
             }
 
             // Validate auction status
-            if ($auction['status'] !== 'AKTIF') {
+            if ($auction['status'] !== 'active') {
                 $this->pdo->rollBack();
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Auction is not active']);
@@ -415,7 +415,7 @@ class BuyerAuctionController {
 
             // Update auction current_price and reset end_time (15 seconds from now)
             $updateAuctionStmt = $this->pdo->prepare('
-                UPDATE auction 
+                UPDATE auctions 
                 SET current_price = :current_price, 
                     end_time = NOW() + INTERVAL \'15 seconds\'
                 WHERE auction_id = :auction_id
