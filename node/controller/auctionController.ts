@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { Server as SocketIOServer } from 'socket.io';
+import pool from '../model/database.js';
 
 const auctionController = new Hono();
 
@@ -46,33 +47,57 @@ auctionController.post('/emit-bid', async (c) => {
     }
   });
 
-// GET /api/auctions - List all auctions
-auctionController.get('/', async (c) => {
-  try {
-    const status = c.req.query('status') || 'active';
-    const page = parseInt(c.req.query('page') || '1');
-    const limit = parseInt(c.req.query('limit') || '12');
-    
-    // TODO: Fetch from database
-    // For now, return empty array
-    
-    return c.json({
-      success: true,
-      data: [],
-      pagination: {
-        current_page: page,
-        per_page: limit,
-        total_items: 0,
-        total_pages: 0,
-      },
-    });
-  } catch (error) {
-    return c.json({
-      success: false,
-      message: error instanceof Error ? error.message : 'Server error',
-    }, 500);
-  }
-});
+  // GET /api/auctions - List auctions
+  auctionController.get('/', async (c) => {
+    try {
+      const status = c.req.query('status') || 'active';
+      const page = parseInt(c.req.query('page') || '1');
+      const limit = parseInt(c.req.query('limit') || '12');
+      const offset = (page - 1) * limit;
+  
+      const result = await pool.query(`
+        SELECT 
+          a.auction_id, a.product_id, p.product_name, p.main_image_path,
+          a.starting_price, a.current_price, a.quantity,
+          a.start_time, a.end_time, a.status, s.store_name,
+          (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) as bid_count,
+          CASE 
+            WHEN a.status = 'active' THEN 
+              GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL '15 seconds') - NOW())))::INTEGER
+            WHEN a.status = 'scheduled' THEN
+              GREATEST(0, EXTRACT(EPOCH FROM (a.start_time - NOW())))::INTEGER
+            ELSE 0
+          END as seconds_remaining
+        FROM auction a
+        JOIN product p ON a.product_id = p.product_id
+        JOIN store s ON p.store_id = s.store_id
+        WHERE a.status = $1 AND p.deleted_at IS NULL
+        ORDER BY a.start_time DESC
+        LIMIT $2 OFFSET $3
+      `, [status, limit, offset]);
+  
+      const countResult = await pool.query(
+        'SELECT COUNT(*) FROM auction WHERE status = $1',
+        [status]
+      );
+  
+      return c.json({
+        success: true,
+        data: result.rows,
+        pagination: {
+          current_page: page,
+          per_page: limit,
+          total_items: parseInt(countResult.rows[0].count),
+          total_pages: Math.ceil(parseInt(countResult.rows[0].count) / limit),
+        },
+      });
+    } catch (error) {
+      return c.json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Server error',
+      }, 500);
+    }
+  });
 
 // GET /api/auctions/:id - Get auction detail
 auctionController.get('/:id', async (c) => {

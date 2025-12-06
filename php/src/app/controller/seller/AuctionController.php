@@ -118,6 +118,7 @@ class SellerAuctionController {
 
             // Validate start time (must be at least 1 hour from now)
             $startDateTime = new DateTime($startTime);
+            $startDateTime->setTimezone(new DateTimeZone('UTC'));
             $minStartTime = new DateTime();
             $minStartTime->add(new DateInterval('PT1H'));
 
@@ -167,10 +168,15 @@ class SellerAuctionController {
      */
     public function cancelAuction(int $auctionId): void {
         try {
+            error_log("=== CANCEL AUCTION ===");
+            error_log("Auction ID: $auctionId");
+            
             $auth = $this->checkSellerAuth();
             if (!$auth) return;
 
             $storeId = $this->getStoreId($auth['user_id']);
+            
+            error_log("Store ID: $storeId");
 
             $this->pdo->beginTransaction();
 
@@ -185,6 +191,8 @@ class SellerAuctionController {
             $stmt->execute([':auction_id' => $auctionId]);
             $auction = $stmt->fetch(PDO::FETCH_ASSOC);
 
+            error_log("Auction found: " . ($auction ? 'YES' : 'NO'));
+            
             if (!$auction || $auction['store_id'] != $storeId) {
                 $this->pdo->rollBack();
                 http_response_code(404);
@@ -196,6 +204,8 @@ class SellerAuctionController {
             $bidCountStmt = $this->pdo->prepare('SELECT COUNT(*) FROM auction_bids WHERE auction_id = :auction_id');
             $bidCountStmt->execute([':auction_id' => $auctionId]);
             $bidCount = (int)$bidCountStmt->fetchColumn();
+
+            error_log("Bid count: $bidCount");
 
             if ($bidCount > 0) {
                 $this->pdo->rollBack();
@@ -209,13 +219,14 @@ class SellerAuctionController {
             $updateStmt->execute([':auction_id' => $auctionId]);
 
             $this->pdo->commit();
-
+            
             echo json_encode(['success' => true, 'message' => 'Auction cancelled successfully']);
-
+            
         } catch (Exception $e) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
+            error_log("Cancel auction error: " . $e->getMessage());
             http_response_code(500);
             echo json_encode(['success' => false, 'message' => 'Server error: ' . $e->getMessage()]);
         }
@@ -361,7 +372,7 @@ class SellerAuctionController {
             ':amount' => $totalPrice,
             ':store_id' => $product['store_id']
         ]);
-    }
+}
 }
 
 // ===============================
@@ -370,46 +381,62 @@ class SellerAuctionController {
 try {
     $method = $_SERVER['REQUEST_METHOD'];
     $controller = new SellerAuctionController();
-
-    $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    $pathParts = explode('/', trim($path, '/'));
-
+    
+    // Parse path from REQUEST_URI instead of PATH_INFO
+    $uri = $_SERVER['REQUEST_URI'];
+    $path = parse_url($uri, PHP_URL_PATH);
+    
+    // Remove /api/seller/auctions prefix
+    $path = preg_replace('#^/api/seller/auctions#', '', $path);
+    $pathParts = array_values(array_filter(explode('/', $path)));
+    
+    // Debug logging
+    error_log("=== SELLER AUCTION ROUTING ===");
+    error_log("Method: $method");
+    error_log("Original URI: $uri");
+    error_log("Parsed path: $path");
+    error_log("Path parts: " . json_encode($pathParts));
+    
+    // Parse auction_id and action
     $auctionId = null;
     $action = null;
-
-    foreach ($pathParts as $i => $part) {
-        if ($part === 'auctions' && isset($pathParts[$i + 1])) {
-            if (is_numeric($pathParts[$i + 1])) {
-                $auctionId = (int)$pathParts[$i + 1];
-                if (isset($pathParts[$i + 2])) {
-                    $action = $pathParts[$i + 2];
-                }
-            }
-            break;
+    
+    // Check if first part is numeric (auction ID)
+    if (count($pathParts) >= 1 && is_numeric($pathParts[0])) {
+        $auctionId = (int)$pathParts[0];
+        
+        // Check if second part is action (cancel/stop)
+        if (count($pathParts) >= 2) {
+            $action = $pathParts[1];
         }
     }
-
+    
+    error_log("Auction ID: " . ($auctionId ?? 'NULL'));
+    error_log("Action: " . ($action ?? 'NULL'));
+    
+    // Route to appropriate method
     switch ($method) {
         case 'POST':
             if (!$auctionId) {
+                // POST /api/seller/auctions - Create auction
                 $controller->createAuction();
             } elseif ($action === 'cancel') {
+                // POST /api/seller/auctions/{id}/cancel
                 $controller->cancelAuction($auctionId);
             } elseif ($action === 'stop') {
+                // POST /api/seller/auctions/{id}/stop
                 $controller->stopAuction($auctionId);
             } else {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Invalid action']);
+                echo json_encode(['success' => false, 'message' => 'Invalid action. Use /cancel or /stop']);
             }
             break;
-
+            
         default:
             http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     }
-
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Server error: ' . $e->getMessage()]);
 }
-?>
