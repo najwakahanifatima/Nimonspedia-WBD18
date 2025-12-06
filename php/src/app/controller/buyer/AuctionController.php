@@ -413,7 +413,7 @@ class BuyerAuctionController {
                 ':bid_amount' => $bidAmount
             ]);
 
-            // Update auction current_price and reset end_time (15 seconds from now)
+            // Update auction current_price and reset end_time 
             $updateAuctionStmt = $this->pdo->prepare('
                 UPDATE auctions 
                 SET current_price = :current_price, 
@@ -426,6 +426,7 @@ class BuyerAuctionController {
             ]);
 
             $this->pdo->commit();
+            $this->emitBidUpdate($auctionId, $bidAmount, $userId, $newBalance);
 
             // Get updated user balance
             $newBalanceStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id');
@@ -451,6 +452,42 @@ class BuyerAuctionController {
                 'success' => false,
                 'message' => 'Server error: ' . $e->getMessage()
             ]);
+        }
+    }
+
+    private function emitBidUpdate($auctionId, $bidAmount, $bidderId, $newBalance) {
+        try {
+            $stmt = $this->pdo->prepare('SELECT name FROM "user" WHERE user_id = :user_id');
+            $stmt->execute([':user_id' => $bidderId]);
+            $bidderName = $stmt->fetchColumn();
+    
+            $countStmt = $this->pdo->prepare('SELECT COUNT(*) FROM auction_bids WHERE auction_id = :auction_id');
+            $countStmt->execute([':auction_id' => $auctionId]);
+            $bidCount = (int)$countStmt->fetchColumn();
+    
+            // Send to Node.js Socket.IO server
+            $data = json_encode([
+                'auction_id' => $auctionId,
+                'bid_amount' => $bidAmount,
+                'bidder_name' => $bidderName,
+                'bid_count' => $bidCount,
+                'seconds_remaining' => 15
+            ]);
+    
+            $ch = curl_init('http://nodejs:3000/api/auctions/emit-bid');
+            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json',
+                'Content-Length: ' . strlen($data)
+            ]);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 2); 
+            curl_exec($ch);
+            curl_close($ch);
+        } catch (Exception $e) {
+            // Log error but don't fail the bid
+            error_log('Failed to emit socket event: ' . $e->getMessage());
         }
     }
 }

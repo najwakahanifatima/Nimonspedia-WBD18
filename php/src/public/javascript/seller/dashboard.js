@@ -144,7 +144,7 @@ function showError(message) {
     const loadingElement = document.getElementById('loading');
     loadingElement.innerHTML = `
         <div style="text-align: center; color: #dc3545;">
-            <p>❌ ${message}</p>
+            <p>${message}</p>
             <button onclick="loadDashboard()" style="
                 margin-top: 1rem;
                 padding: 0.5rem 1rem;

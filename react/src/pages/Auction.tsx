@@ -17,7 +17,7 @@ const AuctionPage: React.FC = () => {
 
     const ITEMS_PER_PAGE = 12;
 
-    // ✅ Initialize WebSocket
+    // Initialize WebSocket
     useEffect(() => {
         const socketConnection = io(window.location.origin, {
             path: '/socket.io/',
@@ -25,22 +25,22 @@ const AuctionPage: React.FC = () => {
         });
 
         socketConnection.on('connect', () => {
-            console.log('✅ WebSocket connected');
+            console.log('WebSocket connected');
             socketConnection.emit('join-auction-list');
         });
 
         socketConnection.on('auction-started', (data: { auction_id: number }) => {
-            console.log('🔔 Auction started:', data);
+            console.log('Auction started:', data);
             fetchAuctions();
         });
 
         socketConnection.on('auction-ended', (data: { auction_id: number }) => {
-            console.log('🔔 Auction ended:', data);
+            console.log('Auction ended:', data);
             fetchAuctions();
         });
 
         socketConnection.on('new-bid', (data: WsBidUpdate) => {
-            console.log('🔔 New bid:', data);
+            console.log('New bid:', data);
             setAuctions((prev) =>
                 prev.map((auction) =>
                     auction.auction_id === data.auction_id
@@ -60,7 +60,7 @@ const AuctionPage: React.FC = () => {
         });
 
         socketConnection.on('disconnect', () => {
-            console.log('❌ WebSocket disconnected');
+            console.log('WebSocket disconnected');
         });
 
         setSocket(socketConnection);
@@ -70,7 +70,7 @@ const AuctionPage: React.FC = () => {
         };
     }, []);
 
-    // ✅ Fetch auctions
+    // Fetch auctions
     const fetchAuctions = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -108,7 +108,7 @@ const AuctionPage: React.FC = () => {
         fetchAuctions();
     }, [fetchAuctions]);
 
-    // ✅ Countdown timer (update every second)
+    // Countdown timer (update every second)
     useEffect(() => {
         const interval = setInterval(() => {
             setTimers((prev) => {
@@ -126,7 +126,7 @@ const AuctionPage: React.FC = () => {
         return () => clearInterval(interval);
     }, []);
 
-    // ✅ Debounced search
+    // Debounced search
     useEffect(() => {
         const timeoutId = setTimeout(() => {
             setCurrentPage(1);
@@ -135,7 +135,7 @@ const AuctionPage: React.FC = () => {
         return () => clearTimeout(timeoutId);
     }, [searchQuery]);
 
-    // ✅ Format helpers
+    // Format helpers
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -157,7 +157,7 @@ const AuctionPage: React.FC = () => {
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
                 <header className="text-center mb-8">
-                    <h1 className="text-4xl font-bold text-teal-600 mb-2">🔨 Lelang Produk</h1>
+                    <h1 className="text-4xl font-bold text-teal-600 mb-2">Lelang Produk</h1>
                     <p className="text-gray-600 text-lg">Dapatkan produk dengan harga terbaik melalui lelang</p>
                 </header>
 
@@ -222,7 +222,6 @@ const AuctionPage: React.FC = () => {
                     </div>
                 ) : auctions.length === 0 ? (
                     <div className="text-center py-16">
-                        <div className="text-6xl mb-4">🔨</div>
                         <p className="text-gray-500 text-lg">
                             Tidak ada lelang {activeTab === 'AKTIF' ? 'yang sedang berlangsung' : 'yang akan datang'}
                         </p>
@@ -367,3 +366,4 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
 };
 
 export default AuctionPage;
+
