@@ -222,37 +222,3 @@ INSERT
     OR
 UPDATE ON "product" FOR EACH ROW EXECUTE FUNCTION product_search_vector_update();
 CREATE INDEX product_search_vector_idx ON "product" USING GIN (search_vector);
-
--- Auction table
-CREATE TABLE "auction" (
-    auction_id SERIAL PRIMARY KEY,
-    product_id INT NOT NULL,
-    starting_price INT NOT NULL CHECK (starting_price >= 0),
-    current_price INT NOT NULL CHECK (current_price >= 0),
-    min_increment INT NOT NULL CHECK (min_increment > 0),
-    quantity INT NOT NULL CHECK (quantity > 0),
-    start_time TIMESTAMP WITH TIME ZONE NOT NULL,
-    end_time TIMESTAMP WITH TIME ZONE,
-    status VARCHAR(20) CHECK (status IN ('SCHEDULED', 'AKTIF', 'BERAKHIR', 'CANCELLED')) DEFAULT 'SCHEDULED',
-    winner_id INT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    FOREIGN KEY (product_id) REFERENCES "product"(product_id),
-    FOREIGN KEY (winner_id) REFERENCES "user"(user_id)
-);
-
--- Bid table
-CREATE TABLE "auction_bids" (
-    bid_id SERIAL PRIMARY KEY,
-    auction_id INT NOT NULL,
-    bidder_id INT NOT NULL,
-    bid_amount INT NOT NULL CHECK (bid_amount > 0),
-    bid_time TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    FOREIGN KEY (auction_id) REFERENCES "auction"(auction_id),
-    FOREIGN KEY (bidder_id) REFERENCES "user"(user_id)
-);
-
--- Index auction and bids
-CREATE INDEX idx_auction_status ON "auction"(status);
-CREATE INDEX idx_auction_product ON "auction"(product_id);
-CREATE INDEX idx_bid_auction ON "auction_bids"(auction_id);
-CREATE INDEX idx_bid_user ON "auction_bids"(bidder_id);
