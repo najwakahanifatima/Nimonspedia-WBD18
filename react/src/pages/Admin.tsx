@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { useState } from 'react'
 
 function Admin() {
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -137,11 +136,11 @@ function Admin() {
               <div>
                 <h3 className="text-lg font-medium text-gray-900 mb-4">Overview</h3>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
+                  <div className="bg-linear-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
                     <h4 className="text-xl font-semibold mb-2">Performance</h4>
                     <p className="text-blue-100">Your store is performing well this month!</p>
                   </div>
-                  <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
+                  <div className="bg-linear-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
                     <h4 className="text-xl font-semibold mb-2">Growth</h4>
                     <p className="text-green-100">Revenue increased by 15% compared to last month.</p>
                   </div>

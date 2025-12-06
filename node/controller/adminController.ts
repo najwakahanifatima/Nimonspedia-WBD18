@@ -5,7 +5,11 @@ import adminModel from '../model/adminModel.js';
 import { adminAuth } from '../middleware/adminMiddleware.js';
 
 const adminController = new Hono();
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || '';
+
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is not defined in environment variables');
+}
 
 adminController.post('/admin/login', async (c) => {
   try {
@@ -18,7 +22,7 @@ adminController.post('/admin/login', async (c) => {
     const token = jwt.sign({ email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '1h' });
     return c.json({ token });
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 
@@ -27,7 +31,7 @@ adminController.get('/admin/users', adminAuth, async (c) => {
     const users = await adminModel.getAllUsers();
     return c.json(users);
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 
@@ -38,7 +42,7 @@ adminController.get('/admin/users/search', adminAuth, async (c) => {
     const users = await adminModel.searchUsers(term);
     return c.json(users);
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 
@@ -47,7 +51,7 @@ adminController.get('/admin/feature-access', adminAuth, async (c) => {
     const features = await adminModel.getAllFeatureAccess();
     return c.json(features);
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 
@@ -58,7 +62,7 @@ adminController.put('/admin/feature-access/:id', adminAuth, async (c) => {
     const result = await adminModel.updateFeatureAccess(id, updates);
     return c.json(result);
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 
@@ -69,7 +73,7 @@ adminController.post('/admin/feature-access', adminAuth, async (c) => {
     const result = await adminModel.createFeatureAccess(userId, featureName, isEnabled, reason);
     return c.json(result);
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 
@@ -79,7 +83,7 @@ adminController.delete('/admin/feature-access/:id', adminAuth, async (c) => {
     const result = await adminModel.deleteFeatureAccess(id);
     return c.json(result);
   } catch (error) {
-    return c.json({ error: error.message }, 500);
+    return c.json({ error: (error as Error).message }, 500);
   }
 });
 

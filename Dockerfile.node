@@ -2,11 +2,12 @@ FROM node:20
 
 WORKDIR /app
 
-COPY ./node/package*.json ./
+COPY ./node/package*.json ./node/tsconfig.json ./
 RUN npm install
 
 COPY ./node .
+RUN npx tsc
 
 EXPOSE 3000 3001
 
-CMD ["node", "server.js"]
+CMD ["node", "dist/server.js"]
