@@ -36,7 +36,7 @@ export interface Bid {
     is_you: boolean;
 }
 
-export type AuctionStatus = 'SCHEDULED' | 'AKTIF' | 'BERAKHIR' | 'CANCELLED';
+export type AuctionStatus = 'scheduled' | 'active' | 'ended' | 'cancelled';
 
 export interface Pagination {
     current_page: number;

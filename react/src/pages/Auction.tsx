@@ -2,11 +2,12 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../services/auctionService';
+import axios from 'axios';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../types/auction';
 
 const AuctionPage: React.FC = () => {
     const [auctions, setAuctions] = useState<Auction[]>([]);
-    const [activeTab, setActiveTab] = useState<'AKTIF' | 'SCHEDULED'>('AKTIF');
+    const [activeTab, setActiveTab] = useState<'active' | 'scheduled'>('active');
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -87,24 +88,24 @@ const AuctionPage: React.FC = () => {
 
     // Fetch auctions
     const fetchAuctions = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-
         try {
-            const response = await auctionService.getAuctions({
-                status: activeTab,
-                page: currentPage,
-                limit: ITEMS_PER_PAGE,
-                search: searchQuery,
+            setLoading(true);
+            setError('');
+    
+            const response = await auctionService.getAuctions({                
+                    status: activeTab === 'active' ? 'active' : 'scheduled',
+                    page: currentPage,
+                    limit: 12,
+                    search: searchQuery,
             });
-
+    
             if (response.success) {
                 setAuctions(response.data);
                 setPagination(response.pagination);
-
+    
                 // Initialize timers
                 const newTimers: Record<number, number> = {};
-                response.data.forEach((auction) => {
+                response.data.forEach((auction: Auction) => {
                     newTimers[auction.auction_id] = auction.seconds_remaining || 0;
                 });
                 setTimers(newTimers);
@@ -191,29 +192,29 @@ const AuctionPage: React.FC = () => {
                 <div className="flex gap-4 mb-8 border-b-2 border-gray-200">
                     <button
                         className={`px-6 py-3 font-semibold transition-all relative ${
-                            activeTab === 'AKTIF' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                            activeTab === 'active' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
                         }`}
                         onClick={() => {
-                            setActiveTab('AKTIF');
+                            setActiveTab('active');
                             setCurrentPage(1);
                         }}
                     >
                         Lelang Aktif
-                        {activeTab === 'AKTIF' && (
+                        {activeTab === 'active' && (
                             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
                         )}
                     </button>
                     <button
                         className={`px-6 py-3 font-semibold transition-all relative ${
-                            activeTab === 'SCHEDULED' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                            activeTab === 'scheduled' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
                         }`}
                         onClick={() => {
-                            setActiveTab('SCHEDULED');
+                            setActiveTab('scheduled');
                             setCurrentPage(1);
                         }}
                     >
                         Akan Datang
-                        {activeTab === 'SCHEDULED' && (
+                        {activeTab === 'scheduled' && (
                             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
                         )}
                     </button>
@@ -238,7 +239,7 @@ const AuctionPage: React.FC = () => {
                 ) : auctions.length === 0 ? (
                     <div className="text-center py-16">
                         <p className="text-gray-500 text-lg">
-                            Tidak ada lelang {activeTab === 'AKTIF' ? 'yang sedang berlangsung' : 'yang akan datang'}
+                            Tidak ada lelang {activeTab === 'active' ? 'yang sedang berlangsung' : 'yang akan datang'}
                         </p>
                     </div>
                 ) : (
@@ -252,7 +253,7 @@ const AuctionPage: React.FC = () => {
                                     timeRemaining={timers[auction.auction_id] || 0}
                                     formatTime={formatTime}
                                     formatRupiah={formatRupiah}
-                                    isScheduled={activeTab === 'SCHEDULED'}
+                                    isScheduled={activeTab === 'scheduled'}
                                 />
                             ))}
                         </div>
@@ -283,8 +284,7 @@ const AuctionPage: React.FC = () => {
                 )}
             </div>
         </div>
-    );
-};
+    )};
 
 // ===================================
 // AUCTION CARD COMPONENT
@@ -319,7 +319,7 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
 
     return (
         <Link
-            to={`/auction/${auction.auction_id}`}
+            to={`/auctions/${auction.auction_id}`}
             className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
         >
             {/* Image */}
@@ -359,9 +359,9 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                 {/* Bid Count / Quantity */}
                 <div className="text-sm text-gray-600 mb-3">
                     {isScheduled ? (
-                        <span>📦 Quantity: {auction.quantity}</span>
+                        <span>Quantity: {auction.quantity}</span>
                     ) : (
-                        <span>👥 {auction.bid_count} bidders</span>
+                        <span>{auction.bid_count} bidders</span>
                     )}
                 </div>
 

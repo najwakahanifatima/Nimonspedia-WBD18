@@ -99,7 +99,7 @@ const AuctionDetailPage: React.FC = () => {
 
     // Countdown timer
     useEffect(() => {
-        if (!auction || auction.status !== 'AKTIF') return;
+        if (!auction || auction.status !== 'active') return;
 
         const interval = setInterval(() => {
             setTimeRemaining((prev) => {
@@ -200,16 +200,16 @@ const AuctionDetailPage: React.FC = () => {
 
     const getStatusBadge = (status: string) => {
         const styles: Record<string, string> = {
-            AKTIF: 'bg-green-500 text-white',
-            SCHEDULED: 'bg-blue-500 text-white',
-            BERAKHIR: 'bg-gray-500 text-white',
-            CANCELLED: 'bg-red-500 text-white',
+            active: 'bg-green-500 text-white',
+            scheduled: 'bg-blue-500 text-white',
+            ended: 'bg-gray-500 text-white',
+            cancelled: 'bg-red-500 text-white',
         };
         const labels: Record<string, string> = {
-            AKTIF: 'LIVE',
-            SCHEDULED: 'Akan Datang',
-            BERAKHIR: 'Selesai',
-            CANCELLED: 'Dibatalkan',
+            active: 'LIVE',
+            scheduled: 'Akan Datang',
+            ended: 'Selesai',
+            cancelled: 'Dibatalkan',
         };
         return (
             <span className={`px-3 py-1 rounded-full text-sm font-bold ${styles[status] || 'bg-gray-500'}`}>
@@ -248,13 +248,13 @@ const AuctionDetailPage: React.FC = () => {
     }
 
     const minBid = Math.max(auction.current_price + auction.min_increment, auction.starting_price);
-    const canBid = auction.status === 'AKTIF' && auction.user_balance !== null;
+    const canBid = auction.status === 'active' && auction.user_balance !== null;
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
                 {/* Back Button */}
-                <Link to="/auction" className="inline-flex items-center text-teal-600 hover:text-teal-700 mb-6">
+                <Link to="/auctions" className="inline-flex items-center text-teal-600 hover:text-teal-700 mb-6">
                     <span className="mr-2">←</span> Kembali ke Daftar Lelang
                 </Link>
 
@@ -313,7 +313,7 @@ const AuctionDetailPage: React.FC = () => {
                         {/* Timer & Price */}
                         <div className="bg-white rounded-xl shadow-md p-6">
                             {/* Countdown Timer */}
-                            {auction.status === 'AKTIF' && (
+                            {auction.status === 'active' && (
                                 <div
                                     className={`${getTimerColor()} text-white rounded-lg p-4 mb-6 text-center ${
                                         timeRemaining <= 15 ? 'animate-pulse' : ''
@@ -347,9 +347,9 @@ const AuctionDetailPage: React.FC = () => {
                             </div>
 
                             {/* Winning Status */}
-                            {auction.is_winning && auction.status === 'AKTIF' && (
+                            {auction.is_winning && auction.status === 'active' && (
                                 <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 text-center">
-                                    <p className="text-green-700 font-semibold">🎉 Anda sedang memimpin!</p>
+                                    <p className="text-green-700 font-semibold">Anda sedang memimpin!</p>
                                 </div>
                             )}
 
@@ -430,7 +430,7 @@ const AuctionDetailPage: React.FC = () => {
                             )}
 
                             {/* Login Prompt */}
-                            {auction.user_balance === null && auction.status === 'AKTIF' && (
+                            {auction.user_balance === null && auction.status === 'active' && (
                                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
                                     <p className="text-yellow-700 mb-2">Login untuk ikut lelang</p>
                                     <Link
@@ -443,11 +443,11 @@ const AuctionDetailPage: React.FC = () => {
                             )}
 
                             {/* Auction Ended */}
-                            {auction.status === 'BERAKHIR' && (
+                            {auction.status === 'ended' && (
                                 <div className="bg-gray-100 rounded-lg p-4 text-center">
                                     <p className="text-gray-600 font-medium">Lelang telah berakhir</p>
                                     {auction.winner_id && (
-                                        <p className="text-teal-600 mt-2">Pemenang telah ditentukan 🎉</p>
+                                        <p className="text-teal-600 mt-2">Pemenang telah ditentukan</p>
                                     )}
                                 </div>
                             )}

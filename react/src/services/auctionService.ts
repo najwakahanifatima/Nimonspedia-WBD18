@@ -17,14 +17,14 @@ const api = axios.create({
 
 export const auctionService = {
     getAuctions: async (params: {
-        status?: 'AKTIF' | 'SCHEDULED';
+        status?: 'active' | 'scheduled';
         page?: number;
         limit?: number;
         search?: string;
     }): Promise<AuctionListResponse> => {
         const response = await api.get<AuctionListResponse>('/api/buyer/auctions', {
             params: {
-                status: params.status || 'AKTIF',
+                status: params.status || 'active',
                 page: params.page || 1,
                 limit: params.limit || 12,
                 search: params.search || '',
