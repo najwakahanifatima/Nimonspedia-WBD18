@@ -1,229 +1,500 @@
-import { useState } from 'react'
+// Admin.tsx - Updated
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { AdminHeader } from '../components/AdminHeader';
+import { WarningBanner } from '../components/WarningBanner';
+import { GlobalFeatureFlags } from '../components/GlobalFeatureFlags';
+import { UserManagement } from '../components/UserManagement';
+import { UserFlagsModal } from '../components/UserFlagsModal';
+import { ConfirmationModal } from '../components/ConfirmationModal';
+import { jwtDecode } from 'jwt-decode';
+
+// Type Definitions
+interface JwtPayload {
+  email: string;
+  role: string;
+  exp: number;
+  iat?: number;
+}
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: 'BUYER' | 'SELLER';
+  balance: number;
+  created_at: string;
+}
+
+interface FeatureAccess {
+  id: number;
+  user_id: number | null;
+  feature_name: 'AUCTION' | 'CHAT' | 'CHECKOUT';
+  is_enabled: boolean;
+  reason: string | null;
+  updated_at: string;
+}
+
+interface GlobalFeatures {
+  auction: boolean;
+  chat: boolean;
+  checkout: boolean;
+}
+
+interface UserFeatureFlags {
+  auction: FeatureAccess | null;
+  chat: FeatureAccess | null;
+  checkout: FeatureAccess | null;
+}
+
+// API Base URL
+const API_BASE_URL = 'http://localhost:8080/api/node';
+
+// Axios instance with auth
+const api = axios.create({
+  baseURL: API_BASE_URL,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 function Admin() {
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const navigate = useNavigate();
+  const [adminEmail, setAdminEmail] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [globalLoading, setGlobalLoading] = useState(false);
   
-  // Data dummy untuk test
-  const stats = {
-    totalUsers: 1250,
-    totalProducts: 450,
-    totalOrders: 320,
-    totalRevenue: 125000
-  }
 
-  const recentOrders = [
-    { id: 1, customer: 'John Doe', amount: 299, status: 'completed' },
-    { id: 2, customer: 'Jane Smith', amount: 149, status: 'pending' },
-    { id: 3, customer: 'Bob Johnson', amount: 499, status: 'shipped' },
-  ]
+  // Get admin email from token
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      try {
+        const decoded = jwtDecode<JwtPayload>(token);
+        setAdminEmail(decoded.email || '');
+      } catch (error) {
+        console.error('Error decoding token:', error);
+      }
+    }
+  }, []);
+
+  // Global Features State
+  const [globalFeatures, setGlobalFeatures] = useState<GlobalFeatures>({
+    auction: true,
+    chat: true,
+    checkout: true,
+  });
+  const [globalReasons, setGlobalReasons] = useState({
+    auction: '',
+    chat: '',
+    checkout: '',
+  });
+  const [showGlobalReasons, setShowGlobalReasons] = useState({
+    auction: false,
+    chat: false,
+    checkout: false,
+  });
+
+  // User Management State
+  const [users, setUsers] = useState<User[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'BUYER' | 'SELLER'>('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const usersPerPage = 10;
+
+  // User Feature Flags State
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [userFeatureFlags, setUserFeatureFlags] = useState<UserFeatureFlags>({
+    auction: null,
+    chat: null,
+    checkout: null,
+  });
+  const [userFeatureStates, setUserFeatureStates] = useState({
+    auction: true,
+    chat: true,
+    checkout: true,
+  });
+  const [userReasons, setUserReasons] = useState({
+    auction: '',
+    chat: '',
+    checkout: '',
+  });
+  const [showUserReasons, setShowUserReasons] = useState({
+    auction: false,
+    chat: false,
+    checkout: false,
+  });
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [userModalLoading, setUserModalLoading] = useState(false);
+
+  // Confirmation Modal State
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
+
+  // Debounce hook
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+
+  // Load initial data
+  useEffect(() => {
+    if (adminEmail) {
+      loadGlobalFeatures();
+      loadUsers();
+    }
+  }, [adminEmail]);
+
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Load users when search or filter changes
+  useEffect(() => {
+    if (adminEmail) {
+      setCurrentPage(1);
+      loadUsers();
+    }
+  }, [debouncedSearchTerm, roleFilter]);
+
+  // Load users when page changes
+  useEffect(() => {
+    if (adminEmail) {
+      loadUsers();
+    }
+  }, [currentPage]);
+
+  // Load Global Features
+  const loadGlobalFeatures = async () => {
+    try {
+      const response = await api.get('/admin/feature-access');
+      const features = response.data as FeatureAccess[];
+      
+      const globalAuction = features.find(f => f.user_id === null && f.feature_name === 'AUCTION');
+      const globalChat = features.find(f => f.user_id === null && f.feature_name === 'CHAT');
+      const globalCheckout = features.find(f => f.user_id === null && f.feature_name === 'CHECKOUT');
+
+      setGlobalFeatures({
+        auction: globalAuction?.is_enabled ?? true,
+        chat: globalChat?.is_enabled ?? true,
+        checkout: globalCheckout?.is_enabled ?? true,
+      });
+
+      setLoading(false);
+    } catch (error) {
+      console.error('Error loading global features:', error);
+      setLoading(false);
+    }
+  };
+
+  // Load Users
+  const loadUsers = async () => {
+    try {
+      setLoading(true);
+      let response;
+      
+      if (debouncedSearchTerm.trim()) {
+        response = await api.get(`/admin/users/search?term=${encodeURIComponent(debouncedSearchTerm)}`);
+      } else {
+        response = await api.get('/admin/users');
+      }
+
+      let filteredUsers = response.data as User[];
+      
+      // Apply role filter
+      if (roleFilter !== 'ALL') {
+        filteredUsers = filteredUsers.filter(u => u.role === roleFilter);
+      }
+
+      // Calculate pagination
+      const total = Math.ceil(filteredUsers.length / usersPerPage);
+      setTotalPages(total);
+      
+      const startIndex = (currentPage - 1) * usersPerPage;
+      const endIndex = startIndex + usersPerPage;
+      setUsers(filteredUsers.slice(startIndex, endIndex));
+
+      setLoading(false);
+    } catch (error) {
+      console.error('Error loading users:', error);
+      setLoading(false);
+    }
+  };
+
+  // Handle Logout
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    navigate('/adminlogin', { replace: true });
+  };
+
+  // Handle Global Feature Toggle
+  const handleGlobalToggle = (feature: keyof GlobalFeatures) => {
+    const newValue = !globalFeatures[feature];
+    
+    if (!newValue) {
+      setShowGlobalReasons(prev => ({ ...prev, [feature]: true }));
+      setGlobalFeatures(prev => ({ ...prev, [feature]: newValue }));
+    } else {
+      setGlobalFeatures(prev => ({ ...prev, [feature]: newValue }));
+      setShowGlobalReasons(prev => ({ ...prev, [feature]: false }));
+      setGlobalReasons(prev => ({ ...prev, [feature]: '' }));
+    }
+  };
+
+  // Handle Global Reason Change
+  const handleGlobalReasonChange = (feature: string, value: string) => {
+    setGlobalReasons(prev => ({ ...prev, [feature]: value }));
+  };
+
+  // Save Global Features
+  const saveGlobalFeatures = () => {
+    const errors: string[] = [];
+    
+    if (!globalFeatures.auction && globalReasons.auction.trim().length < 20) {
+      errors.push('Alasan Auction harus minimal 20 karakter');
+    }
+    if (!globalFeatures.chat && globalReasons.chat.trim().length < 20) {
+      errors.push('Alasan Chat harus minimal 20 karakter');
+    }
+    if (!globalFeatures.checkout && globalReasons.checkout.trim().length < 20) {
+      errors.push('Alasan Checkout harus minimal 20 karakter');
+    }
+
+    if (errors.length > 0) {
+      alert(errors.join('\n'));
+      return;
+    }
+
+    setConfirmModal({
+      isOpen: true,
+      title: 'Konfirmasi Perubahan Global',
+      message: 'Apakah Anda yakin ingin menyimpan pengaturan global feature flags?',
+      onConfirm: async () => {
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        await executeGlobalFeaturesSave();
+      },
+    });
+  };
+
+  const executeGlobalFeaturesSave = async () => {
+    try {
+      setGlobalLoading(true);
+
+      const features: Array<keyof GlobalFeatures> = ['auction', 'chat', 'checkout'];
+      
+      for (const feature of features) {
+        const featureName = feature.toUpperCase() as 'AUCTION' | 'CHAT' | 'CHECKOUT';
+        const isEnabled = globalFeatures[feature];
+        const reason = isEnabled ? null : globalReasons[feature];
+
+        await api.post('/admin/feature-access', {
+          userId: null,
+          featureName,
+          isEnabled,
+          reason,
+        });
+      }
+
+      alert('Pengaturan global berhasil disimpan');
+      await loadGlobalFeatures();
+      
+      setGlobalLoading(false);
+    } catch (error) {
+      console.error('Error saving global features:', error);
+      alert('Gagal menyimpan pengaturan global');
+      setGlobalLoading(false);
+    }
+  };
+
+  // Open User Feature Flags Modal
+  const openUserFlagsModal = async (user: User) => {
+    setSelectedUser(user);
+    setIsUserModalOpen(true);
+    setUserModalLoading(true);
+
+    try {
+      const response = await api.get('/admin/feature-access');
+      const allFeatures = response.data as FeatureAccess[];
+      
+      const userAuction = allFeatures.find(f => f.user_id === user.id && f.feature_name === 'AUCTION');
+      const userChat = allFeatures.find(f => f.user_id === user.id && f.feature_name === 'CHAT');
+      const userCheckout = allFeatures.find(f => f.user_id === user.id && f.feature_name === 'CHECKOUT');
+
+      setUserFeatureFlags({
+        auction: userAuction || null,
+        chat: userChat || null,
+        checkout: userCheckout || null,
+      });
+
+      setUserFeatureStates({
+        auction: userAuction?.is_enabled ?? true,
+        chat: userChat?.is_enabled ?? true,
+        checkout: userCheckout?.is_enabled ?? true,
+      });
+
+      setUserReasons({
+        auction: '',
+        chat: '',
+        checkout: '',
+      });
+
+      setShowUserReasons({
+        auction: false,
+        chat: false,
+        checkout: false,
+      });
+
+      setUserModalLoading(false);
+    } catch (error) {
+      console.error('Error loading user features:', error);
+      setUserModalLoading(false);
+    }
+  };
+
+  // Handle User Feature Toggle
+  const handleUserFeatureToggle = (feature: 'auction' | 'chat' | 'checkout') => {
+    const newValue = !userFeatureStates[feature];
+    
+    if (!newValue) {
+      setShowUserReasons(prev => ({ ...prev, [feature]: true }));
+      setUserFeatureStates(prev => ({ ...prev, [feature]: newValue }));
+    } else {
+      setUserFeatureStates(prev => ({ ...prev, [feature]: newValue }));
+      setShowUserReasons(prev => ({ ...prev, [feature]: false }));
+      setUserReasons(prev => ({ ...prev, [feature]: '' }));
+    }
+  };
+
+  // Handle User Reason Change
+  const handleUserReasonChange = (feature: string, value: string) => {
+    setUserReasons(prev => ({ ...prev, [feature]: value }));
+  };
+
+  // Save User Feature Flags
+  const saveUserFeatureFlags = async () => {
+    if (!selectedUser) return;
+
+    const errors: string[] = [];
+    
+    if (!userFeatureStates.auction && userReasons.auction.trim().length < 10) {
+      errors.push('Alasan Auction harus minimal 10 karakter');
+    }
+    if (!userFeatureStates.chat && userReasons.chat.trim().length < 10) {
+      errors.push('Alasan Chat harus minimal 10 karakter');
+    }
+    if (!userFeatureStates.checkout && userReasons.checkout.trim().length < 10) {
+      errors.push('Alasan Checkout harus minimal 10 karakter');
+    }
+
+    if (errors.length > 0) {
+      alert(errors.join('\n'));
+      return;
+    }
+
+    try {
+      setUserModalLoading(true);
+
+      const features: Array<'auction' | 'chat' | 'checkout'> = ['auction', 'chat', 'checkout'];
+      
+      for (const feature of features) {
+        const featureName = feature.toUpperCase() as 'AUCTION' | 'CHAT' | 'CHECKOUT';
+        const isEnabled = userFeatureStates[feature];
+        const reason = isEnabled ? null : userReasons[feature];
+        const existingFlag = userFeatureFlags[feature];
+
+        if (existingFlag) {
+          await api.put(`/admin/feature-access/${existingFlag.id}`, {
+            isEnabled,
+            reason,
+          });
+        } else {
+          await api.post('/admin/feature-access', {
+            userId: selectedUser.id,
+            featureName,
+            isEnabled,
+            reason,
+          });
+        }
+      }
+
+      alert('Feature flags berhasil disimpan');
+      setIsUserModalOpen(false);
+      setUserModalLoading(false);
+      await loadUsers();
+    } catch (error) {
+      console.error('Error saving user features:', error);
+      alert('Gagal menyimpan feature flags');
+      setUserModalLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-500">Welcome back!</span>
-              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium">A</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
+      <AdminHeader adminEmail={adminEmail} onLogout={handleLogout} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <div className="flex items-center">
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-2xl font-bold text-gray-900">{stats.totalUsers.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <WarningBanner disabledFeatures={globalFeatures} />
 
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <div className="flex items-center">
-              <div className="p-3 bg-green-100 rounded-lg">
-                <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Products</p>
-                <p className="text-2xl font-bold text-gray-900">{stats.totalProducts.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
+        <GlobalFeatureFlags
+          loading={loading}
+          globalLoading={globalLoading}
+          features={globalFeatures}
+          reasons={globalReasons}
+          showReasons={showGlobalReasons}
+          onToggle={handleGlobalToggle}
+          onReasonChange={handleGlobalReasonChange}
+          onSave={saveGlobalFeatures}
+        />
 
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <div className="flex items-center">
-              <div className="p-3 bg-yellow-100 rounded-lg">
-                <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Orders</p>
-                <p className="text-2xl font-bold text-gray-900">{stats.totalOrders.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <div className="flex items-center">
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Revenue</p>
-                <p className="text-2xl font-bold text-gray-900">${stats.totalRevenue.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 mb-8">
-          <div className="border-b border-gray-200">
-            <nav className="flex space-x-8 px-6">
-              <button
-                onClick={() => setActiveTab('dashboard')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'dashboard'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Dashboard
-              </button>
-              <button
-                onClick={() => setActiveTab('orders')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'orders'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Recent Orders
-              </button>
-              <button
-                onClick={() => setActiveTab('settings')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'settings'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Settings
-              </button>
-            </nav>
-          </div>
-
-          <div className="p-6">
-            {activeTab === 'dashboard' && (
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Overview</h3>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-linear-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
-                    <h4 className="text-xl font-semibold mb-2">Performance</h4>
-                    <p className="text-blue-100">Your store is performing well this month!</p>
-                  </div>
-                  <div className="bg-linear-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
-                    <h4 className="text-xl font-semibold mb-2">Growth</h4>
-                    <p className="text-green-100">Revenue increased by 15% compared to last month.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'orders' && (
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Recent Orders</h3>
-                <div className="space-y-4">
-                  {recentOrders.map((order) => (
-                    <div key={order.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900">{order.customer}</p>
-                        <p className="text-sm text-gray-600">Order #{order.id}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-medium text-gray-900">${order.amount}</p>
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          order.status === 'completed' ? 'bg-green-100 text-green-800' :
-                          order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-blue-100 text-blue-800'
-                        }`}>
-                          {order.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'settings' && (
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Settings</h3>
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Store Name
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Enter store name"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Email Notifications
-                    </label>
-                    <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                      />
-                      <span className="ml-2 text-sm text-gray-600">Enable email notifications</span>
-                    </div>
-                  </div>
-                  <button className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                    Save Changes
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-wrap gap-4">
-          <button className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 font-medium">
-            Add New Product
-          </button>
-          <button className="bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 font-medium">
-            Export Data
-          </button>
-          <button className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 font-medium">
-            Generate Report
-          </button>
-        </div>
+        <UserManagement
+          users={users}
+          loading={loading}
+          searchTerm={searchTerm}
+          roleFilter={roleFilter}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onSearchChange={setSearchTerm}
+          onRoleFilterChange={setRoleFilter}
+          onPageChange={setCurrentPage}
+          onManageFlags={openUserFlagsModal}
+        />
       </div>
+
+      <UserFlagsModal
+        isOpen={isUserModalOpen}
+        loading={userModalLoading}
+        selectedUser={selectedUser}
+        featureFlags={userFeatureFlags}
+        featureStates={userFeatureStates}
+        reasons={userReasons}
+        showReasons={showUserReasons}
+        onClose={() => setIsUserModalOpen(false)}
+        onToggle={handleUserFeatureToggle}
+        onReasonChange={handleUserReasonChange}
+        onSave={saveUserFeatureFlags}
+      />
+
+      <ConfirmationModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        onConfirm={confirmModal.onConfirm}
+        onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
-  )
+  );
 }
 
-export default Admin
+export default Admin;
