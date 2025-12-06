@@ -35,7 +35,7 @@ const AuctionDetailPage: React.FC = () => {
             socketConnection.emit('join-auction', { auction_id: auctionId });
         });
 
-        socketConnection.on('new-bid', (data: WsBidUpdate) => {
+        socketConnection.on('bid-update', (data: WsBidUpdate) => {
             if (data.auction_id === auctionId) {
                 console.log('New bid received:', data);
                 setAuction((prev) => {

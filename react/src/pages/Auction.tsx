@@ -39,7 +39,7 @@ const AuctionPage: React.FC = () => {
             fetchAuctions();
         });
 
-        socketConnection.on('new-bid', (data: WsBidUpdate) => {
+        socketConnection.on('bid-update', (data: WsBidUpdate) => {
             console.log('New bid:', data);
             setAuctions((prev) =>
                 prev.map((auction) =>
@@ -57,6 +57,21 @@ const AuctionPage: React.FC = () => {
                 ...prev,
                 [data.auction_id]: data.seconds_remaining,
             }));
+        });
+
+        socketConnection.on('auction-price-update', (data: any) => {
+            console.log('Price update:', data);
+            setAuctions((prev) =>
+                prev.map((auction) =>
+                    auction.auction_id === data.auction_id
+                        ? {
+                              ...auction,
+                              current_price: data.current_price,
+                              bid_count: data.bid_count,
+                          }
+                        : auction
+                )
+            );
         });
 
         socketConnection.on('disconnect', () => {
