@@ -1,19 +1,54 @@
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
-import adminController from './controller/adminController.js'; 
+import { createServer } from 'http';
+import { Server as SocketIOServer } from 'socket.io';
+import adminController from './controller/adminController.js';
+import auctionController from './controller/auctionController.js';
+import { setupSocketHandlers } from './controller/socketController.js';
+import { setSocketIO } from './controller/auctionController.js';
 
 const app = new Hono();
 
+// Routes
 app.route('/api/node', adminController);
+app.route('/api/auctions', auctionController);
 
-const port = 3000;
-console.log(`Server running on port ${port}`);
-export default {
-  port,
-  fetch: app.fetch,
-};
+// Health check
+app.get('/health', (c) => {
+  return c.json({ status: 'ok', message: 'Node.js server running' });
+});
 
+// Start Hono on port 3000
+const honoPort = 3000;
 serve({
   fetch: app.fetch,
-  port,
+  port: honoPort,
 });
+
+console.log(`🚀 Hono HTTP server running on port ${honoPort}`);
+
+// Create separate HTTP server for Socket.IO on port 3001
+const socketPort = 3001;
+const httpServer = createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Socket.IO server running. Use /socket.io/ endpoint.');
+});
+
+const io = new SocketIOServer(httpServer, {
+  cors: {
+    origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:8080', 'http://localhost:5173'],
+    credentials: true,
+  },
+  path: '/socket.io/',
+});
+
+// Initialize WebSocket handlers
+setupSocketHandlers(io);
+setSocketIO(io);
+
+httpServer.listen(socketPort, () => {
+  console.log(`🔌 Socket.IO server running on port ${socketPort}`);
+  console.log(`📡 Allowed origins: ${process.env.ALLOWED_ORIGINS || 'localhost:8080, localhost:5173'}`);
+});
+
+export default app;
