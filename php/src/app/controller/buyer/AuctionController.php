@@ -1,0 +1,511 @@
+<?php
+session_start();
+require_once __DIR__ . '/../../model/Database.php';
+
+header('Content-Type: application/json');
+
+class BuyerAuctionController {
+    private $pdo;
+
+    public function __construct() {
+        $db = new Database();
+        $this->pdo = $db->connect();
+    }
+
+    public function listAuctions(): void {
+        try {
+            $status = $_GET['status'] ?? 'AKTIF';
+            $search = trim($_GET['search'] ?? '');
+            $page = max(1, (int)($_GET['page'] ?? 1));
+            $limit = max(1, min(50, (int)($_GET['limit'] ?? 12)));
+            $offset = ($page - 1) * $limit;
+
+            // Validate status
+            if (!in_array($status, ['AKTIF', 'SCHEDULED'])) {
+                $status = 'AKTIF';
+            }
+
+            // Base query
+            $baseQuery = '
+                FROM auction a
+                JOIN product p ON a.product_id = p.product_id
+                JOIN store s ON p.store_id = s.store_id
+                WHERE a.status = :status AND p.deleted_at IS NULL
+            ';
+
+            $params = [':status' => $status];
+
+            // Search filter
+            if (!empty($search)) {
+                $baseQuery .= ' AND (p.product_name ILIKE :search OR s.store_name ILIKE :search)';
+                $params[':search'] = "%$search%";
+            }
+
+            // Count total
+            $countStmt = $this->pdo->prepare('SELECT COUNT(DISTINCT a.auction_id) ' . $baseQuery);
+            $countStmt->execute($params);
+            $total = (int)$countStmt->fetchColumn();
+            $totalPages = (int)ceil($total / $limit);
+
+            // Get auctions
+            $query = '
+                SELECT 
+                    a.auction_id,
+                    a.product_id,
+                    p.product_name,
+                    p.description,
+                    p.main_image_path,
+                    a.quantity,
+                    a.starting_price,
+                    a.current_price,
+                    a.min_increment,
+                    a.start_time,
+                    a.end_time,
+                    a.status,
+                    s.store_id,
+                    s.store_name,
+                    (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
+                    CASE 
+                        WHEN a.status = \'AKTIF\' THEN 
+                            GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
+                        WHEN a.status = \'SCHEDULED\' THEN
+                            GREATEST(0, EXTRACT(EPOCH FROM (a.start_time - NOW())))::INTEGER
+                        ELSE 0
+                    END as seconds_remaining,
+                    (
+                        SELECT u.name 
+                        FROM auction_bids ab
+                        JOIN "user" u ON ab.bidder_id = u.user_id
+                        WHERE ab.auction_id = a.auction_id
+                        ORDER BY ab.bid_amount DESC, ab.bid_time ASC
+                        LIMIT 1
+                    ) as current_leader_name
+                ' . $baseQuery . '
+                ORDER BY 
+                    CASE WHEN a.status = \'AKTIF\' THEN a.end_time END ASC,
+                    CASE WHEN a.status = \'SCHEDULED\' THEN a.start_time END ASC
+                LIMIT :limit OFFSET :offset
+            ';
+
+            $stmt = $this->pdo->prepare($query);
+            foreach ($params as $key => $value) {
+                $stmt->bindValue($key, $value);
+            }
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+            $auctions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Format image paths
+            foreach ($auctions as &$auction) {
+                if ($auction['main_image_path'] && !str_starts_with($auction['main_image_path'], '/public/')) {
+                    $auction['main_image_path'] = '/public/uploads/products/' . $auction['main_image_path'];
+                }
+                $auction['bid_count'] = (int)$auction['bid_count'];
+                $auction['starting_price'] = (int)$auction['starting_price'];
+                $auction['current_price'] = (int)$auction['current_price'];
+                $auction['min_increment'] = (int)$auction['min_increment'];
+                $auction['quantity'] = (int)$auction['quantity'];
+                $auction['seconds_remaining'] = (int)$auction['seconds_remaining'];
+            }
+
+            echo json_encode([
+                'success' => true,
+                'data' => $auctions,
+                'pagination' => [
+                    'current_page' => $page,
+                    'per_page' => $limit,
+                    'total_items' => $total,
+                    'total_pages' => $totalPages
+                ]
+            ]);
+
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * GET /api/buyer/auctions/{id}
+     * Get auction detail with bid history
+     */
+    public function getAuctionDetail(int $auctionId): void {
+        try {
+            // Get auction info
+            $stmt = $this->pdo->prepare('
+                SELECT 
+                    a.auction_id,
+                    a.product_id,
+                    p.product_name,
+                    p.description,
+                    p.main_image_path,
+                    a.quantity,
+                    a.starting_price,
+                    a.current_price,
+                    a.min_increment,
+                    a.start_time,
+                    a.end_time,
+                    a.status,
+                    a.winner_id,
+                    s.store_id,
+                    s.store_name,
+                    s.store_logo_path,
+                    (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
+                    CASE 
+                        WHEN a.status = \'AKTIF\' THEN 
+                            GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
+                        ELSE 0
+                    END as seconds_remaining
+                FROM auction a
+                JOIN product p ON a.product_id = p.product_id
+                JOIN store s ON p.store_id = s.store_id
+                WHERE a.auction_id = :auction_id AND p.deleted_at IS NULL
+            ');
+            $stmt->execute([':auction_id' => $auctionId]);
+            $auction = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$auction) {
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Auction not found']);
+                return;
+            }
+
+            // Format image paths
+            if ($auction['main_image_path'] && !str_starts_with($auction['main_image_path'], '/public/')) {
+                $auction['main_image_path'] = '/public/uploads/products/' . $auction['main_image_path'];
+            }
+            if ($auction['store_logo_path'] && !str_starts_with($auction['store_logo_path'], '/public/')) {
+                $auction['store_logo_path'] = '/public/uploads/store_logo/' . $auction['store_logo_path'];
+            }
+
+            // Get bid history (latest 10)
+            $bidStmt = $this->pdo->prepare('
+                SELECT 
+                    ab.bid_id,
+                    ab.bidder_id,
+                    u.name as bidder_name,
+                    ab.bid_amount,
+                    ab.bid_time
+                FROM auction_bids ab
+                JOIN "user" u ON ab.bidder_id = u.user_id
+                WHERE ab.auction_id = :auction_id
+                ORDER BY ab.bid_amount DESC, ab.bid_time ASC
+                LIMIT 10
+            ');
+            $bidStmt->execute([':auction_id' => $auctionId]);
+            $bids = $bidStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Mask bidder names (privacy) except current user
+            $currentUserId = $_SESSION['user_id'] ?? null;
+            foreach ($bids as &$bid) {
+                $bid['bid_amount'] = (int)$bid['bid_amount'];
+                if ($bid['bidder_id'] != $currentUserId) {
+                    // Mask name: "John Doe" -> "Jo****"
+                    $bid['bidder_name'] = substr($bid['bidder_name'], 0, 2) . '****';
+                } else {
+                    $bid['bidder_name'] = $bid['bidder_name'] . ' (Anda)';
+                }
+                $bid['is_you'] = ($bid['bidder_id'] == $currentUserId);
+            }
+
+            // Get total unique bidders
+            $bidderStmt = $this->pdo->prepare('
+                SELECT COUNT(DISTINCT bidder_id) FROM auction_bids WHERE auction_id = :auction_id
+            ');
+            $bidderStmt->execute([':auction_id' => $auctionId]);
+            $totalBidders = (int)$bidderStmt->fetchColumn();
+
+            // Cast types
+            $auction['bid_count'] = (int)$auction['bid_count'];
+            $auction['starting_price'] = (int)$auction['starting_price'];
+            $auction['current_price'] = (int)$auction['current_price'];
+            $auction['min_increment'] = (int)$auction['min_increment'];
+            $auction['quantity'] = (int)$auction['quantity'];
+            $auction['seconds_remaining'] = (int)$auction['seconds_remaining'];
+            $auction['total_bidders'] = $totalBidders;
+            $auction['bid_history'] = $bids;
+
+            // Check if current user is the highest bidder
+            $auction['is_winning'] = false;
+            if ($currentUserId && count($bids) > 0) {
+                $auction['is_winning'] = ($bids[0]['bidder_id'] == $currentUserId);
+            }
+
+            // Get current user balance
+            $auction['user_balance'] = null;
+            if ($currentUserId) {
+                $balanceStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id');
+                $balanceStmt->execute([':user_id' => $currentUserId]);
+                $auction['user_balance'] = (int)$balanceStmt->fetchColumn();
+            }
+
+            echo json_encode([
+                'success' => true,
+                'data' => $auction
+            ]);
+
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * POST /api/buyer/auctions/{id}/bid
+     * Place a bid on an auction
+     */
+    public function placeBid(int $auctionId): void {
+        try {
+            // Check authentication
+            if (!isset($_SESSION['user_id'])) {
+                http_response_code(401);
+                echo json_encode(['success' => false, 'message' => 'Please login to place a bid']);
+                return;
+            }
+
+            $userId = $_SESSION['user_id'];
+            $userRole = $_SESSION['role'] ?? '';
+
+            // Only BUYER can bid
+            if ($userRole !== 'BUYER') {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'message' => 'Only buyers can place bids']);
+                return;
+            }
+
+            // Get bid amount from request
+            $input = json_decode(file_get_contents('php://input'), true);
+            $bidAmount = (int)($input['bid_amount'] ?? 0);
+
+            if ($bidAmount <= 0) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Invalid bid amount']);
+                return;
+            }
+
+            $this->pdo->beginTransaction();
+
+            // Get auction info with lock
+            $stmt = $this->pdo->prepare('
+                SELECT 
+                    a.*,
+                    p.store_id,
+                    s.user_id as seller_id
+                FROM auction a
+                JOIN product p ON a.product_id = p.product_id
+                JOIN store s ON p.store_id = s.store_id
+                WHERE a.auction_id = :auction_id
+                FOR UPDATE
+            ');
+            $stmt->execute([':auction_id' => $auctionId]);
+            $auction = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$auction) {
+                $this->pdo->rollBack();
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Auction not found']);
+                return;
+            }
+
+            // Validate auction status
+            if ($auction['status'] !== 'AKTIF') {
+                $this->pdo->rollBack();
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Auction is not active']);
+                return;
+            }
+
+            // Validate bidder is not seller
+            if ($auction['seller_id'] == $userId) {
+                $this->pdo->rollBack();
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Seller cannot bid on own auction']);
+                return;
+            }
+
+            // Calculate minimum bid
+            $minBid = max(
+                (int)$auction['current_price'] + (int)$auction['min_increment'],
+                (int)$auction['starting_price']
+            );
+
+            if ($bidAmount < $minBid) {
+                $this->pdo->rollBack();
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false, 
+                    'message' => "Bid must be at least Rp " . number_format($minBid, 0, ',', '.')
+                ]);
+                return;
+            }
+
+            // Get user balance with lock
+            $userStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id FOR UPDATE');
+            $userStmt->execute([':user_id' => $userId]);
+            $userBalance = (int)$userStmt->fetchColumn();
+
+            if ($userBalance < $bidAmount) {
+                $this->pdo->rollBack();
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false, 
+                    'message' => "Insufficient balance. Your balance: Rp " . number_format($userBalance, 0, ',', '.')
+                ]);
+                return;
+            }
+
+            // Check if user already has a bid, refund previous bid
+            $prevBidStmt = $this->pdo->prepare('
+                SELECT bid_amount FROM auction_bids 
+                WHERE auction_id = :auction_id AND bidder_id = :bidder_id
+                ORDER BY bid_amount DESC LIMIT 1
+            ');
+            $prevBidStmt->execute([':auction_id' => $auctionId, ':bidder_id' => $userId]);
+            $prevBid = $prevBidStmt->fetch(PDO::FETCH_ASSOC);
+
+            // Refund previous highest bidder (if different user)
+            $highestBidStmt = $this->pdo->prepare('
+                SELECT bidder_id, bid_amount FROM auction_bids 
+                WHERE auction_id = :auction_id
+                ORDER BY bid_amount DESC LIMIT 1
+            ');
+            $highestBidStmt->execute([':auction_id' => $auctionId]);
+            $highestBid = $highestBidStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($highestBid && $highestBid['bidder_id'] != $userId) {
+                // Refund previous highest bidder
+                $refundStmt = $this->pdo->prepare('
+                    UPDATE "user" SET balance = balance + :amount WHERE user_id = :user_id
+                ');
+                $refundStmt->execute([
+                    ':amount' => (int)$highestBid['bid_amount'],
+                    ':user_id' => $highestBid['bidder_id']
+                ]);
+            }
+
+            // If user had previous bid, only deduct the difference
+            $deductAmount = $bidAmount;
+            if ($prevBid) {
+                $deductAmount = $bidAmount - (int)$prevBid['bid_amount'];
+            }
+
+            // Deduct balance from bidder
+            $deductStmt = $this->pdo->prepare('
+                UPDATE "user" SET balance = balance - :amount WHERE user_id = :user_id
+            ');
+            $deductStmt->execute([':amount' => $deductAmount, ':user_id' => $userId]);
+
+            // Insert bid
+            $insertBidStmt = $this->pdo->prepare('
+                INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time)
+                VALUES (:auction_id, :bidder_id, :bid_amount, NOW())
+            ');
+            $insertBidStmt->execute([
+                ':auction_id' => $auctionId,
+                ':bidder_id' => $userId,
+                ':bid_amount' => $bidAmount
+            ]);
+
+            // Update auction current_price and reset end_time (15 seconds from now)
+            $updateAuctionStmt = $this->pdo->prepare('
+                UPDATE auction 
+                SET current_price = :current_price, 
+                    end_time = NOW() + INTERVAL \'15 seconds\'
+                WHERE auction_id = :auction_id
+            ');
+            $updateAuctionStmt->execute([
+                ':current_price' => $bidAmount,
+                ':auction_id' => $auctionId
+            ]);
+
+            $this->pdo->commit();
+
+            // Get updated user balance
+            $newBalanceStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id');
+            $newBalanceStmt->execute([':user_id' => $userId]);
+            $newBalance = (int)$newBalanceStmt->fetchColumn();
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Bid placed successfully',
+                'data' => [
+                    'bid_amount' => $bidAmount,
+                    'new_balance' => $newBalance,
+                    'auction_id' => $auctionId
+                ]
+            ]);
+
+        } catch (Exception $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ]);
+        }
+    }
+}
+
+// ===============================
+// ROUTING
+// ===============================
+try {
+    $method = $_SERVER['REQUEST_METHOD'];
+    $controller = new BuyerAuctionController();
+
+    // Parse path: /api/buyer/auctions/{id}/bid
+    $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $pathParts = explode('/', trim($path, '/'));
+
+    // Extract auction_id if present
+    $auctionId = null;
+    $action = null;
+
+    // Path pattern: api/buyer/auctions/{id}/bid or api/buyer/auctions/{id}
+    foreach ($pathParts as $i => $part) {
+        if ($part === 'auctions' && isset($pathParts[$i + 1]) && is_numeric($pathParts[$i + 1])) {
+            $auctionId = (int)$pathParts[$i + 1];
+            if (isset($pathParts[$i + 2])) {
+                $action = $pathParts[$i + 2];
+            }
+            break;
+        }
+    }
+
+    switch ($method) {
+        case 'GET':
+            if ($auctionId) {
+                $controller->getAuctionDetail($auctionId);
+            } else {
+                $controller->listAuctions();
+            }
+            break;
+
+        case 'POST':
+            if ($auctionId && $action === 'bid') {
+                $controller->placeBid($auctionId);
+            } else {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Invalid action']);
+            }
+            break;
+
+        default:
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+    }
+
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Server error: ' . $e->getMessage()]);
+}
+?>
