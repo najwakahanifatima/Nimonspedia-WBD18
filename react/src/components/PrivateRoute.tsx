@@ -1,7 +1,18 @@
 import { Navigate } from 'react-router-dom';
-import {jwtDecode} from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
+import { ReactNode } from 'react';
 
-const PrivateRoute = ({ children, requiredRole = null }) => {
+interface DecodedToken {
+  exp: number;
+  role?: string;
+}
+
+interface PrivateRouteProps {
+  children: ReactNode;
+  requiredRole?: string | null;
+}
+
+const PrivateRoute = ({ children, requiredRole = null }: PrivateRouteProps) => {
   const token = localStorage.getItem('token');
   
   if (!token) {
@@ -9,7 +20,7 @@ const PrivateRoute = ({ children, requiredRole = null }) => {
   }
 
   try {
-    const decoded = jwtDecode(token);
+    const decoded = jwtDecode<DecodedToken>(token);
     const currentTime = Date.now() / 1000;
     
     if (decoded.exp < currentTime) {
@@ -21,7 +32,7 @@ const PrivateRoute = ({ children, requiredRole = null }) => {
       return <Navigate to="/explore" replace />;
     }
     
-    return children;
+    return <>{children}</>;
   } catch (error) {
     localStorage.removeItem('token');
     return <Navigate to="/adminlogin" replace />;

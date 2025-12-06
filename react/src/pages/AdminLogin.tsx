@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import axios from 'axios';
+import { useState, FormEvent } from 'react';
+import axios, { AxiosError } from 'axios';
+
+interface ErrorResponse {
+  error?: string;
+}
 
 function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -8,7 +12,7 @@ function AdminLogin() {
   const [showHelp, setShowHelp] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     try {
@@ -16,7 +20,8 @@ function AdminLogin() {
       localStorage.setItem('token', response.data.token);
       window.location.href = '/admin';
     } catch (error) {
-      alert(error.response?.data?.error || 'Login failed');
+      const axiosError = error as AxiosError<ErrorResponse>;
+      alert(axiosError.response?.data?.error || 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -27,7 +32,7 @@ function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white to-cyan-50 relative">
+    <div className="min-h-screen bg-linear-to-br from-white to-cyan-50 relative">
       <div className="min-h-screen flex flex-col justify-center items-center relative z-10">
         <a href="/explore" className="mb-6">
           <img src="/public/img/nimonspedia.png" alt="Nimonspedia Logo" className="w-44" />
@@ -60,7 +65,7 @@ function AdminLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength="8"
+                minLength={8}
                 autoComplete="current-password"
               />
               <button

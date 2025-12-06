@@ -44,9 +44,6 @@ services:
     expose:
       - "3000"
       - "3001"
-    volumes:
-      - ./node:/app
-      - node_modules:/app/node_modules
     depends_on:
       db:
         condition: service_healthy
