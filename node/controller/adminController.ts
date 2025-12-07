@@ -59,7 +59,12 @@ adminController.put('/admin/feature-access/:id', adminAuth, async (c) => {
   try {
     const { id } = c.req.param();
     const updates = await c.req.json();
-    const result = await adminModel.updateFeatureAccess(id, updates);
+    const normalizedUpdates = {
+      is_enabled: updates.is_enabled !== undefined ? updates.is_enabled : updates.isEnabled,
+      reason: updates.reason
+    };
+    
+    const result = await adminModel.updateFeatureAccess(id, normalizedUpdates);
     return c.json(result);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 500);

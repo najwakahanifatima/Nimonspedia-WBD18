@@ -118,25 +118,44 @@ export default {
     
     const dbFeatureName = featureMap[featureName] || featureName;
     
-    // Prioritas: global setting > user-specific setting
+    // Ambil semua settings (global dan user-specific)
     const query = `
       SELECT * FROM "user_feature_access" 
       WHERE (user_id = $1 OR user_id IS NULL) 
-      AND feature_name = $2 
-      ORDER BY user_id NULLS FIRST 
-      LIMIT 1
+      AND feature_name = $2
     `;
     
     const result = await pool.query(query, [userId, dbFeatureName]);
     
     if (result.rows.length > 0) {
-      const row = result.rows[0];
-      return {
-        isEnabled: row.is_enabled,
-        reason: row.reason,
-        isGlobal: row.user_id === null
-      };
+      // Cek apakah ada yang disabled
+      const globalSetting = result.rows.find(row => row.user_id === null);
+      const userSetting = result.rows.find(row => row.user_id !== null);
+      
+      // Jika salah satu disabled, maka disabled
+      const globalDisabled = globalSetting && !globalSetting.is_enabled;
+      const userDisabled = userSetting && !userSetting.is_enabled;
+      
+      if (globalDisabled || userDisabled) {
+        // Prioritas reason: global > user-specific
+        const reason = globalDisabled && globalSetting ? globalSetting.reason : (userSetting ? userSetting.reason : null);
+        const isGlobal = globalDisabled ? true : false;
+        
+        return {
+          isEnabled: false,
+          reason,
+          isGlobal
+        };
+      } else {
+        // Semua enabled
+        return {
+          isEnabled: true,
+          reason: null,
+          isGlobal: false
+        };
+      }
     } else {
+      // Tidak ada setting, default enabled
       return {
         isEnabled: true,
         reason: null,
