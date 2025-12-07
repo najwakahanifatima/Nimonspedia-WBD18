@@ -230,7 +230,7 @@ function Chat() {
             onRoomsRefresh={refreshChatRooms}
           />
 
-          <div className="flex-1 h-full flex flex-col overflow-hidden">
+          <div className="flex-1 h-full flex flex-col overflow-hidden min-h-0">
             {selectedRoom && socket ? (
               <ChatPanel
                 room={selectedRoom}

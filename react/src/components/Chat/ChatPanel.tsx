@@ -330,7 +330,7 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-[#f6f7f8]">
+    <div className="flex-1 flex flex-col bg-[#f6f7f8] min-h-0">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
         {getHeaderAvatar()}
@@ -563,7 +563,7 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
             "
           >
             {sending ? (
-              <span className="animate-spin text-xs">⏳</span>
+              <span className="animate-spin text-xs"> Sending ...</span>
             ) : (
               <svg
                 className="w-4 h-4"
