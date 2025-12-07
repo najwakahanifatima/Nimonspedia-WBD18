@@ -12,8 +12,136 @@ class BuyerAuctionController {
         $this->pdo = $db->connect();
     }
 
+    private function autoEndExpiredAuctions(): void {
+        try {
+            // Get all active auctions yang sudah expired
+            $stmt = $this->pdo->prepare("
+                SELECT a.auction_id, a.product_id, a.quantity
+                FROM auctions a
+                WHERE a.status = 'active' 
+                  AND a.end_time <= NOW()
+                LIMIT 10
+            ");
+            $stmt->execute();
+            $expiredAuctions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+            foreach ($expiredAuctions as $auction) {
+                $this->endExpiredAuction($auction['auction_id']);
+            }
+        } catch (Exception $e) {
+            error_log("Auto-end error: " . $e->getMessage());
+        }
+    }
+
+    private function endExpiredAuction(int $auctionId): void {
+        try {
+            $this->pdo->beginTransaction();
+    
+            // Get highest bidder
+            $winnerStmt = $this->pdo->prepare('
+                SELECT bidder_id, bid_amount 
+                FROM auction_bids 
+                WHERE auction_id = :auction_id
+                ORDER BY bid_amount DESC, bid_time ASC
+                LIMIT 1
+            ');
+            $winnerStmt->execute([':auction_id' => $auctionId]);
+            $winner = $winnerStmt->fetch(PDO::FETCH_ASSOC);
+    
+            if (!$winner) {
+                // No bids, just end auction
+                $updateStmt = $this->pdo->prepare("
+                    UPDATE auctions SET status = 'ended', end_time = NOW() 
+                    WHERE auction_id = :auction_id
+                ");
+                $updateStmt->execute([':auction_id' => $auctionId]);
+                $this->pdo->commit();
+                return;
+            }
+    
+            // Get auction details
+            $auctionStmt = $this->pdo->prepare('
+                SELECT a.*, p.store_id 
+                FROM auctions a 
+                JOIN product p ON a.product_id = p.product_id 
+                WHERE a.auction_id = :auction_id
+            ');
+            $auctionStmt->execute([':auction_id' => $auctionId]);
+            $auction = $auctionStmt->fetch(PDO::FETCH_ASSOC);
+    
+            // End auction with winner
+            $updateStmt = $this->pdo->prepare('
+                UPDATE auctions 
+                SET status = \'ended\', winner_id = :winner_id, end_time = NOW()
+                WHERE auction_id = :auction_id
+            ');
+            $updateStmt->execute([
+                ':winner_id' => $winner['bidder_id'],
+                ':auction_id' => $auctionId
+            ]);
+    
+            // Create order for winner (approved, tapi belum transfer uang)
+            $this->createOrderForWinner($auction, $winner);
+    
+            $this->pdo->commit();
+            error_log("Auction $auctionId auto-ended with winner");
+    
+        } catch (Exception $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            error_log("End auction error: " . $e->getMessage());
+        }
+    }
+
+    private function createOrderForWinner(array $auction, array $winner): void {
+        // Get buyer address
+        $buyerStmt = $this->pdo->prepare('SELECT address FROM "user" WHERE user_id = :user_id');
+        $buyerStmt->execute([':user_id' => $winner['bidder_id']]);
+        $buyer = $buyerStmt->fetch(PDO::FETCH_ASSOC);
+    
+        $totalPrice = (int)$winner['bid_amount'];
+    
+        // Create order dengan status approved (auto-approved untuk auction)
+        $orderStmt = $this->pdo->prepare('
+            INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at)
+            VALUES (:buyer_id, :store_id, :total_price, :address, \'approved\', NOW(), NOW())
+            RETURNING order_id
+        ');
+        $orderStmt->execute([
+            ':buyer_id' => $winner['bidder_id'],
+            ':store_id' => $auction['store_id'],
+            ':total_price' => $totalPrice,
+            ':address' => $buyer['address']
+        ]);
+        $orderId = $orderStmt->fetchColumn();
+    
+        // Create order item
+        $itemStmt = $this->pdo->prepare('
+            INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+            VALUES (:order_id, :product_id, :quantity, :price, :subtotal)
+        ');
+        $itemStmt->execute([
+            ':order_id' => $orderId,
+            ':product_id' => $auction['product_id'],
+            ':quantity' => $auction['quantity'],
+            ':price' => $totalPrice / $auction['quantity'],
+            ':subtotal' => $totalPrice
+        ]);
+    
+        // Update stock
+        $stockStmt = $this->pdo->prepare('
+            UPDATE product SET stock = stock - :quantity WHERE product_id = :product_id
+        ');
+        $stockStmt->execute([
+            ':quantity' => $auction['quantity'],
+            ':product_id' => $auction['product_id']
+        ]);
+    }
+
     public function listAuctions(): void {
         try {
+            $this->autoEndExpiredAuctions();
             $updateStmt = $this->pdo->prepare("
                 UPDATE auctions 
                 SET status = 'active', 
@@ -144,6 +272,8 @@ class BuyerAuctionController {
      */
     public function getAuctionDetail(int $auctionId): void {
         try {
+            $this->autoEndExpiredAuctions();
+
             $updateStmt = $this->pdo->prepare("
                 UPDATE auctions 
                 SET status = 'active', 
@@ -169,6 +299,7 @@ class BuyerAuctionController {
                     a.end_time,
                     a.status,
                     a.winner_id,
+                    (SELECT name FROM "user" WHERE user_id = a.winner_id) as winner_name, 
                     s.store_id,
                     s.store_name,
                     s.store_logo_path,
@@ -251,6 +382,20 @@ class BuyerAuctionController {
                 $balanceStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id');
                 $balanceStmt->execute([':user_id' => $currentUserId]);
                 $auction['user_balance'] = (int)$balanceStmt->fetchColumn();
+            }
+
+            $auction['is_seller'] = false;
+            if ($currentUserId) {
+                $sellerStmt = $this->pdo->prepare('
+                    SELECT COUNT(*) FROM store s
+                    JOIN product p ON s.store_id = p.store_id
+                    WHERE p.product_id = :product_id AND s.user_id = :user_id
+                ');
+                $sellerStmt->execute([
+                    ':product_id' => $auction['product_id'],
+                    ':user_id' => $currentUserId
+                ]);
+                $auction['is_seller'] = ((int)$sellerStmt->fetchColumn() > 0);
             }
 
             echo json_encode([
@@ -551,15 +696,18 @@ try {
             }
             break;
             
-        case 'POST':
-            if ($auctionId && $action === 'bid') {
-                error_log("Calling placeBid($auctionId)");
-                $controller->placeBid($auctionId);
-            } else {
-                http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Invalid action']);
-            }
-            break;
+            case 'POST':
+                if (isset($pathParts[1]) && $pathParts[1] === 'bid') {
+                    // POST /api/buyer/auctions/{id}/bid
+                    $controller->placeBid($auctionId);
+                } elseif (isset($pathParts[1]) && $pathParts[1] === 'finalize') {
+                    // ✅ POST /api/buyer/auctions/{id}/finalize
+                    $controller->finalizeAuction($auctionId);
+                } else {
+                    http_response_code(400);
+                    echo json_encode(['success' => false, 'message' => 'Invalid action. Use /bid or /finalize']);
+                }
+                break;
             
         default:
             http_response_code(405);

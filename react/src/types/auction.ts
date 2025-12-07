@@ -25,6 +25,8 @@ export interface AuctionDetail extends Auction {
     is_winning: boolean;
     user_balance: number | null;
     winner_id: number | null;
+    winner_name?: string;
+    is_seller?: boolean; 
 }
 
 export interface Bid {
