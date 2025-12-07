@@ -4,9 +4,11 @@ import Auction from './pages/Auction'
 import Admin from './pages/Admin'
 import AdminLogin from './pages/AdminLogin'
 import PrivateRoute from './components/PrivateRoute'
+import { useChatBadgeUpdater } from './hooks/useChatBadgeUpdater'
 import './App.css'
 
 function App() {
+  useChatBadgeUpdater();
   return (
     <BrowserRouter>
       <div className="App">

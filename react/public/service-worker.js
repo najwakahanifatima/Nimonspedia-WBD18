@@ -4,7 +4,7 @@ self.addEventListener('push', (event) => {
 
   let txt = event.data ? event.data.text() : null;
   console.log("PUSH TEXT:", txt);
-  
+
   const data = event.data?.json() || {};
   const options = {
     body: data.body || 'Anda memiliki pesan baru',
@@ -21,11 +21,21 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Pesan Baru', options)
+    Promise.all([
+      self.registration.showNotification(data.title || 'Pesan Baru', options),
+      // Notify all clients to update the badge
+      self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({
+            type: 'UPDATE_CHAT_BADGE'
+          });
+        });
+      })
+    ])
   );
 });
 
-// handel notification click
+// handle notification click
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 

@@ -90,6 +90,52 @@ function Chat() {
     fetchUserAndRooms();
   }, []);
 
+  const refreshChatRooms = useCallback(async () => {
+    try {
+      const res = await axios.get('/api/chat/rooms');
+      setChatRooms(dedupeRooms(res.data.data || []));
+    } catch (err) {
+      console.error('Refresh rooms error:', err);
+    }
+  }, []);
+
+  // listen for service worker messages to update badge
+  useEffect(() => {
+    const handleServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'UPDATE_CHAT_BADGE') {
+        if (window.updateChatBadge) {
+          window.updateChatBadge();
+        }
+        // refresh chat rooms to update unread counts
+        refreshChatRooms();
+      }
+    };
+
+    navigator.serviceWorker?.addEventListener('message', handleServiceWorkerMessage);
+
+    return () => {
+      navigator.serviceWorker?.removeEventListener('message', handleServiceWorkerMessage);
+    };
+  }, [refreshChatRooms]);
+
+  // update badge when page becomes visible
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        if (window.updateChatBadge) {
+          window.updateChatBadge();
+        }
+        refreshChatRooms();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [refreshChatRooms]);
+
   // WebSocket setup
   useEffect(() => {
     if (!user) return;
@@ -112,15 +158,6 @@ function Chat() {
 
     return () => newSocket.disconnect();
   }, [user]);
-
-  const refreshChatRooms = useCallback(async () => {
-    try {
-      const res = await axios.get('/api/chat/rooms');
-      setChatRooms(dedupeRooms(res.data.data || []));
-    } catch (err) {
-      console.error('Refresh rooms error:', err);
-    }
-  }, []);
 
   const handleStartChat = async (storeId: number) => {
     if (!user) return;
