@@ -732,12 +732,12 @@ function showAuctionModal(product) {
                                 id="starting_price" 
                                 name="starting_price" 
                                 min="1000" 
-                                placeholder="10.000"
+                                placeholder="10000"
                                 class="form-input-with-prefix"
                                 required
                             >
                         </div>
-                        <small class="form-hint">Minimal Rp 1.000</small>
+                        <small class="form-hint">Minimal Rp 1000</small>
                     </div>
                     
                     <div class="form-group">
@@ -752,7 +752,7 @@ function showAuctionModal(product) {
                                 name="min_increment" 
                                 min="1000" 
                                 value="1000" 
-                                placeholder="1.000"
+                                placeholder="1000"
                                 class="form-input-with-prefix"
                                 required
                             >
