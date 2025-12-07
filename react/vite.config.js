@@ -2,48 +2,31 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  plugins: [
-    react({
-      jsxRuntime: 'automatic',
-    })
-  ],
+  plugins: [react()],
   server: {
     host: '0.0.0.0',
-    port: 5173, // ← Change to 5173 for local dev
+    port: 8080,
     historyApiFallback: true,
     proxy: {
-      // Change 'nginx' to 'localhost:8080' for local dev
       '/api/php': {
-        target: 'http://localhost:8080', // ← Was: http://nginx
+        target: 'http://nginx',
         changeOrigin: true,
       },
       '/api/node': {
-        target: 'http://localhost:8080',
+        target: 'http://nginx',
         changeOrigin: true,
       },
-      '/api/buyer': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/api/seller': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/app/controller': {
-        target: 'http://localhost:8080',
+      '/app/controller':{
+        target: 'http://nginx',
         changeOrigin: true,
       },
       '/socket.io': {
-        target: 'http://localhost:8080', // ← WebSocket endpoint
+        target: 'http://nginx',
         changeOrigin: true,
-        ws: true, // Enable WebSocket proxy
+        ws: true,
       },
       '/uploads': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/public': {
-        target: 'http://localhost:8080',
+        target: 'http://nginx',
         changeOrigin: true,
       }
     }
