@@ -1,4 +1,4 @@
-// Admin.tsx - Updated
+// Admin.tsx -
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -8,6 +8,7 @@ import { GlobalFeatureFlags } from '../components/admin/GlobalFeatureFlags';
 import { UserManagement } from '../components/admin/UserManagement';
 import { UserFlagsModal } from '../components/admin/UserFlagsModal';
 import { ConfirmationModal } from '../components/admin/ConfirmationModal';
+import { Toast } from '../components/admin/Toast';
 import { jwtDecode } from 'jwt-decode';
 
 // Type Definitions
@@ -89,6 +90,14 @@ function Admin() {
     chat: true,
     checkout: true,
   });
+  
+  // state terpisah untuk banner
+  const [savedGlobalFeatures, setSavedGlobalFeatures] = useState<GlobalFeatures>({
+    auction: true,
+    chat: true,
+    checkout: true,
+  });
+  
   const [globalReasons, setGlobalReasons] = useState({
     auction: '',
     chat: '',
@@ -141,6 +150,17 @@ function Admin() {
     onConfirm: () => {},
   });
 
+  // Toast State
+  const [toast, setToast] = useState<{
+    isVisible: boolean;
+    type: 'success' | 'danger';
+    message: string;
+  }>({
+    isVisible: false,
+    type: 'success',
+    message: '',
+  });
+
   // Debounce hook
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
 
@@ -186,11 +206,14 @@ function Admin() {
       const globalChat = features.find(f => f.user_id === null && f.feature_name === 'CHAT');
       const globalCheckout = features.find(f => f.user_id === null && f.feature_name === 'CHECKOUT');
 
-      setGlobalFeatures({
+      const featuresData = {
         auction: globalAuction?.is_enabled ?? true,
         chat: globalChat?.is_enabled ?? true,
         checkout: globalCheckout?.is_enabled ?? true,
-      });
+      };
+
+      setGlobalFeatures(featuresData);
+      setSavedGlobalFeatures(featuresData);
 
       setLoading(false);
     } catch (error) {
@@ -273,7 +296,11 @@ function Admin() {
     }
 
     if (errors.length > 0) {
-      alert(errors.join('\n'));
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: errors.join('\n'),
+      });
       return;
     }
 
@@ -291,6 +318,8 @@ function Admin() {
   const executeGlobalFeaturesSave = async () => {
     try {
       setGlobalLoading(true);
+      const response = await api.get('/admin/feature-access');
+      const allFeatures = response.data as FeatureAccess[];
 
       const features: Array<keyof GlobalFeatures> = ['auction', 'chat', 'checkout'];
       
@@ -299,21 +328,47 @@ function Admin() {
         const isEnabled = globalFeatures[feature];
         const reason = isEnabled ? null : globalReasons[feature];
 
-        await api.post('/admin/feature-access', {
-          userId: null,
-          featureName,
-          isEnabled,
-          reason,
-        });
+        // Cek apakah sudah ada entry global untuk feature ini
+        const existingGlobal = allFeatures.find(
+          f => f.user_id === null && f.feature_name === featureName
+        );
+
+        if (existingGlobal) {
+          // Update entry yang sudah ada
+          await api.put(`/admin/feature-access/${existingGlobal.id}`, {
+            is_enabled: isEnabled,
+            reason,
+          });
+        } else {
+          // Buat entry baru
+          await api.post('/admin/feature-access', {
+            userId: null,
+            featureName,
+            isEnabled,
+            reason,
+          });
+        }
       }
 
-      alert('Pengaturan global berhasil disimpan');
+      setToast({
+        isVisible: true,
+        type: 'success',
+        message: 'Pengaturan global berhasil disimpan',
+      });
+      
+      // Update savedGlobalFeatures setelah berhasil save
+      setSavedGlobalFeatures({ ...globalFeatures });
+      
       await loadGlobalFeatures();
       
       setGlobalLoading(false);
     } catch (error) {
       console.error('Error saving global features:', error);
-      alert('Gagal menyimpan pengaturan global');
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: 'Gagal menyimpan pengaturan global',
+      });
       setGlobalLoading(false);
     }
   };
@@ -338,22 +393,25 @@ function Admin() {
         checkout: userCheckout || null,
       });
 
-      setUserFeatureStates({
+      const userStates = {
         auction: userAuction?.is_enabled ?? true,
         chat: userChat?.is_enabled ?? true,
         checkout: userCheckout?.is_enabled ?? true,
-      });
+      };
+
+      setUserFeatureStates(userStates);
 
       setUserReasons({
-        auction: '',
-        chat: '',
-        checkout: '',
+        auction: userAuction?.reason || '',
+        chat: userChat?.reason || '',
+        checkout: userCheckout?.reason || '',
       });
 
+      // Tampilkan textbox alasan untuk fitur yang disabled
       setShowUserReasons({
-        auction: false,
-        chat: false,
-        checkout: false,
+        auction: !userStates.auction,
+        chat: !userStates.chat,
+        checkout: !userStates.checkout,
       });
 
       setUserModalLoading(false);
@@ -388,6 +446,7 @@ function Admin() {
 
     const errors: string[] = [];
     
+    // Hanya validasi fitur yang di-disable DAN global feature-nya enabled
     if (!userFeatureStates.auction && userReasons.auction.trim().length < 10) {
       errors.push('Alasan Auction harus minimal 10 karakter');
     }
@@ -399,7 +458,11 @@ function Admin() {
     }
 
     if (errors.length > 0) {
-      alert(errors.join('\n'));
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: errors.join('\n'),
+      });
       return;
     }
 
@@ -408,7 +471,7 @@ function Admin() {
 
       const features: Array<'auction' | 'chat' | 'checkout'> = ['auction', 'chat', 'checkout'];
       
-      for (const feature of features) {
+      for (const feature of features) {      
         const featureName = feature.toUpperCase() as 'AUCTION' | 'CHAT' | 'CHECKOUT';
         const isEnabled = userFeatureStates[feature];
         const reason = isEnabled ? null : userReasons[feature];
@@ -429,13 +492,21 @@ function Admin() {
         }
       }
 
-      alert('Feature flags berhasil disimpan');
+      setToast({
+        isVisible: true,
+        type: 'success',
+        message: 'Feature flags berhasil disimpan',
+      });
       setIsUserModalOpen(false);
       setUserModalLoading(false);
       await loadUsers();
     } catch (error) {
       console.error('Error saving user features:', error);
-      alert('Gagal menyimpan feature flags');
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: 'Gagal menyimpan feature flags',
+      });
       setUserModalLoading(false);
     }
   };
@@ -445,7 +516,8 @@ function Admin() {
       <AdminHeader adminEmail={adminEmail} onLogout={handleLogout} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <WarningBanner disabledFeatures={globalFeatures} />
+        {/*savedGlobalFeatures untuk banner */}
+        <WarningBanner disabledFeatures={savedGlobalFeatures} />
 
         <GlobalFeatureFlags
           loading={loading}
@@ -493,6 +565,14 @@ function Admin() {
         onConfirm={confirmModal.onConfirm}
         onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
       />
+
+      {toast.isVisible && (
+        <Toast
+          type={toast.type}
+          message={toast.message}
+          onClose={() => setToast(prev => ({ ...prev, isVisible: false }))}
+        />
+      )}
     </div>
   );
 }
