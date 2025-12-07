@@ -59,7 +59,12 @@ adminController.put('/admin/feature-access/:id', adminAuth, async (c) => {
   try {
     const { id } = c.req.param();
     const updates = await c.req.json();
-    const result = await adminModel.updateFeatureAccess(id, updates);
+    const normalizedUpdates = {
+      is_enabled: updates.is_enabled !== undefined ? updates.is_enabled : updates.isEnabled,
+      reason: updates.reason
+    };
+    
+    const result = await adminModel.updateFeatureAccess(id, normalizedUpdates);
     return c.json(result);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 500);
@@ -81,6 +86,16 @@ adminController.delete('/admin/feature-access/:id', adminAuth, async (c) => {
   try {
     const { id } = c.req.param();
     const result = await adminModel.deleteFeatureAccess(id);
+    return c.json(result);
+  } catch (error) {
+    return c.json({ error: (error as Error).message }, 500);
+  }
+});
+
+adminController.get('/admin/feature-access/user/:userId/feature/:featureName', async (c) => {
+  try {
+    const { userId, featureName } = c.req.param();
+    const result = await adminModel.getFeatureAccessForUser(userId, featureName);
     return c.json(result);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 500);

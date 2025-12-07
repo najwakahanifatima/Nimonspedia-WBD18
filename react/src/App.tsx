@@ -5,6 +5,7 @@ import AuctionDetailPage from './pages/AuctionDetail'
 import Admin from './pages/Admin'
 import AdminLogin from './pages/AdminLogin'
 import PrivateRoute from './components/PrivateRoute'
+import Disabled from './pages/Disabled'
 import './App.css'
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
                 }
               />
           <Route path="/adminlogin" element={<AdminLogin />} />
+          <Route path='/disabled' element={<Disabled />} />
           <Route path="*" element={<div>404 Not Found</div>} />
         </Routes>
       </div>
