@@ -173,6 +173,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
                     <span class="cart-badge" id="cart-badge">0</span>
                 </a>
+                <a href="/chat" class="chat-icon">
+                    <img src="/public/img/chat.png" alt="Cart" class="cart-img">
+                    <span class="chat-badge" id="chat-badge" style="display:none;">0</span>
+                </a>
                 <span class="navbar-balance-wrapper">
                     <span class="navbar-balance" id="buyer-balance">
                         Balance: Rp ...
@@ -196,6 +200,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `;
             GetBalanceAndUpdate('BUYER');
             updateCartBadge(); 
+            updateChatBadge();
         } else if (role === 'SELLER') {
             center.innerHTML = `
                 <a href="/seller/dashboard" class="navbar-link">Dashboard</a>
@@ -246,6 +251,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 <a href="/cart" class="navbar-mobile-item">
                     Cart
                     <span class="cart-badge-mobile" id="cart-badge-mobile">0</span>
+                </a>
+                <a href="/chat" class="navbar-mobile-item">
+                    Chat
+                    <span class="chat-badge-mobile" id="chat-badge-mobile" style="display:none;">0</span>
                 </a>
                 <span class="navbar-mobile-balance" id="mobileBalanceBtn">
                     Balance: Rp ...
@@ -385,3 +394,42 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
+
+function updateChatBadge() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/chat/unread_count', true); 
+    xhr.withCredentials = true;
+
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                
+                if (response.success) {
+                    const unread = response.unread || 0;
+
+                    console.log(unread)
+
+                    const badgeDesktop = document.getElementById('chat-badge');
+                    const badgeMobile = document.getElementById('chat-badge-mobile');
+
+                    if (badgeDesktop) {
+                        badgeDesktop.textContent = unread > 99 ? '99+' : unread;
+                        badgeDesktop.style.display = unread > 0 ? 'inline-flex' : 'none';
+                    }
+
+                    if (badgeMobile) {
+                        badgeMobile.textContent = unread > 99 ? '99+' : unread;
+                        badgeMobile.style.display = unread > 0 ? 'inline-flex' : 'none';
+                    }
+                }
+            } catch (e) {
+                console.error('Error parsing chat unread response:', e);
+            }
+        }
+    };
+
+    xhr.send();
+}
+
+window.updateChatBadge = updateChatBadge;
