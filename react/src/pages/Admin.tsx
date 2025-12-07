@@ -2,12 +2,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { AdminHeader } from '../components/AdminHeader';
-import { WarningBanner } from '../components/WarningBanner';
-import { GlobalFeatureFlags } from '../components/GlobalFeatureFlags';
-import { UserManagement } from '../components/UserManagement';
-import { UserFlagsModal } from '../components/UserFlagsModal';
-import { ConfirmationModal } from '../components/ConfirmationModal';
+import { AdminHeader } from '../components/admin/AdminHeader';
+import { WarningBanner } from '../components/admin/WarningBanner';
+import { GlobalFeatureFlags } from '../components/admin/GlobalFeatureFlags';
+import { UserManagement } from '../components/admin/UserManagement';
+import { UserFlagsModal } from '../components/admin/UserFlagsModal';
+import { ConfirmationModal } from '../components/admin/ConfirmationModal';
 import { jwtDecode } from 'jwt-decode';
 
 // Type Definitions

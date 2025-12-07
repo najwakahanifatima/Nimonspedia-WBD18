@@ -36,6 +36,10 @@ try {
     if (!password_verify($password, $user['password'])) {
         throw new Exception('Email atau password salah');
     }
+
+    if ($user['role'] === 'ADMIN') {
+        throw new Exception('Akses ditolak. Hanya buyer dan seller yang dapat login melalui halaman ini');
+    }
     
     $_SESSION['user_id'] = $user['user_id'];
     $_SESSION['email'] = $user['email'];
