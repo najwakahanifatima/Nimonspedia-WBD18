@@ -369,22 +369,25 @@ function Admin() {
         checkout: userCheckout || null,
       });
 
-      setUserFeatureStates({
+      const userStates = {
         auction: userAuction?.is_enabled ?? true,
         chat: userChat?.is_enabled ?? true,
         checkout: userCheckout?.is_enabled ?? true,
-      });
+      };
+
+      setUserFeatureStates(userStates);
 
       setUserReasons({
-        auction: '',
-        chat: '',
-        checkout: '',
+        auction: userAuction?.reason || '',
+        chat: userChat?.reason || '',
+        checkout: userCheckout?.reason || '',
       });
 
+      // Tampilkan textbox alasan untuk fitur yang disabled
       setShowUserReasons({
-        auction: false,
-        chat: false,
-        checkout: false,
+        auction: !userStates.auction,
+        chat: !userStates.chat,
+        checkout: !userStates.checkout,
       });
 
       setUserModalLoading(false);
