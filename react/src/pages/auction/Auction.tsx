@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
-import auctionService from '../services/auctionService';
+import auctionService from '../../services/auctionService';
 import axios from 'axios';
-import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../types/auction';
+import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
 
 const AuctionPage: React.FC = () => {
     const [auctions, setAuctions] = useState<Auction[]>([]);

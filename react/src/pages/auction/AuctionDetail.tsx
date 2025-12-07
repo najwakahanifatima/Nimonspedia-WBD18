@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
-import auctionService from '../services/auctionService';
-import type { AuctionDetail, Bid, WsBidUpdate } from '../types/auction';
+import auctionService from '../../services/auctionService';
+import type { AuctionDetail, Bid, WsBidUpdate } from '../../types/auction';
 
 const AuctionDetailPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
