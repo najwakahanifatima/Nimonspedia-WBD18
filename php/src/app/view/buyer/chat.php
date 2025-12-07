@@ -1,0 +1,16 @@
+<?php
+// Chat page - loads React app
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - Nimonspedia</title>
+    <script type="module" src="/react-app.js"></script>
+    <link rel="stylesheet" href="/styles/index.css">
+</head>
+<body>
+    <div id="root"></div>
+</body>
+</html>
