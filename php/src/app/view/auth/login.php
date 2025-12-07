@@ -55,6 +55,12 @@
                 <button type="submit" class="login-btn" disabled>Selanjutnya</button>
             </form>
         </div>
+        
+        <!-- Toggle Login Mode -->
+        <div class="login-toggle">
+            <p class="login-toggle-text">Login sebagai admin?</p>
+            <a href="/adminlogin" class="login-toggle-btn">Admin Login</a>
+        </div>
     </div>
     <div id="help-popup" class="help-popup" style="display:none;">
         <div class="help-popup-content">
