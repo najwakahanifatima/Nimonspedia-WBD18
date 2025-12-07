@@ -1,0 +1,589 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Socket } from 'socket.io-client';
+import axios from 'axios';
+import { pushNotificationService } from '../../utils/PushNotificationService';
+
+interface ChatRoom {
+  store_id: number;
+  buyer_id: number;
+  store_name?: string;
+  buyer_name?: string;
+  store_logo_path?: string;
+}
+
+interface User {
+  user_id: number;
+  role: 'BUYER' | 'SELLER';
+  name: string;
+  store_id?: number | null;
+}
+
+interface Message {
+  message_id: number;
+  store_id: number;
+  buyer_id: number;
+  sender_id: number;
+  message_type: 'text' | 'image' | 'item_preview';
+  content: string;
+  product_id?: number;
+  is_read: boolean;
+  created_at: string;
+}
+
+interface ChatPanelProps {
+  room: ChatRoom;
+  user: User;
+  socket: Socket;
+  chatFlagEnabled: boolean;
+}
+
+const PAGE_SIZE = 50;
+
+function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [typingUser, setTypingUser] = useState<{ userId: number; userName: string } | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout>();
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const isAtBottomRef = useRef(true);
+
+  const otherName = user.role === 'BUYER' ? room.store_name : room.buyer_name;
+
+  const getHeaderAvatar = () => {
+    if (user.role === 'BUYER' && room.store_logo_path) {
+      const src = room.store_logo_path.startsWith('/public')
+        ? room.store_logo_path
+        : `/public/uploads/store_logo/${room.store_logo_path}`;
+      return (
+        <img
+          src={src}
+          alt="Store"
+          className="w-9 h-9 rounded-full object-cover border border-gray-200"
+        />
+      );
+    }
+    const letter = (otherName?.[0] || 'U').toUpperCase();
+    return (
+      <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-sm font-semibold text-gray-700">
+        {letter}
+      </div>
+    );
+  };
+
+  // Fetch messages on room change (load 50 terakhir)
+  useEffect(() => {
+    const fetchMessages = async () => {
+      setLoading(true);
+      setIsLoadingMore(false);
+      setHasMore(true);
+
+      try {
+        const res = await axios.get(
+          `/api/chat/rooms/${room.store_id}/${room.buyer_id}/messages?limit=${PAGE_SIZE}&offset=0`
+        );
+        const data: Message[] = res.data.data || [];
+        setMessages(data);
+        setHasMore(data.length === PAGE_SIZE);
+      } catch (error) {
+        console.error('Error fetching messages:', error);
+      } finally {
+        setLoading(false);
+        requestAnimationFrame(() => {
+          messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+        });
+      }
+    };
+
+    fetchMessages();
+
+    socket.emit('join_room', { storeId: room.store_id, buyerId: room.buyer_id });
+    socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
+
+    return () => {
+      socket.emit('leave_room', { storeId: room.store_id, buyerId: room.buyer_id });
+    };
+  }, [room, socket]);
+
+  // (infinite scroll ke atas)
+  const loadOlderMessages = useCallback(async () => {
+    if (isLoadingMore || !hasMore || loading) return;
+
+    const container = messagesContainerRef.current;
+    const prevScrollHeight = container?.scrollHeight ?? 0;
+    const prevScrollTop = container?.scrollTop ?? 0;
+
+    setIsLoadingMore(true);
+    try {
+      const currentCount = messages.length;
+      const res = await axios.get(
+        `/api/chat/rooms/${room.store_id}/${room.buyer_id}/messages?limit=${PAGE_SIZE}&offset=${currentCount}`
+      );
+      const older: Message[] = res.data.data || [];
+
+      if (older.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      setMessages((prev) => [...older, ...prev]);
+      if (older.length < PAGE_SIZE) {
+        setHasMore(false);
+      }
+
+      requestAnimationFrame(() => {
+        if (!container) return;
+        const newScrollHeight = container.scrollHeight;
+        container.scrollTop = prevScrollTop + (newScrollHeight - prevScrollHeight);
+      });
+    } catch (error) {
+      console.error('Error loading older messages:', error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [room.store_id, room.buyer_id, messages.length, hasMore, isLoadingMore, loading]);
+
+  // Listen new messages dan typing
+  useEffect(() => {
+    const handleNewMessage = (message: Message) => {
+      if (message.store_id === room.store_id && message.buyer_id === room.buyer_id) {
+        setMessages((prev) => [...prev, message]);
+
+        if (message.sender_id !== user.user_id) {
+          socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
+
+          // Local push notification
+          pushNotificationService.showNotification({
+            title: otherName || 'Chat',
+            body: message.message_type === 'image' ? '📷 Mengirim foto' : message.content,
+            data: { storeId: room.store_id, buyerId: room.buyer_id },
+          });
+        }
+      }
+    };
+
+    const handleTypingIndicator = (data: any) => {
+      if (data.isTyping && data.userId !== user.user_id) {
+        setTypingUser({ userId: data.userId, userName: data.userName });
+      } else {
+        setTypingUser(null);
+      }
+    };
+
+    socket.on('new_message', handleNewMessage);
+    socket.on('typing_indicator', handleTypingIndicator);
+
+    return () => {
+      socket.off('new_message', handleNewMessage);
+      socket.off('typing_indicator', handleTypingIndicator);
+    };
+  }, [room, user, socket, otherName]);
+
+  useEffect(() => {
+    if (!messagesEndRef.current || !messagesContainerRef.current) return;
+    if (!isAtBottomRef.current) return;
+
+    messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, typingUser]);
+
+  const handleTyping = useCallback(
+    (value: string) => {
+      if (!value.trim()) return;
+
+      socket.emit('typing', {
+        storeId: room.store_id,
+        buyerId: room.buyer_id,
+        isTyping: true,
+        userName: user.name,
+      });
+
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
+      typingTimeoutRef.current = setTimeout(() => {
+        socket.emit('typing', {
+          storeId: room.store_id,
+          buyerId: room.buyer_id,
+          isTyping: false,
+          userName: user.name,
+        });
+      }, 2500);
+    },
+    [socket, room, user.name]
+  );
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!newMessage.trim()) return;
+    if (!chatFlagEnabled) {
+      alert('Fitur chat tidak tersedia');
+      return;
+    }
+
+    setSending(true);
+
+    try {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
+      socket.emit('typing', {
+        storeId: room.store_id,
+        buyerId: room.buyer_id,
+        isTyping: false,
+        userName: user.name,
+      });
+
+      socket.emit('send_message', {
+        storeId: room.store_id,
+        buyerId: room.buyer_id,
+        messageType: 'text',
+        content: newMessage.trim(),
+      });
+
+      setNewMessage('');
+      isAtBottomRef.current = true;
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !chatFlagEnabled) return;
+
+    setSending(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const uploadRes = await axios.post(
+        `/api/chat/rooms/${room.store_id}/${room.buyer_id}/upload`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      );
+
+      const imageUrl = uploadRes.data.url;
+
+      socket.emit('send_message', {
+        storeId: room.store_id,
+        buyerId: room.buyer_id,
+        messageType: 'image',
+        content: imageUrl,
+      });
+
+      isAtBottomRef.current = true;
+    } catch (err) {
+      console.error('Error uploading image:', err);
+      alert('Gagal mengunggah gambar');
+    } finally {
+      setSending(false);
+      if (imageInputRef.current) imageInputRef.current.value = '';
+    }
+  };
+
+  const formatMessageTime = (timestamp: string) => {
+    return new Date(timestamp).toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const formatMessageDate = (timestamp: string) => {
+    return new Date(timestamp).toLocaleDateString('id-ID', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    const topThreshold = 40;
+    const bottomThreshold = 40;
+
+    const isAtTop = target.scrollTop <= topThreshold;
+    const isAtBottom =
+      target.scrollHeight - target.scrollTop - target.clientHeight <= bottomThreshold;
+
+    isAtBottomRef.current = isAtBottom;
+
+    if (isAtTop) {
+      void loadOlderMessages();
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col bg-[#f6f7f8]">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+        {getHeaderAvatar()}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1">
+            <h3 className="font-semibold text-gray-900 truncate text-sm md:text-base">
+              {otherName || 'Pengguna'}
+            </h3>
+          </div>
+          <p className="text-xs text-emerald-600 flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+            Online
+          </p>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 overflow-y-auto px-3 md:px-6 py-4 space-y-3"
+        onScroll={handleScroll}
+      >
+        {isLoadingMore && hasMore && (
+          <div className="flex justify-center pb-2">
+            <div className="w-5 h-5 rounded-full border-b-2 border-emerald-500 animate-spin" />
+          </div>
+        )}
+
+        {messages.length === 0 ? (
+          <div className="flex items-center justify-center h-full text-gray-400 text-sm">
+            Mulai percakapan
+          </div>
+        ) : (
+          <>
+            {messages.map((msg, index) => {
+              const showDate =
+                index === 0 ||
+                formatMessageDate(messages[index - 1].created_at) !==
+                  formatMessageDate(msg.created_at);
+
+              const isSender = msg.sender_id === user.user_id;
+
+              return (
+                <div key={msg.message_id}>
+                  {showDate && (
+                    <div className="flex justify-center mb-2">
+                      <span className="text-[11px] text-gray-500 bg-gray-200 px-3 py-0.5 rounded-full">
+                        {formatMessageDate(msg.created_at)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className={`flex mb-1 ${isSender ? 'justify-end' : 'justify-start'}`}>
+                    <div
+                      className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                        isSender
+                          ? 'bg-emerald-500 text-white rounded-br-sm'
+                          : 'bg-white text-gray-900 rounded-bl-sm'
+                      }`}
+                    >
+                      {msg.message_type === 'image' ? (
+                        <img
+                          src={msg.content}
+                          alt="Attachment"
+                          className="rounded-lg max-w-xs max-h-64 cursor-pointer hover:opacity-90 transition"
+                          onClick={() => setPreviewImage(msg.content)}
+                        />
+                      ) : msg.message_type === 'item_preview' ? (
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 text-xs text-gray-800">
+                          {msg.content}
+                        </div>
+                      ) : (
+                        <p className="wrap-break-words whitespace-pre-wrap">{msg.content}</p>
+                      )}
+
+                      <div
+                        className={`text-[10px] mt-1 flex items-center gap-1 ${
+                          isSender ? 'text-emerald-50' : 'text-gray-400'
+                        }`}
+                      >
+                        <span>{formatMessageTime(msg.created_at)}</span>
+                        {isSender && (
+                          <span>{msg.is_read ? '✓✓ Terbaca' : '✓ Terkirim'}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {typingUser && (
+              <div className="flex justify-start mt-1">
+                <div className="bg-white rounded-2xl rounded-bl-sm px-3 py-2 shadow-sm">
+                  <div className="flex gap-1 items-center">
+                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" />
+                    <span
+                      className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"
+                      style={{ animationDelay: '0.15s' }}
+                    />
+                    <span
+                      className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"
+                      style={{ animationDelay: '0.3s' }}
+                    />
+                  </div>
+                  <p className="text-[10px] text-gray-500 mt-1">
+                    {typingUser.userName} sedang mengetik…
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </>
+        )}
+      </div>
+
+      {/* Image Preview Modal */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div className="relative max-w-[95vw] max-h-[95vh]">
+            <button
+              className="absolute -top-8 right-0 text-white text-2xl"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPreviewImage(null);
+              }}
+            >
+              ✕
+            </button>
+            <img
+              src={previewImage}
+              className="max-w-[95vw] max-h-[90vh] rounded-lg shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Input Area */}
+      <div className="border-t border-gray-200 bg-white px-3 md:px-4 py-3 sticky bottom-0 left-0 w-full">
+        {!chatFlagEnabled && (
+          <div className="mb-2 text-xs text-red-600 bg-red-50 border border-red-100 rounded-md px-2 py-1.5">
+            Fitur chat sedang dinonaktifkan
+          </div>
+        )}
+
+        <form
+          onSubmit={handleSendMessage}
+          className="flex items-center gap-3 w-full"
+        >
+          {/* Upload button */}
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={sending || !chatFlagEnabled}
+            className="shrink-0 w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
+            title="Kirim gambar"
+          >
+            <svg
+              className="w-5 h-5 text-gray-600"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path
+                d="M4 16l3.5-4.5 2.5 3 3-4 3 4.5M4 4h12v12H4z"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+
+          {/* INPUT */}
+          <div className="flex-1">
+            <input
+              type="text"
+              value={newMessage}
+              onChange={(e) => {
+                setNewMessage(e.target.value);
+                handleTyping(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage(e as any);
+                }
+              }}
+              placeholder={chatFlagEnabled ? 'Tulis pesan…' : 'Chat dinonaktifkan'}
+              disabled={sending || !chatFlagEnabled}
+              className="
+                w-full
+                px-4 py-2
+                rounded-full
+                bg-gray-100
+                text-gray-800
+                text-sm
+                border border-gray-300
+                focus:outline-none
+                focus:ring-2
+                focus:ring-emerald-500
+                transition
+              "
+            />
+          </div>
+
+          {/* Send button */}
+          <button
+            type="submit"
+            disabled={!newMessage.trim() || sending || !chatFlagEnabled}
+            className="
+              shrink-0 w-10 h-10 rounded-full
+              bg-emerald-500 text-white
+              flex items-center justify-center
+              hover:bg-emerald-600
+              disabled:bg-gray-300 disabled:cursor-not-allowed
+              transition
+            "
+          >
+            {sending ? (
+              <span className="animate-spin text-xs">⏳</span>
+            ) : (
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M4 10l12-6-3.5 6L16 16 4 10z"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default ChatPanel;
