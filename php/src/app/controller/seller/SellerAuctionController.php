@@ -117,12 +117,14 @@ class SellerAuctionController {
             }
 
             // Validate start time (must be at least 1 hour from now)
-            $startDateTime = new DateTime($startTime);
-            $startDateTime->setTimezone(new DateTimeZone('UTC'));
-            $minStartTime = new DateTime();
-            $minStartTime->add(new DateInterval('PT1H'));
+            $startDateTime = new DateTime($startTime, new DateTimeZone('Asia/Jakarta'));
+            $startDateTimeUTC = clone $startDateTime;
+            $startDateTimeUTC->setTimezone(new DateTimeZone('UTC'));
+            $nowWIB = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
+            $minStartTimeWIB = clone $nowWIB;
+            $minStartTimeWIB->add(new DateInterval('PT1H'));
 
-            if ($startDateTime < $minStartTime) {
+            if ($startDateTime < $minStartTimeWIB) {
                 $this->pdo->rollBack();
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Start time must be at least 1 hour from now']);
@@ -140,7 +142,7 @@ class SellerAuctionController {
                 ':quantity' => $quantity,
                 ':starting_price' => $startingPrice,
                 ':min_increment' => $minIncrement,
-                ':start_time' => $startDateTime->format('Y-m-d H:i:s')
+                ':start_time' => $startDateTimeUTC->format('Y-m-d H:i:s')
             ]);
 
             $auctionId = $insertStmt->fetchColumn();
