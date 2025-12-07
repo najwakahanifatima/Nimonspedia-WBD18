@@ -308,25 +308,33 @@ function displayProducts(products) {
 
     products.forEach(product => {
         const row = document.createElement('tr');
-
-        const image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
-            ? product.main_image_path 
-            : `/public/uploads/products/${product.main_image_path || 'placeholder.jpg'}`;
         
+        // apakah produk sedang dlm lelang
+        const isInAuction = product.auction_status === 'active' || product.auction_status === 'scheduled';
+        
+        // Product info dengan badge lelang
         const imageHtml = product.main_image_path 
-            ? `<img src="${image_path}" alt="${product.product_name}" class="product-image">`
-            : `<div class="product-image-placeholder">No Image</div>`;
+            ? `<img src="${product.main_image_path}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">`
+            : `<div style="width: 50px; height: 50px; background: #eee; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px;">No Image</div>`;
         
-        const categoriesDisplay = product.categories || 'Uncategorized';
+        const auctionBadge = isInAuction 
+        ? `<span class="auction-badge ${product.auction_status === 'active' ? 'auction-live' : 'auction-scheduled'}">
+            ${product.auction_status === 'active' 
+                ? '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="currentColor"/></svg> Dalam Lelang' 
+                : 'Dalam Lelang'}
+            </span>` 
+        : '';
         
         row.innerHTML = `
             <td class="col-product">
                 <div class="product-info">
                     ${imageHtml}
                     <div class="product-details">
-                        <div class="product-name">${escapeHtml(product.product_name)}</div>
-                        <div class="product-id">ID: ${product.product_id}</div>
-                        <div class="product-categories">${escapeHtml(categoriesDisplay)}</div>
+                        <div class="product-name">
+                            ${product.product_name}
+                            ${auctionBadge}
+                        </div>
+                        <div class="product-category">${product.categories || 'Uncategorized'}</div>
                     </div>
                 </div>
             </td>
@@ -337,16 +345,39 @@ function displayProducts(products) {
                 <span class="price-value">Rp${new Intl.NumberFormat('id-ID').format(product.price)}</span>
             </td>
             <td class="col-actions">
-                <button class="action-btn edit-btn" onclick="editProduct(${product.product_id})" title="Edit">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <path d="M11.5 1.5L14.5 4.5M1 15H3L12 6L9 3L1 11V15Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </button>
-                <button class="action-btn delete-btn" onclick="deleteProduct(${product.product_id})" title="Delete">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <path d="M2 4H14M6.5 7V12M9.5 7V12M3 4L4 13C4 13.5304 4.21071 14.0391 4.58579 14.4142C4.96086 14.7893 5.46957 15 6 15H10C10.5304 15 11.0391 14.7893 11.4142 14.4142C11.7893 14.0391 12 13.5304 12 13L13 4M5 4V2.5C5 2.23478 5.10536 1.98043 5.29289 1.79289C5.48043 1.60536 5.73478 1.5 6 1.5H10C10.2652 1.5 10.5196 1.60536 10.7071 1.79289C10.8946 1.98043 11 2.23478 11 2.5V4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </button>
+            ${isInAuction 
+                ? `
+                    <button class="action-btn view-auction-btn" onclick="viewAuction(${product.auction_id})" title="Lihat Lelang">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M8 3C4.5 3 1.73 5.11 1 8c.73 2.89 3.5 5 7 5s6.27-2.11 7-5c-.73-2.89-3.5-5-7-5z" stroke="currentColor" stroke-width="1.5"/>
+                            <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+                    
+                    <button class="action-btn delete-btn" onclick="cancelAuction(${product.auction_id}, ${product.product_id})" title="Cancel Lelang">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                `
+                : `
+                    <button class="action-btn edit-btn" onclick="editProduct(${product.product_id})" title="Edit">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M11.333 2A2.827 2.827 0 0 1 14 4.667L5.5 13.167l-4.167.833.833-4.167L11.333 2Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <button class="action-btn delete-btn" onclick="deleteProduct(${product.product_id})" title="Hapus">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M2 4h12M5.333 4V2.667a1.333 1.333 0 0 1 1.334-1.334h2.666a1.333 1.333 0 0 1 1.334 1.334V4m2 0v9.333a1.333 1.333 0 0 1-1.334 1.334H4.667a1.333 1.333 0 0 1-1.334-1.334V4h9.334Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <button class="action-btn auction-btn" onclick="startAuction(${product.product_id})" title="Jadikan Lelang">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                `
+            }
             </td>
         `;
         tbody.appendChild(row);
@@ -483,3 +514,347 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// Function untuk mulai auction
+function startAuction(productId) {
+    // Fetch product detail
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/seller/products/${productId}`, true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    showAuctionModal(data.data);
+                } else {
+                    showError('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Network error');
+            }
+        } else {
+            showError('HTTP Error: ' + xhr.status);
+        }
+    };
+    
+    xhr.onerror = function() {
+        showError('Network error');
+    };
+    
+    xhr.send();
+}
+
+// Function untuk view auction
+function viewAuction(auctionId) {
+    // Langsung redirect ke auction detail page
+    window.location.href = `/auctions/${auctionId}`;
+}
+
+// Function untuk cancel/stop auction
+function cancelAuction(auctionId, productId) {
+    if (!confirm('Apakah Anda yakin ingin membatalkan lelang ini?')) {
+        return;
+    }
+
+    const xhr = new XMLHttpRequest();
+    
+    xhr.open('GET', `/api/buyer/auctions/${auctionId}`, true);
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    const hasBids = data.data.bid_count > 0;
+                    
+                    if (hasBids) {
+                        if (confirm('Lelang ini sudah memiliki bid. Lelang akan dihentikan dan pemenang akan ditentukan. Lanjutkan?')) {
+                            stopAuction(auctionId);
+                        }
+                    } else {
+                        executeCancelAuction(auctionId);
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to check auction status');
+            }
+        }
+    };
+    
+    xhr.onerror = function() {
+        showError('Network error');
+    };
+    
+    xhr.send();
+}
+
+// Helper function to execute cancel
+function executeCancelAuction(auctionId) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/seller/auctions/${auctionId}/cancel`, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    showSuccess('Lelang berhasil dibatalkan!');
+                    loadProducts(); 
+                    loadProductCounts(); 
+                } else {
+                    showError('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Network error');
+            }
+        } else {
+            showError('HTTP Error: ' + xhr.status);
+        }
+    };
+    
+    xhr.onerror = function() {
+        showError('Network error');
+    };
+    
+    xhr.send();
+}
+
+// Helper function to stop auction
+function stopAuction(auctionId) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/seller/auctions/${auctionId}/stop`, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    showSuccess('Lelang berhasil dihentikan! Order dibuat untuk pemenang.');
+                    loadProducts(); 
+                    loadProductCounts(); 
+                } else {
+                    showError('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Network error');
+            }
+        } else {
+            showError('HTTP Error: ' + xhr.status);
+        }
+    };
+    
+    xhr.onerror = function() {
+        showError('Network error');
+    };
+    
+    xhr.send();
+}
+
+// Make function global
+window.cancelAuction = cancelAuction;
+
+// Function untuk show modal create auction
+function showAuctionModal(product) {
+    const modal = document.createElement('div');
+    modal.className = 'auction-modal';
+    modal.id = 'auctionModal';
+    
+    // Get current datetime untuk min value
+    const now = new Date();
+    const minDateTime = now.toISOString().slice(0, 16);
+    
+    modal.innerHTML = `
+        <div class="modal-overlay" onclick="closeAuctionModal()"></div>
+        <div class="modal-content-large">
+            <button class="modal-close-btn" onclick="closeAuctionModal()" type="button">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            
+            <div class="modal-header">
+                <h2>Buat Lelang</h2>
+                <p class="modal-subtitle">Produk: <strong>${product.product_name}</strong></p>
+            </div>
+            
+            <div class="modal-body">
+                <form id="auctionForm">
+                    <input type="hidden" name="product_id" value="${product.product_id}">
+                    
+                    <div class="form-group">
+                        <label for="start_time" class="form-label">
+                            Waktu Mulai Lelang
+                        </label>
+                        <input 
+                            type="datetime-local" 
+                            id="start_time" 
+                            name="start_time" 
+                            min="${minDateTime}" 
+                            class="form-input"
+                            required
+                        >
+                        <small class="form-hint">Minimal waktu sekarang</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="quantity" class="form-label">
+                            Kuantitas yang Dilelang
+                        </label>
+                        <input 
+                            type="number" 
+                            id="quantity" 
+                            name="quantity" 
+                            min="1" 
+                            max="${product.stock}" 
+                            value="1" 
+                            class="form-input"
+                            required
+                        >
+                        <small class="form-hint">Stok tersedia: ${product.stock}</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="starting_price" class="form-label">
+                            Starting Price
+                        </label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input 
+                                type="number" 
+                                id="starting_price" 
+                                name="starting_price" 
+                                min="1000" 
+                                placeholder="10000"
+                                class="form-input-with-prefix"
+                                required
+                            >
+                        </div>
+                        <small class="form-hint">Minimal Rp 1000</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="min_increment" class="form-label">
+                            Minimum Increment
+                        </label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input 
+                                type="number" 
+                                id="min_increment" 
+                                name="min_increment" 
+                                min="1000" 
+                                value="1000" 
+                                placeholder="1000"
+                                class="form-input-with-prefix"
+                                required
+                            >
+                        </div>
+                        <small class="form-hint">Minimal kenaikan bid per lelang</small>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" class="btn-cancel" onclick="closeAuctionModal()">
+                            Batal
+                        </button>
+                        <button type="submit" class="btn-submit">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            Buat Lelang
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Prevent body scroll when modal open
+    document.body.style.overflow = 'hidden';
+    
+    // Store handler for cleanup
+    modal.dataset.escHandler = 'true';
+    
+    // Add event listener untuk form submission
+    document.getElementById('auctionForm').addEventListener('submit', handleAuctionSubmit);
+}
+
+// Function untuk handle auction form submit
+function handleAuctionSubmit(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Membuat Lelang...';
+    
+    const data = {};
+    formData.forEach((value, key) => {
+        data[key] = value;
+    });
+    
+    console.log('Sending auction data:', data); 
+    
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/seller/auctions', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    
+    xhr.onload = function() {
+        if (xhr.status === 200 || xhr.status === 201) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    showSuccess('Lelang berhasil dibuat!');
+                    closeAuctionModal();
+                    loadProducts();
+                } else {
+                    showError('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Network error');
+            }
+        } else {
+            try {
+                const errorData = JSON.parse(xhr.responseText);
+                showError('Error: ' + (errorData.message || xhr.statusText));
+            } catch (e) {
+                showError('HTTP Error: ' + xhr.status);
+            }
+        }
+        
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Buat Lelang';
+    };
+    
+    xhr.onerror = function() {
+        showError('Network error');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Buat Lelang';
+    };
+    
+    xhr.send(JSON.stringify(data));
+}
+
+// Function untuk close modal
+function closeAuctionModal() {
+    const modal = document.getElementById('auctionModal');
+    if (modal) {
+        modal.remove();
+        document.body.style.overflow = ''; 
+    }
+}
+
+// Make functions global
+window.startAuction = startAuction;
+window.viewAuction = viewAuction;
+window.closeAuctionModal = closeAuctionModal;

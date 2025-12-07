@@ -62,6 +62,14 @@ switch ($uri) {
         $_SERVER['PATH_INFO'] = str_replace('/api/seller/orders', '', $uri);
         require __DIR__ . '/app/controller/seller/OrderController.php';
         break;
+    case (preg_match('/^\/api\/seller\/auctions/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/seller/auctions', '', $uri);
+        require __DIR__ . '/app/controller/seller/SellerAuctionController.php';
+        break;
+    case (preg_match('/^\/api\/buyer\/auctions/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/buyer/auctions', '', $uri);
+        require __DIR__ . '/app/controller/buyer/BuyerAuctionController.php';
+        break;
     
     // Seller view routes
     case '/seller/dashboard':
@@ -92,6 +100,16 @@ switch ($uri) {
         } else {
             error_log("Guest file not found: $file");
             echo "Guest file not found: $file";
+        }
+        break;
+    case (preg_match('/^\/auctions(\/\d+)?$/', $uri) ? true : false):
+        // Serve React app for auction pages
+        $reactIndexPath = __DIR__ . '/../react/dist/index.html';
+        if (file_exists($reactIndexPath)) {
+            require $reactIndexPath;
+        } else {
+            http_response_code(404);
+            echo "React build not found. Run: cd react && npm run build";
         }
         break;
     case '/product':

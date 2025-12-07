@@ -142,7 +142,7 @@ function setupCategoryDropdown() {
     const categoryApplyBtn = document.getElementById('categoryApplyBtn');
 
     if (!dropdownBtn || !dropdownContent) {
-        console.error('❌ Category dropdown elements not found');
+        console.error('Category dropdown elements not found');
         return;
     }
 
