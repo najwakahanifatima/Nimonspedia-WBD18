@@ -126,6 +126,17 @@ try {
     $_SESSION['role'] = $user['role'];
     $_SESSION['name'] = $user['name'];
 
+    if ($user['role'] === 'SELLER') {
+        $stmtStore = $pdo->prepare('SELECT store_id FROM store WHERE user_id = ? LIMIT 1');
+        $stmtStore->execute([$user['user_id']]);
+        $store = $stmtStore->fetch(PDO::FETCH_ASSOC);
+
+        if ($store) {
+            $_SESSION['store_id'] = $store['store_id'];
+        }
+    }
+
+
     echo json_encode([
         'success' => true,
         'message' => 'Store registration successful',
