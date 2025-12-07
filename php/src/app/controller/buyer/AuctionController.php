@@ -14,6 +14,15 @@ class BuyerAuctionController {
 
     public function listAuctions(): void {
         try {
+            $updateStmt = $this->pdo->prepare("
+                UPDATE auctions 
+                SET status = 'active', 
+                    end_time = NOW() + INTERVAL '15 seconds'
+                WHERE status = 'scheduled' 
+                AND start_time <= NOW()
+            ");
+            $updateStmt->execute();
+            
             $status = $_GET['status'] ?? 'active';
             $search = trim($_GET['search'] ?? '');
             $page = max(1, (int)($_GET['page'] ?? 1));
@@ -135,6 +144,15 @@ class BuyerAuctionController {
      */
     public function getAuctionDetail(int $auctionId): void {
         try {
+            $updateStmt = $this->pdo->prepare("
+                UPDATE auctions 
+                SET status = 'active', 
+                    end_time = NOW() + INTERVAL '15 seconds'
+                WHERE status = 'scheduled' 
+                  AND start_time <= NOW()
+            ");
+            $updateStmt->execute();
+            
             // Get auction info
             $stmt = $this->pdo->prepare('
                 SELECT 
@@ -156,8 +174,10 @@ class BuyerAuctionController {
                     s.store_logo_path,
                     (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
                     CASE 
-                        WHEN a.status = \'active\' THEN 
+                        WHEN a.status = \'active\' THEN
                             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
+                        WHEN a.status = \'scheduled\' THEN
+                            GREATEST(0, EXTRACT(EPOCH FROM (a.start_time - NOW())))::INTEGER
                         ELSE 0
                     END as seconds_remaining
                 FROM auctions a
@@ -167,74 +187,64 @@ class BuyerAuctionController {
             ');
             $stmt->execute([':auction_id' => $auctionId]);
             $auction = $stmt->fetch(PDO::FETCH_ASSOC);
-
+            
             if (!$auction) {
                 http_response_code(404);
                 echo json_encode(['success' => false, 'message' => 'Auction not found']);
                 return;
             }
-
+            
             // Format image paths
             if ($auction['main_image_path'] && !str_starts_with($auction['main_image_path'], '/public/')) {
                 $auction['main_image_path'] = '/public/uploads/products/' . $auction['main_image_path'];
             }
             if ($auction['store_logo_path'] && !str_starts_with($auction['store_logo_path'], '/public/')) {
-                $auction['store_logo_path'] = '/public/uploads/store_logo/' . $auction['store_logo_path'];
+                $auction['store_logo_path'] = '/public/uploads/products/' . $auction['store_logo_path'];
             }
-
-            // Get bid history (latest 10)
-            $bidStmt = $this->pdo->prepare('
-                SELECT 
-                    ab.bid_id,
-                    ab.bidder_id,
-                    u.name as bidder_name,
-                    ab.bid_amount,
-                    ab.bid_time
-                FROM auction_bids ab
-                JOIN "user" u ON ab.bidder_id = u.user_id
-                WHERE ab.auction_id = :auction_id
-                ORDER BY ab.bid_amount DESC, ab.bid_time ASC
-                LIMIT 10
-            ');
-            $bidStmt->execute([':auction_id' => $auctionId]);
-            $bids = $bidStmt->fetchAll(PDO::FETCH_ASSOC);
-
-            // Mask bidder names (privacy) except current user
-            $currentUserId = $_SESSION['user_id'] ?? null;
-            foreach ($bids as &$bid) {
-                $bid['bid_amount'] = (int)$bid['bid_amount'];
-                if ($bid['bidder_id'] != $currentUserId) {
-                    // Mask name: "John Doe" -> "Jo****"
-                    $bid['bidder_name'] = substr($bid['bidder_name'], 0, 2) . '****';
-                } else {
-                    $bid['bidder_name'] = $bid['bidder_name'] . ' (Anda)';
-                }
-                $bid['is_you'] = ($bid['bidder_id'] == $currentUserId);
-            }
-
-            // Get total unique bidders
-            $bidderStmt = $this->pdo->prepare('
-                SELECT COUNT(DISTINCT bidder_id) FROM auction_bids WHERE auction_id = :auction_id
-            ');
-            $bidderStmt->execute([':auction_id' => $auctionId]);
-            $totalBidders = (int)$bidderStmt->fetchColumn();
-
-            // Cast types
+            
+            // Convert to integers
             $auction['bid_count'] = (int)$auction['bid_count'];
             $auction['starting_price'] = (int)$auction['starting_price'];
             $auction['current_price'] = (int)$auction['current_price'];
             $auction['min_increment'] = (int)$auction['min_increment'];
             $auction['quantity'] = (int)$auction['quantity'];
             $auction['seconds_remaining'] = (int)$auction['seconds_remaining'];
+            
+            // Get bid history
+            $bidStmt = $this->pdo->prepare('
+                SELECT 
+                    ab.bid_id,
+                    ab.bidder_id,
+                    ab.bid_amount,
+                    ab.bid_time,
+                    u.name as bidder_name
+                FROM auction_bids ab
+                JOIN "user" u ON ab.bidder_id = u.user_id
+                WHERE ab.auction_id = :auction_id
+                ORDER BY ab.bid_amount DESC, ab.bid_time DESC
+            ');
+            $bidStmt->execute([':auction_id' => $auctionId]);
+            $bids = $bidStmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Add is_you flag if user is logged in
+            $currentUserId = $_SESSION['user_id'] ?? null;
+            foreach ($bids as &$bid) {
+                $bid['is_you'] = ($currentUserId && $bid['bidder_id'] == $currentUserId);
+                $bid['bid_amount'] = (int)$bid['bid_amount'];
+            }
+            
+            // Count total unique bidders
+            $totalBidders = count(array_unique(array_column($bids, 'bidder_id')));
+            
             $auction['total_bidders'] = $totalBidders;
             $auction['bid_history'] = $bids;
-
+            
             // Check if current user is the highest bidder
             $auction['is_winning'] = false;
             if ($currentUserId && count($bids) > 0) {
                 $auction['is_winning'] = ($bids[0]['bidder_id'] == $currentUserId);
             }
-
+            
             // Get current user balance
             $auction['user_balance'] = null;
             if ($currentUserId) {
@@ -245,9 +255,9 @@ class BuyerAuctionController {
 
             echo json_encode([
                 'success' => true,
-                'data' => $auction
+                'data' => $auction  // ← Single object, bukan array
             ]);
-
+            
         } catch (Exception $e) {
             http_response_code(500);
             echo json_encode([
@@ -499,49 +509,64 @@ try {
     $method = $_SERVER['REQUEST_METHOD'];
     $controller = new BuyerAuctionController();
 
-    // Parse path: /api/buyer/auctions/{id}/bid
+    // Parse path: /api/buyer/auctions/{id}/bid atau /api/buyer/auctions/{id} atau /api/buyer/auctions
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    $pathParts = explode('/', trim($path, '/'));
-
-    // Extract auction_id if present
+    
+    // Remove /api/buyer/auctions prefix
+    $cleanPath = preg_replace('#^/api/buyer/auctions#', '', $path);
+    $pathParts = array_values(array_filter(explode('/', $cleanPath)));
+    
+    error_log("=== BUYER AUCTION ROUTING ===");
+    error_log("Method: $method");
+    error_log("Original Path: $path");
+    error_log("Clean Path: $cleanPath");
+    error_log("Path Parts: " . json_encode($pathParts));
+    
+    // Extract auction_id and action
     $auctionId = null;
     $action = null;
-
-    // Path pattern: api/buyer/auctions/{id}/bid or api/buyer/auctions/{id}
+    
     foreach ($pathParts as $i => $part) {
-        if ($part === 'auctions' && isset($pathParts[$i + 1]) && is_numeric($pathParts[$i + 1])) {
-            $auctionId = (int)$pathParts[$i + 1];
-            if (isset($pathParts[$i + 2])) {
-                $action = $pathParts[$i + 2];
+        if (is_numeric($part)) {
+            $auctionId = (int)$part;
+            // Check next element for action (bid)
+            if (isset($pathParts[$i + 1]) && $pathParts[$i + 1] === 'bid') {
+                $action = 'bid';
             }
             break;
         }
     }
-
+    
+    error_log("Parsed Auction ID: " . ($auctionId ?? 'NULL'));
+    error_log("Parsed Action: " . ($action ?? 'NULL'));
+    
     switch ($method) {
         case 'GET':
             if ($auctionId) {
+                error_log("Calling getAuctionDetail($auctionId)");
                 $controller->getAuctionDetail($auctionId);
             } else {
+                error_log("Calling listAuctions()");
                 $controller->listAuctions();
             }
             break;
-
+            
         case 'POST':
             if ($auctionId && $action === 'bid') {
+                error_log("Calling placeBid($auctionId)");
                 $controller->placeBid($auctionId);
             } else {
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Invalid action']);
             }
             break;
-
+            
         default:
             http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     }
-
 } catch (Exception $e) {
+    error_log("ROUTING ERROR: " . $e->getMessage());
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Server error: ' . $e->getMessage()]);
 }

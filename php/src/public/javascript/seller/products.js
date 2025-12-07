@@ -543,31 +543,9 @@ function startAuction(productId) {
 }
 
 // Function untuk view auction
-function viewAuction(productId) {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', `/api/seller/products/${productId}`, true);
-    
-    xhr.onload = function() {
-        if (xhr.status === 200) {
-            try {
-                const data = JSON.parse(xhr.responseText);
-                if (data.success && data.data.auction_id) {
-                    window.location.href = `/auctions/${data.data.auction_id}`;
-                } else {
-                    showError('Auction not found for this product');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                showError('Failed to load auction');
-            }
-        }
-    };
-    
-    xhr.onerror = function() {
-        showError('Network error');
-    };
-    
-    xhr.send();
+function viewAuction(auctionId) {
+    // Langsung redirect ke auction detail page
+    window.location.href = `/auctions/${auctionId}`;
 }
 
 // Function untuk cancel/stop auction
@@ -748,7 +726,6 @@ function handleAuctionSubmit(e) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Membuat Lelang...';
     
-    // ✅ ADD: Convert to object and log
     const data = {};
     formData.forEach((value, key) => {
         data[key] = value;
@@ -779,7 +756,6 @@ function handleAuctionSubmit(e) {
                 showError('Network error');
             }
         } else {
-            // ✅ IMPROVE: Show actual error message
             try {
                 const errorData = JSON.parse(xhr.responseText);
                 showError('Error: ' + (errorData.message || xhr.statusText));

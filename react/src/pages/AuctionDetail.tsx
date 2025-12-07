@@ -74,6 +74,11 @@ const AuctionDetailPage: React.FC = () => {
         try {
             const response = await auctionService.getAuctionDetail(auctionId);
             if (response.success) {
+                if (!response.data) {
+                    setError('Auction not found');
+                    setLoading(false);
+                    return;
+                }
                 setAuction(response.data);
                 setTimeRemaining(response.data.seconds_remaining);
                 // Set initial bid amount
@@ -291,7 +296,7 @@ const AuctionDetailPage: React.FC = () => {
                             >
                                 <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
                                     <span className="text-teal-600 font-bold">
-                                        {auction.store_name.charAt(0).toUpperCase()}
+                                        {(auction?.store_name || 'U').charAt(0).toUpperCase()}
                                     </span>
                                 </div>
                                 <span className="font-medium text-gray-900">{auction.store_name}</span>
@@ -302,7 +307,7 @@ const AuctionDetailPage: React.FC = () => {
                                 <h3 className="text-lg font-semibold mb-2">Deskripsi</h3>
                                 <div
                                     className="text-gray-600"
-                                    dangerouslySetInnerHTML={{ __html: auction.description || 'Tidak ada deskripsi' }}
+                                    dangerouslySetInnerHTML={{ __html: (auction?.description || '').length > 0 ? auction.description : 'Tidak ada deskripsi' }}
                                 />
                             </div>
                         </div>
