@@ -59,6 +59,26 @@ const AuctionDetailPage: React.FC = () => {
             }
         });
 
+        socketConnection.on('auction-started', (data: { auction_id: number }) => {
+            if (data.auction_id === auctionId) {
+                console.log('Auction started! Auto-updating UI...');
+                
+                // Update status immediately
+                setAuction((prev) => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        status: 'active',
+                        seconds_remaining: 15, // Reset to 15 seconds
+                    };
+                });
+                setTimeRemaining(15);
+                
+                // Fetch full data
+                fetchAuction();
+            }
+        });
+
         setSocket(socketConnection);
 
         return () => {
@@ -104,12 +124,20 @@ const AuctionDetailPage: React.FC = () => {
 
     // Countdown timer
     useEffect(() => {
-        if (!auction || auction.status !== 'active') return;
+        if (!auction) return;
+        
+        // Only run timer for active or scheduled auctions
+        if (auction.status !== 'active' && auction.status !== 'scheduled') return;
 
         const interval = setInterval(() => {
             setTimeRemaining((prev) => {
                 if (prev <= 0) {
-                    fetchAuction(); // Refresh when timer ends
+                    console.log('Timer expired, refreshing auction status...');
+                    
+                    // For scheduled: auction should start
+                    // For active: auction should end
+                    fetchAuction();
+                    
                     return 0;
                 }
                 return prev - 1;
@@ -118,6 +146,20 @@ const AuctionDetailPage: React.FC = () => {
 
         return () => clearInterval(interval);
     }, [auction?.status, fetchAuction]);
+
+    useEffect(() => {
+        if (!auction) return;
+        
+        // Only for scheduled auctions near start time
+        if (auction.status === 'scheduled' && timeRemaining <= 60) {
+            const checkInterval = setInterval(() => {
+                console.log('🔄 Checking if auction has started...');
+                fetchAuction();
+            }, 3000);
+
+            return () => clearInterval(checkInterval);
+        }
+    }, [auction?.status, timeRemaining, fetchAuction]);
 
     // Place bid handler
     const handlePlaceBid = async () => {
@@ -171,8 +213,6 @@ const AuctionDetailPage: React.FC = () => {
                 // Set new minimum bid
                 const newMinBid = amount + auction.min_increment;
                 setBidAmount(newMinBid.toString());
-            } else {
-                setBidError(response?.message || 'Failed to place bid');
             }
         } catch (err: any) {
             const errorMessage = 
@@ -214,6 +254,14 @@ const AuctionDetailPage: React.FC = () => {
     };
 
     const getTimerColor = (): string => {
+        // For scheduled auctions
+        if (auction?.status === 'scheduled') {
+            if (timeRemaining <= 30) return 'bg-orange-500';
+            if (timeRemaining <= 60) return 'bg-amber-500';
+            return 'bg-blue-600';
+        }
+        
+        // For active auctions
         if (timeRemaining <= 15) return 'bg-red-500';
         if (timeRemaining <= 60) return 'bg-orange-500';
         return 'bg-teal-600';
@@ -334,7 +382,7 @@ const AuctionDetailPage: React.FC = () => {
                         {/* Timer & Price */}
                         <div className="bg-white rounded-xl shadow-md p-6">
                             {/* Countdown Timer */}
-                            {auction.status === 'active' && (
+                            {(auction.status === 'active' || auction.status === 'scheduled') && (
                                 <div
                                     className={`${getTimerColor()} text-white rounded-lg p-4 mb-6 text-center ${
                                         timeRemaining <= 15 ? 'animate-pulse' : ''
@@ -388,10 +436,22 @@ const AuctionDetailPage: React.FC = () => {
 
                             {/* Bid Input */}
                             {auction.status === 'ended' ? (
-                                    <div className="bg-gray-100 rounded-lg p-4 text-center">
-                                        <p className="text-gray-600 font-semibold">Lelang telah berakhir</p>
-                                    </div>
-                                ) : canBid && (
+                                <div className="bg-gray-100 rounded-lg p-4 text-center">
+                                    <p className="text-gray-600 font-semibold">Lelang telah berakhir</p>
+                                </div>
+                            ) : auction.status === 'scheduled' ? (
+                                <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 text-center">
+                                    <p className="text-blue-900 font-semibold mb-2">
+                                        Lelang Belum Dimulai
+                                    </p>
+                                    <p className="text-sm text-blue-700">
+                                        {timeRemaining <= 60 
+                                            ? 'Segera dimulai! Bersiaplah untuk bid...' 
+                                            : `Dimulai dalam ${formatTime(timeRemaining)}`
+                                        }
+                                    </p>
+                                </div>
+                            ) : canBid && (
                                 <div className="space-y-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">

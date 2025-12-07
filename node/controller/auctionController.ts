@@ -160,6 +160,37 @@ auctionController.post('/:id/bid', async (c) => {
   }
 });
 
+// POST /api/auctions/emit-started - Trigger auction start event
+auctionController.post('/emit-started', async (c) => {
+  try {
+      const body = await c.req.json();
+      const { auction_id } = body;
+
+      if (!io) {
+          return c.json({ success: false, message: 'Socket.IO not initialized' }, 500);
+      }
+
+      // Emit to auction detail room
+      io.to(`auction-${auction_id}`).emit('auction-started', {
+          auction_id,
+      });
+
+      // Emit to auction list
+      io.to('auction-list').emit('auction-started', {
+          auction_id,
+      });
+
+      console.log(`Auction ${auction_id} started event emitted`);
+
+      return c.json({ success: true });
+  } catch (error) {
+      return c.json({
+          success: false,
+          message: error instanceof Error ? error.message : 'Server error',
+      }, 500);
+  }
+});
+
 auctionController.post('/emit-ended', async (c) => {
   try {
       const body = await c.req.json();

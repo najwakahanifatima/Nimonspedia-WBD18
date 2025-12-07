@@ -283,6 +283,7 @@ class BuyerAuctionController {
                   AND start_time <= NOW()
             ");
             $updateStmt->execute();
+            $this->emitAuctionStarted($auctionId);
             
             // Get auction info
             $stmt = $this->pdo->prepare('
@@ -644,6 +645,30 @@ class BuyerAuctionController {
         } catch (Exception $e) {
             // Log error but don't fail the bid
             error_log('Failed to emit socket event: ' . $e->getMessage());
+        }
+    }
+
+    private function emitAuctionStarted($auctionId) {
+        try {
+            $data = json_encode([
+                'auction_id' => $auctionId
+            ]);
+    
+            $ch = curl_init('http://nodejs:3000/api/auctions/emit-started');
+            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json',
+                'Content-Length: ' . strlen($data)
+            ]);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 2);
+            curl_exec($ch);
+            curl_close($ch);
+            
+            error_log("Auction started event emitted for auction $auctionId");
+        } catch (Exception $e) {
+            error_log("Failed to emit auction started: " . $e->getMessage());
         }
     }
 
