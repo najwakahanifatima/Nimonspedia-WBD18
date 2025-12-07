@@ -84,6 +84,7 @@ class BuyerAuctionController {
             $this->createOrderForWinner($auction, $winner);
     
             $this->pdo->commit();
+            $this->emitAuctionEnded($auctionId, $auction['product_id'], $winner['bidder_id'] ?? null);
             error_log("Auction $auctionId auto-ended with winner");
     
         } catch (Exception $e) {
@@ -645,6 +646,32 @@ class BuyerAuctionController {
             error_log('Failed to emit socket event: ' . $e->getMessage());
         }
     }
+
+    private function emitAuctionEnded($auctionId, $productId, $winnerId) {
+        try {
+            $data = json_encode([
+                'auction_id' => $auctionId,
+                'product_id' => $productId,
+                'winner_id' => $winnerId
+            ]);
+    
+            $ch = curl_init('http://nodejs:3000/api/auctions/emit-ended');
+            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json',
+                'Content-Length: ' . strlen($data)
+            ]);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 2);
+            curl_exec($ch);
+            curl_close($ch);
+            
+            error_log("Auction ended event emitted for auction $auctionId");
+        } catch (Exception $e) {
+            error_log("Failed to emit auction ended: " . $e->getMessage());
+        }
+    }
 }
 
 // ===============================
@@ -696,18 +723,26 @@ try {
             }
             break;
             
-            case 'POST':
-                if (isset($pathParts[1]) && $pathParts[1] === 'bid') {
-                    // POST /api/buyer/auctions/{id}/bid
-                    $controller->placeBid($auctionId);
-                } elseif (isset($pathParts[1]) && $pathParts[1] === 'finalize') {
-                    // ✅ POST /api/buyer/auctions/{id}/finalize
-                    $controller->finalizeAuction($auctionId);
-                } else {
-                    http_response_code(400);
-                    echo json_encode(['success' => false, 'message' => 'Invalid action. Use /bid or /finalize']);
-                }
+        case 'POST':
+            if (!$auctionId) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Auction ID required for POST']);
                 break;
+            }
+            
+            if ($action === 'bid') {
+                error_log("Calling placeBid($auctionId)");
+                $controller->placeBid($auctionId);
+            } elseif ($action === 'finalize') {
+                error_log("Calling finalizeAuction($auctionId)");
+                http_response_code(501);
+                echo json_encode(['success' => false, 'message' => 'Finalize not implemented yet']);
+            } else {
+                error_log("Invalid action: " . ($action ?? 'NULL'));
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Invalid action. Use /bid or /finalize']);
+            }
+            break;
             
         default:
             http_response_code(405);

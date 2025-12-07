@@ -24,7 +24,7 @@ const AuctionDetailPage: React.FC = () => {
     // Initialize WebSocket
     useEffect(() => {
         if (!auctionId) return;
-
+        
         const socketConnection = io(window.location.origin, {
             path: '/socket.io/',
             withCredentials: true,
@@ -123,6 +123,18 @@ const AuctionDetailPage: React.FC = () => {
     const handlePlaceBid = async () => {
         if (!auction || !bidAmount) return;
 
+        if (timeRemaining <= 0) {
+            setBidError('Waktu lelang habis');
+            fetchAuction();
+            return;
+        }
+
+        if (auction.status !== 'active') {
+            setBidError('Lelang sudah berakhir');
+            fetchAuction();
+            return;
+        }
+
         const amount = parseInt(bidAmount);
         const minBid = Math.max(auction.current_price + auction.min_increment, auction.starting_price);
 
@@ -142,7 +154,7 @@ const AuctionDetailPage: React.FC = () => {
 
         try {
             const response = await auctionService.placeBid(auctionId, amount);
-            if (response.success) {
+            if (response && response.success && response.data) {
                 setBidSuccess('Bid placed successfully!');
                 // Update local balance
                 if (response.data) {
@@ -160,11 +172,15 @@ const AuctionDetailPage: React.FC = () => {
                 const newMinBid = amount + auction.min_increment;
                 setBidAmount(newMinBid.toString());
             } else {
-                setBidError(response.message || 'Failed to place bid');
+                setBidError(response?.message || 'Failed to place bid');
             }
         } catch (err: any) {
-            console.error('Error placing bid:', err);
-            setBidError(err.response?.data?.message || 'Failed to place bid');
+            const errorMessage = 
+                err.response?.data?.message || 
+                err.message || 
+                'Failed to place bid. Please try again.';
+            
+            setBidError(errorMessage);
         } finally {
             setBidding(false);
         }
@@ -371,7 +387,11 @@ const AuctionDetailPage: React.FC = () => {
                             )}
 
                             {/* Bid Input */}
-                            {canBid && (
+                            {auction.status === 'ended' ? (
+                                    <div className="bg-gray-100 rounded-lg p-4 text-center">
+                                        <p className="text-gray-600 font-semibold">Lelang telah berakhir</p>
+                                    </div>
+                                ) : canBid && (
                                 <div className="space-y-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">

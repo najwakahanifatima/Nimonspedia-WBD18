@@ -160,4 +160,31 @@ auctionController.post('/:id/bid', async (c) => {
   }
 });
 
+auctionController.post('/emit-ended', async (c) => {
+  try {
+      const body = await c.req.json();
+      const { auction_id, product_id, winner_id } = body;
+
+      if (!io) {
+          return c.json({ success: false, message: 'Socket.IO not initialized' }, 500);
+      }
+
+      // Emit globally
+      io.emit('auction-ended', {
+          auction_id,
+          product_id,
+          winner_id,
+      });
+
+      console.log(`🏁 Auction ${auction_id} ended event emitted`);
+
+      return c.json({ success: true });
+  } catch (error) {
+      return c.json({
+          success: false,
+          message: error instanceof Error ? error.message : 'Server error',
+      }, 500);
+  }
+});
+
 export default auctionController;
