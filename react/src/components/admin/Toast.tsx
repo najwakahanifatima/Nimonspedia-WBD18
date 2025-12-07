@@ -25,7 +25,7 @@ export const Toast = ({ type, message, onClose, duration = 2000 }: ToastProps) =
     : 'bg-red-50 text-red-800 border-l-red-800';
 
   return (
-    <div className={`fixed top-6 left-1/2 transform -translate-x-1/2 z-[9999] flex items-center px-4 py-4 rounded-lg text-base min-w-[260px] max-w-[90vw] shadow-md border-l-8 ${colorClasses}`}>
+    <div className={`fixed top-6 left-1/2 transform -translate-x-1/2 z-9999 flex items-center px-4 py-4 rounded-lg text-base min-w-[260px] max-w-[90vw] shadow-md border-l-8 ${colorClasses}`}>
       <img className="w-6 h-6 mr-3 object-contain" src={getIconSrc()} alt={type} />
       <span className="flex-1 whitespace-pre-line">{message}</span>
       <button 
