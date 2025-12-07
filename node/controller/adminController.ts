@@ -87,4 +87,14 @@ adminController.delete('/admin/feature-access/:id', adminAuth, async (c) => {
   }
 });
 
+adminController.get('/admin/feature-access/user/:userId/feature/:featureName', async (c) => {
+  try {
+    const { userId, featureName } = c.req.param();
+    const result = await adminModel.getFeatureAccessForUser(userId, featureName);
+    return c.json(result);
+  } catch (error) {
+    return c.json({ error: (error as Error).message }, 500);
+  }
+});
+
 export default adminController;
