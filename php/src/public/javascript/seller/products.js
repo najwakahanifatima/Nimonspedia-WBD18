@@ -717,7 +717,6 @@ function showAuctionModal(product) {
 }
 
 // Function untuk handle auction form submit
-// Function untuk handle auction form submit
 function handleAuctionSubmit(e) {
     e.preventDefault();
     
@@ -731,16 +730,13 @@ function handleAuctionSubmit(e) {
         data[key] = value;
     });
     
-    console.log('🚀 Sending auction data:', data);  // ← ADD THIS
+    console.log('Sending auction data:', data); 
     
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/seller/auctions', true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     
     xhr.onload = function() {
-        console.log('📥 Response status:', xhr.status);  // ← ADD THIS
-        console.log('📥 Response body:', xhr.responseText);  // ← ADD THIS
-        
         if (xhr.status === 200 || xhr.status === 201) {
             try {
                 const data = JSON.parse(xhr.responseText);
