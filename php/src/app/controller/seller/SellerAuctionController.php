@@ -116,18 +116,15 @@ class SellerAuctionController {
                 return;
             }
 
-            // Validate start time (must be at least 1 hour from now)
             $startDateTime = new DateTime($startTime, new DateTimeZone('Asia/Jakarta'));
             $startDateTimeUTC = clone $startDateTime;
             $startDateTimeUTC->setTimezone(new DateTimeZone('UTC'));
             $nowWIB = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
-            $minStartTimeWIB = clone $nowWIB;
-            $minStartTimeWIB->add(new DateInterval('PT1H'));
 
-            if ($startDateTime < $minStartTimeWIB) {
+            if ($startDateTime < $nowWIB) {
                 $this->pdo->rollBack();
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Start time must be at least 1 hour from now']);
+                echo json_encode(['success' => false, 'message' => 'Waktu tidak valid']);
                 return;
             }
 

@@ -318,8 +318,12 @@ function displayProducts(products) {
             : `<div style="width: 50px; height: 50px; background: #eee; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px;">No Image</div>`;
         
         const auctionBadge = isInAuction 
-            ? `<span class="auction-badge">DALAM LELANG</span>` 
-            : '';
+        ? `<span class="auction-badge ${product.auction_status === 'active' ? 'auction-live' : 'auction-scheduled'}">
+            ${product.auction_status === 'active' 
+                ? '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="currentColor"/></svg> Dalam Lelang' 
+                : 'Dalam Lelang'}
+            </span>` 
+        : '';
         
         row.innerHTML = `
             <td class="col-product">
@@ -664,46 +668,108 @@ function showAuctionModal(product) {
     
     // Get current datetime untuk min value
     const now = new Date();
-    now.setHours(now.getHours() + 1); // Minimal 1 jam dari sekarang
     const minDateTime = now.toISOString().slice(0, 16);
     
     modal.innerHTML = `
+        <div class="modal-overlay" onclick="closeAuctionModal()"></div>
         <div class="modal-content-large">
+            <button class="modal-close-btn" onclick="closeAuctionModal()" type="button">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            
             <div class="modal-header">
-                <h2>Buat Lelang untuk ${product.product_name}</h2>
-                <button class="close-btn" onclick="closeAuctionModal()">&times;</button>
+                <h2>Buat Lelang</h2>
+                <p class="modal-subtitle">Produk: <strong>${product.product_name}</strong></p>
             </div>
+            
             <div class="modal-body">
                 <form id="auctionForm">
                     <input type="hidden" name="product_id" value="${product.product_id}">
                     
                     <div class="form-group">
-                        <label for="start_time">Waktu Mulai Lelang</label>
-                        <input type="datetime-local" id="start_time" name="start_time" min="${minDateTime}" required>
-                        <small>Minimal 1 jam dari sekarang</small>
+                        <label for="start_time" class="form-label">
+                            Waktu Mulai Lelang
+                        </label>
+                        <input 
+                            type="datetime-local" 
+                            id="start_time" 
+                            name="start_time" 
+                            min="${minDateTime}" 
+                            class="form-input"
+                            required
+                        >
+                        <small class="form-hint">Minimal waktu sekarang</small>
                     </div>
                     
                     <div class="form-group">
-                        <label for="quantity">Kuantitas yang Dilelang</label>
-                        <input type="number" id="quantity" name="quantity" min="1" max="${product.stock}" value="1" required>
-                        <small>Stok tersedia: ${product.stock}</small>
+                        <label for="quantity" class="form-label">
+                            Kuantitas yang Dilelang
+                        </label>
+                        <input 
+                            type="number" 
+                            id="quantity" 
+                            name="quantity" 
+                            min="1" 
+                            max="${product.stock}" 
+                            value="1" 
+                            class="form-input"
+                            required
+                        >
+                        <small class="form-hint">Stok tersedia: ${product.stock}</small>
                     </div>
                     
                     <div class="form-group">
-                        <label for="starting_price">Starting Price (Rp)</label>
-                        <input type="number" id="starting_price" name="starting_price" min="1000" required>
-                        <small>Minimal Rp 1.000</small>
+                        <label for="starting_price" class="form-label">
+                            Starting Price
+                        </label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input 
+                                type="number" 
+                                id="starting_price" 
+                                name="starting_price" 
+                                min="1000" 
+                                placeholder="10.000"
+                                class="form-input-with-prefix"
+                                required
+                            >
+                        </div>
+                        <small class="form-hint">Minimal Rp 1.000</small>
                     </div>
                     
                     <div class="form-group">
-                        <label for="min_increment">Minimum Increment (Rp)</label>
-                        <input type="number" id="min_increment" name="min_increment" min="1000" value="1000" required>
-                        <small>Minimal kenaikan bid (minimal Rp 1.000)</small>
+                        <label for="min_increment" class="form-label">
+                            Minimum Increment
+                        </label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input 
+                                type="number" 
+                                id="min_increment" 
+                                name="min_increment" 
+                                min="1000" 
+                                value="1000" 
+                                placeholder="1.000"
+                                class="form-input-with-prefix"
+                                required
+                            >
+                        </div>
+                        <small class="form-hint">Minimal kenaikan bid per lelang</small>
                     </div>
                     
                     <div class="modal-actions">
-                        <button type="button" class="btn-secondary" onclick="closeAuctionModal()">Batal</button>
-                        <button type="submit" class="btn-primary">Buat Lelang</button>
+                        <button type="button" class="btn-cancel" onclick="closeAuctionModal()">
+                            Batal
+                        </button>
+                        <button type="submit" class="btn-submit">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            Buat Lelang
+                        </button>
                     </div>
                 </form>
             </div>
@@ -711,6 +777,12 @@ function showAuctionModal(product) {
     `;
     
     document.body.appendChild(modal);
+    
+    // Prevent body scroll when modal open
+    document.body.style.overflow = 'hidden';
+    
+    // Store handler for cleanup
+    modal.dataset.escHandler = 'true';
     
     // Add event listener untuk form submission
     document.getElementById('auctionForm').addEventListener('submit', handleAuctionSubmit);
@@ -778,6 +850,7 @@ function closeAuctionModal() {
     const modal = document.getElementById('auctionModal');
     if (modal) {
         modal.remove();
+        document.body.style.overflow = ''; 
     }
 }
 
