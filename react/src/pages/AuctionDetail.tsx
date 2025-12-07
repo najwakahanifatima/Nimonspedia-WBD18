@@ -434,6 +434,82 @@ const AuctionDetailPage: React.FC = () => {
                                 </div>
                             )}
 
+                            {/* Seller Controls */}
+                            {auction.is_seller && auction.status === 'active' && (
+                                <div className="bg-amber-50 border-2 border-amber-200 rounded-lg p-6">
+                                    <p className="text-amber-900 font-semibold mb-4 text-center">
+                                        Anda adalah penjual
+                                    </p>
+                                    
+                                    <div className="space-y-3">
+                                        {/* Cancel Auction (only if no bids) */}
+                                        {auction.bid_count === 0 ? (
+                                            <button
+                                                onClick={async () => {
+                                                    if (!confirm('Batalkan lelang ini? Tindakan ini tidak dapat dibatalkan.')) return;
+                                                    
+                                                    try {
+                                                        const response = await fetch(`/api/seller/auctions/${auctionId}/cancel`, {
+                                                            method: 'POST',
+                                                            headers: { 'Content-Type': 'application/json' }
+                                                        });
+                                                        const data = await response.json();
+                                                        
+                                                        if (data.success) {
+                                                            alert('Lelang berhasil dibatalkan!');
+                                                            navigate('/seller/products');
+                                                        } else {
+                                                            alert('Error: ' + data.message);
+                                                        }
+                                                    } catch (err) {
+                                                        console.error(err);
+                                                        alert('Gagal membatalkan lelang');
+                                                    }
+                                                }}
+                                                className="w-full py-3 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition-colors"
+                                            >
+                                                Batalkan Lelang
+                                            </button>
+                                        ) : (
+                                            /* Stop Auction (if has bids) */
+                                            <button
+                                                onClick={async () => {
+                                                    if (!confirm(`Hentikan lelang sekarang?\n\nPemenang: ${auction.bid_history[0]?.bidder_name}\nHarga: ${formatRupiah(auction.current_price)}`)) return;
+                                                    
+                                                    try {
+                                                        const response = await fetch(`/api/seller/auctions/${auctionId}/stop`, {
+                                                            method: 'POST',
+                                                            headers: { 'Content-Type': 'application/json' }
+                                                        });
+                                                        const data = await response.json();
+                                                        
+                                                        if (data.success) {
+                                                            alert('Lelang dihentikan! Order dibuat untuk pemenang.');
+                                                            fetchAuction(); // Refresh
+                                                        } else {
+                                                            alert('Error: ' + data.message);
+                                                        }
+                                                    } catch (err) {
+                                                        console.error(err);
+                                                        alert('Gagal menghentikan lelang');
+                                                    }
+                                                }}
+                                                className="w-full py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                                            >
+                                                Hentikan Lelang Sekarang
+                                            </button>
+                                        )}
+                                        
+                                        <p className="text-xs text-gray-600 text-center">
+                                            {auction.bid_count === 0 
+                                                ? 'Lelang dapat dibatalkan karena belum ada bid'
+                                                : `${auction.bid_count} bid telah masuk. Hentikan lelang untuk menentukan pemenang.`
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Login Prompt */}
                             {auction.user_balance === null && auction.status === 'active' && (
                                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
@@ -449,10 +525,18 @@ const AuctionDetailPage: React.FC = () => {
 
                             {/* Auction Ended */}
                             {auction.status === 'ended' && (
-                                <div className="bg-gray-100 rounded-lg p-4 text-center">
-                                    <p className="text-gray-600 font-medium">Lelang telah berakhir</p>
-                                    {auction.winner_id && (
-                                        <p className="text-teal-600 mt-2">Pemenang telah ditentukan</p>
+                                <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-6 text-center border-2 border-gray-200">
+                                    <p className="text-gray-700 font-semibold text-lg mb-3">🏁 Lelang telah berakhir</p>
+                                    {auction.winner_id && auction.winner_name ? (
+                                        <div className="bg-white rounded-lg p-4 shadow-sm">
+                                            <p className="text-sm text-gray-600 mb-1">Pemenang:</p>
+                                            <p className="text-xl font-bold text-teal-600">{auction.winner_name}</p>
+                                            <p className="text-sm text-gray-500 mt-2">
+                                                Harga Akhir: <span className="font-semibold">{formatRupiah(auction.current_price)}</span>
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <p className="text-gray-500">Tidak ada pemenang (tidak ada bid)</p>
                                     )}
                                 </div>
                             )}

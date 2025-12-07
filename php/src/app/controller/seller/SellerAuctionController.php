@@ -363,15 +363,6 @@ class SellerAuctionController {
             ':quantity' => $auction['quantity'],
             ':product_id' => $auction['product_id']
         ]);
-
-        // Transfer money to seller
-        $sellerStmt = $this->pdo->prepare('
-            UPDATE store SET balance = balance + :amount WHERE store_id = :store_id
-        ');
-        $sellerStmt->execute([
-            ':amount' => $totalPrice,
-            ':store_id' => $product['store_id']
-        ]);
 }
 }
 
@@ -387,7 +378,7 @@ try {
     $path = parse_url($uri, PHP_URL_PATH);
     
     // Remove /api/seller/auctions prefix
-    $path = preg_replace('#^/api/seller/auctions#', '', $path);
+    $path = preg_replace('#^/(api/seller/auctions|app/controller/seller/SellerAuctionController\.php)#', '', $path);
     $pathParts = array_values(array_filter(explode('/', $path)));
     
     // Debug logging
