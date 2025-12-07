@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react';
 import axios, { AxiosError } from 'axios';
-import { LoadingSpinner } from '../components/LoadingSpinner';
-import { Toast } from '../components/admin/Toast';
+import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { Toast } from '../../components/admin/Toast';
 
 interface ErrorResponse {
   error?: string;

@@ -2,13 +2,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { AdminHeader } from '../components/admin/AdminHeader';
-import { WarningBanner } from '../components/admin/WarningBanner';
-import { GlobalFeatureFlags } from '../components/admin/GlobalFeatureFlags';
-import { UserManagement } from '../components/admin/UserManagement';
-import { UserFlagsModal } from '../components/admin/UserFlagsModal';
-import { ConfirmationModal } from '../components/admin/ConfirmationModal';
-import { Toast } from '../components/admin/Toast';
+import { AdminHeader } from '../../components/admin/AdminHeader';
+import { WarningBanner } from '../../components/admin/WarningBanner';
+import { GlobalFeatureFlags } from '../../components/admin/GlobalFeatureFlags';
+import { UserManagement } from '../../components/admin/UserManagement';
+import { UserFlagsModal } from '../../components/admin/UserFlagsModal';
+import { ConfirmationModal } from '../../components/admin/ConfirmationModal';
+import { Toast } from '../../components/admin/Toast';
 import { jwtDecode } from 'jwt-decode';
 
 // Type Definitions

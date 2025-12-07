@@ -2,10 +2,10 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Chat from './pages/Chat'
 import Auction from './pages/Auction'
 import AuctionDetailPage from './pages/AuctionDetail'
-import Admin from './pages/Admin'
-import AdminLogin from './pages/AdminLogin'
+import Admin from './pages/admin/Admin'
+import AdminLogin from './pages/admin/AdminLogin'
 import PrivateRoute from './components/PrivateRoute'
-import Disabled from './pages/Disabled'
+import Disabled from './pages/admin/Disabled'
 import './App.css'
 
 function App() {
