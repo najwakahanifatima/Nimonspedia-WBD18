@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import axios, { AxiosError } from 'axios';
+import { LoadingSpinner } from '../components/LoadingSpinner';
 
 interface ErrorResponse {
   error?: string;
@@ -15,6 +16,10 @@ function AdminLogin() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    
+    // Add delay to show spinner (2 seconds)
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
     try {
       const response = await axios.post('http://localhost:8080/api/node/admin/login', { email, password });
       localStorage.setItem('token', response.data.token);
@@ -97,7 +102,22 @@ function AdminLogin() {
             </button>
           </form>
         </div>
+        
+        {/* Toggle Login Mode */}
+        <div className="mt-4 text-center">
+          <p className="text-gray-600 text-sm mb-2">Kembali ke login biasa?</p>
+          <a 
+            href="/login" 
+            className="inline-block px-4 py-2 border border-green-600 text-green-600 rounded-lg text-sm font-medium hover:bg-green-600 hover:text-white transition-colors"
+          >
+            User Login
+          </a>
+        </div>
       </div>
+      
+      {/* Loading Spinner Overlay */}
+      {loading && <LoadingSpinner />}
+      
       {showHelp && (
         <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
           <div className="bg-white p-8 rounded-xl shadow-lg text-center min-w-60 relative">

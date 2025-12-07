@@ -14,13 +14,64 @@ interface UserTableProps {
   onManageFlags: (user: User) => void;
 }
 
+// Skeleton Loading Component
+const SkeletonRow = () => (
+  <tr className="animate-pulse">
+    <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+      <div className="h-4 bg-gray-200 rounded w-8"></div>
+    </td>
+    <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+      <div className="h-4 bg-gray-200 rounded w-24 mb-1"></div>
+      <div className="sm:hidden h-3 bg-gray-200 rounded w-32"></div>
+    </td>
+    <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
+      <div className="h-4 bg-gray-200 rounded w-40"></div>
+    </td>
+    <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+      <div className="h-5 bg-gray-200 rounded w-16"></div>
+    </td>
+    <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap">
+      <div className="h-4 bg-gray-200 rounded w-20"></div>
+    </td>
+    <td className="hidden lg:table-cell px-6 py-4 whitespace-nowrap">
+      <div className="h-4 bg-gray-200 rounded w-24"></div>
+    </td>
+    <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+      <div className="h-6 bg-gray-200 rounded w-16"></div>
+    </td>
+  </tr>
+);
+
+const SkeletonTable = () => (
+  <div className="overflow-x-auto -mx-4 sm:mx-0">
+    <div className="inline-block min-w-full align-middle">
+      <div className="overflow-hidden">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+              <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+              <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+              <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+              <th className="hidden md:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Balance</th>
+              <th className="hidden lg:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal Daftar</th>
+              <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {Array.from({ length: 10 }).map((_, index) => (
+              <SkeletonRow key={index} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+);
+
 export const UserTable = ({ users, loading, onManageFlags }: UserTableProps) => {
   if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
+    return <SkeletonTable />;
   }
 
   if (users.length === 0) {
