@@ -15,13 +15,13 @@ interface FeatureAccessUpdates {
 
 export default {
   getAllUsers: async () => {
-    const query = 'SELECT user_id, name, email, role, balance, created_at FROM "user" ORDER BY created_at DESC';
+    const query = 'SELECT user_id, name, email, role, balance, created_at FROM "user" WHERE role != \'ADMIN\' ORDER BY created_at DESC';
     const result = await pool.query(query);
     return result.rows;
   },
 
   searchUsers: async (searchTerm: string) => {
-    const query = 'SELECT user_id, name, email, role, balance, created_at FROM "user" WHERE name ILIKE $1 OR email ILIKE $1 ORDER BY created_at DESC';
+    const query = 'SELECT user_id, name, email, role, balance, created_at FROM "user" WHERE (name ILIKE $1 OR email ILIKE $1) AND role != \'ADMIN\' ORDER BY created_at DESC';
     const result = await pool.query(query, [`%${searchTerm}%`]);
     return result.rows;
   },

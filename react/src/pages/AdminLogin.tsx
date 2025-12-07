@@ -102,6 +102,17 @@ function AdminLogin() {
             </button>
           </form>
         </div>
+        
+        {/* Toggle Login Mode */}
+        <div className="mt-4 text-center">
+          <p className="text-gray-600 text-sm mb-2">Kembali ke login biasa?</p>
+          <a 
+            href="/login" 
+            className="inline-block px-4 py-2 border border-green-600 text-green-600 rounded-lg text-sm font-medium hover:bg-green-600 hover:text-white transition-colors"
+          >
+            User Login
+          </a>
+        </div>
       </div>
       
       {/* Loading Spinner Overlay */}
