@@ -135,6 +135,9 @@ switch ($uri) {
     case '/shop':
         require $baseDir . '/app/view/buyer/detail-shop.php';
         break;
+    case '/chat':
+        require $baseDir . '/app/view/buyer/chat.php';
+        break;
     case '/login':
         require $baseDir . '/app/view/auth/login.php';
         break;
@@ -153,6 +156,46 @@ switch ($uri) {
     case '/register-toko':
         require $baseDir . '/app/view/auth/register-toko.php';
         break;
+
+    // React service worker
+    case '/service-worker.js':
+        $file = __DIR__ . '/../react/dist/service-worker.js';
+        if (file_exists($file)) {
+            header('Content-Type: application/javascript');
+            header('Service-Worker-Allowed: /');
+            readfile($file);
+        } else {
+            http_response_code(404);
+            echo "Service worker not found";
+        }
+        break;
+
+    // React app assets
+    case (preg_match('/^\/assets\//', $uri) ? true : false):
+        $file = __DIR__ . '/../react/dist' . $uri;
+        if (file_exists($file) && is_file($file)) {
+            $ext = pathinfo($file, PATHINFO_EXTENSION);
+            $types = [
+                'js' => 'application/javascript',
+                'css' => 'text/css',
+                'json' => 'application/json',
+                'png' => 'image/png',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'svg' => 'image/svg+xml',
+                'ico' => 'image/x-icon',
+            ];
+            if (isset($types[$ext])) {
+                header('Content-Type: ' . $types[$ext]);
+            }
+            readfile($file);
+        } else {
+            http_response_code(404);
+            echo "Asset not found: $uri";
+        }
+        break;
+
     default:
         $file = $baseDir . $uri;
         if (file_exists($file) && is_file($file)) {
