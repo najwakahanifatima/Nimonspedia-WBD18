@@ -41,6 +41,11 @@ switch ($uri) {
         require __DIR__ . '/app/controller/buyer/Product.php';
         break;
 
+    // Buyer API routes
+    case '/api/buyer/stores':
+        require __DIR__ . '/app/controller/buyer/Stores.php';
+        break;
+
     case '/api/seller/export/csv':
         $_SERVER['PATH_INFO'] = '/csv';
         require __DIR__ . '/app/controller/seller/ExportController.php';
@@ -61,6 +66,27 @@ switch ($uri) {
     case (preg_match('/^\/api\/seller\/orders/', $uri) ? true : false):
         $_SERVER['PATH_INFO'] = str_replace('/api/seller/orders', '', $uri);
         require __DIR__ . '/app/controller/seller/OrderController.php';
+        break;
+
+    // Chat API routes
+    case (preg_match('/^\/api\/chat/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/chat', '', $uri);
+        require __DIR__ . '/app/controller/Chat.php';
+        break;
+
+    // Feature Flag API routes
+    case (preg_match('/^\/api\/user\/feature/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/user/feature', '', $uri);
+        require __DIR__ . '/app/controller/FeatureFlagController.php';
+        break;
+    case '/api/user/features':
+        require __DIR__ . '/app/controller/FeatureFlagController.php';
+        break;
+
+    // Push Notification API routes
+    case (preg_match('/^\/api\/push/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/push', '', $uri);
+        require __DIR__ . '/app/controller/PushNotificationController.php';
         break;
     
     // Seller view routes
