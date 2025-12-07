@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import axios, { AxiosError } from 'axios';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { Toast } from '../components/admin/Toast';
 
 interface ErrorResponse {
   error?: string;
@@ -12,6 +13,15 @@ function AdminLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState<{
+    isVisible: boolean;
+    type: 'success' | 'danger';
+    message: string;
+  }>({
+    isVisible: false,
+    type: 'success',
+    message: '',
+  });
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,7 +36,11 @@ function AdminLogin() {
       window.location.href = '/admin';
     } catch (error) {
       const axiosError = error as AxiosError<ErrorResponse>;
-      alert(axiosError.response?.data?.error || 'Login failed');
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: axiosError.response?.data?.error || 'Login failed',
+      });
     } finally {
       setLoading(false);
     }
@@ -125,6 +139,14 @@ function AdminLogin() {
             <p>Silahkan hubungi <b>0812900800</b></p>
           </div>
         </div>
+      )}
+
+      {toast.isVisible && (
+        <Toast
+          type={toast.type}
+          message={toast.message}
+          onClose={() => setToast(prev => ({ ...prev, isVisible: false }))}
+        />
       )}
     </div>
   );

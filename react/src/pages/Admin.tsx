@@ -8,6 +8,7 @@ import { GlobalFeatureFlags } from '../components/admin/GlobalFeatureFlags';
 import { UserManagement } from '../components/admin/UserManagement';
 import { UserFlagsModal } from '../components/admin/UserFlagsModal';
 import { ConfirmationModal } from '../components/admin/ConfirmationModal';
+import { Toast } from '../components/admin/Toast';
 import { jwtDecode } from 'jwt-decode';
 
 // Type Definitions
@@ -149,6 +150,17 @@ function Admin() {
     onConfirm: () => {},
   });
 
+  // Toast State
+  const [toast, setToast] = useState<{
+    isVisible: boolean;
+    type: 'success' | 'danger';
+    message: string;
+  }>({
+    isVisible: false,
+    type: 'success',
+    message: '',
+  });
+
   // Debounce hook
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
 
@@ -284,7 +296,11 @@ function Admin() {
     }
 
     if (errors.length > 0) {
-      alert(errors.join('\n'));
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: errors.join('\n'),
+      });
       return;
     }
 
@@ -334,7 +350,11 @@ function Admin() {
         }
       }
 
-      alert('Pengaturan global berhasil disimpan');
+      setToast({
+        isVisible: true,
+        type: 'success',
+        message: 'Pengaturan global berhasil disimpan',
+      });
       
       // Update savedGlobalFeatures setelah berhasil save
       setSavedGlobalFeatures({ ...globalFeatures });
@@ -344,7 +364,11 @@ function Admin() {
       setGlobalLoading(false);
     } catch (error) {
       console.error('Error saving global features:', error);
-      alert('Gagal menyimpan pengaturan global');
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: 'Gagal menyimpan pengaturan global',
+      });
       setGlobalLoading(false);
     }
   };
@@ -434,7 +458,11 @@ function Admin() {
     }
 
     if (errors.length > 0) {
-      alert(errors.join('\n'));
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: errors.join('\n'),
+      });
       return;
     }
 
@@ -464,13 +492,21 @@ function Admin() {
         }
       }
 
-      alert('Feature flags berhasil disimpan');
+      setToast({
+        isVisible: true,
+        type: 'success',
+        message: 'Feature flags berhasil disimpan',
+      });
       setIsUserModalOpen(false);
       setUserModalLoading(false);
       await loadUsers();
     } catch (error) {
       console.error('Error saving user features:', error);
-      alert('Gagal menyimpan feature flags');
+      setToast({
+        isVisible: true,
+        type: 'danger',
+        message: 'Gagal menyimpan feature flags',
+      });
       setUserModalLoading(false);
     }
   };
@@ -529,6 +565,14 @@ function Admin() {
         onConfirm={confirmModal.onConfirm}
         onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
       />
+
+      {toast.isVisible && (
+        <Toast
+          type={toast.type}
+          message={toast.message}
+          onClose={() => setToast(prev => ({ ...prev, isVisible: false }))}
+        />
+      )}
     </div>
   );
 }
