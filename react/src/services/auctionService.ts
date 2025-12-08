@@ -17,7 +17,7 @@ const api = axios.create({
 
 export const auctionService = {
     getAuctions: async (params: {
-        status?: 'active' | 'scheduled';
+        status?: 'active' | 'scheduled' | 'ended';
         page?: number;
         limit?: number;
         search?: string;
