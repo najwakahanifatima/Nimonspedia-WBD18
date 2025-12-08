@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import ChatSidebar from '../../components/chat/ChatSidebar';
-import ChatPanel from '../../components/chat/ChatPanel';
+import ChatSidebar from '../../components/Chat/ChatSidebar';
+import ChatPanel from '../../components/Chat/ChatPanel';
 import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { pushNotificationService } from '../../utils/PushNotificationService';
@@ -176,7 +176,9 @@ function Chat() {
 
     setSocket(newSocket);
 
-    return () => newSocket.disconnect();
+    return () => {
+      newSocket.disconnect();
+    };
   }, [user, refreshChatRooms]);
 
   // Start a chat

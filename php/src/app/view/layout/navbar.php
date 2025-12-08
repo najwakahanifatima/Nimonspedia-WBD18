@@ -1,3 +1,7 @@
+<?php
+$midtransConfig = require __DIR__ . '/../../midtrans.php';
+?>
+
 <link rel="stylesheet" href="/public/css/global.css">
 <link rel="stylesheet" href="/public/css/navbar.css">
 <link rel="stylesheet" href="/public/css/alert.css">
@@ -30,3 +34,6 @@
 <script src="/public/javascript/alert.js" defer></script>
 <script src="/public/javascript/checkAuth.js"></script>
 <script src="/public/javascript/navbar.js" defer></script>
+<script src="<?= $midtransConfig['snap_url'] ?>" 
+        data-client-key="<?= $midtransConfig['client_key'] ?>">
+</script>

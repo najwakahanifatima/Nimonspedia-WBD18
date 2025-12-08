@@ -4,6 +4,19 @@ $baseDir = __DIR__; // Selalu php/src/
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 
+// Start session ONCE at the beginning
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Debug logging
+error_log("=== PAYMENT DEBUG ===");
+error_log("URI: $uri");
+error_log("Method: $method");
+error_log("Session ID: " . session_id());
+error_log("User ID: " . ($_SESSION['user_id'] ?? 'not set'));
+error_log("====================");
+
 // DEBUG
 error_log("Parsed URI: $uri");
 error_log("Method: $method");
@@ -39,6 +52,9 @@ switch ($uri) {
     
     case '/app/controller/buyer/product.php':
         require __DIR__ . '/app/controller/buyer/Product.php';
+        break;
+    case '/api/payment/topup/create':
+        require $baseDir . '/app/controller/payment/PaymentController.php';
         break;
 
     // Buyer API routes
@@ -137,6 +153,7 @@ switch ($uri) {
             echo "React build not found. Run: cd react && npm run build";
         }
         break;
+    
     case '/product':
         require $baseDir . '/app/view/buyer/detail-product.php';
         break;
@@ -172,6 +189,19 @@ switch ($uri) {
         break;
     case '/register-toko':
         require $baseDir . '/app/view/auth/register-toko.php';
+        break;
+
+    // Payment result pages
+    case $uri === '/payment/finish':
+        require $baseDir . '/app/view/payment/finish.php';
+        break;
+    
+    case $uri === '/payment/pending':
+        require $baseDir . '/app/view/payment/pending.php';
+        break;
+    
+    case $uri === '/payment/error':
+        require $baseDir . '/app/view/payment/error.php';
         break;
 
     // React service worker
