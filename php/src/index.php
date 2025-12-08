@@ -71,7 +71,7 @@ switch ($uri) {
     // Chat API routes
     case (preg_match('/^\/api\/chat/', $uri) ? true : false):
         $_SERVER['PATH_INFO'] = str_replace('/api/chat', '', $uri);
-        require __DIR__ . '/app/controller/Chat.php';
+        require __DIR__ . '/app/controller/ChatController.php';
         break;
 
     // Feature Flag API routes
