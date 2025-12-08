@@ -1,16 +1,18 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import Chat from './pages/Chat'
+import Chat from './pages/chat/Chat'
 import Auction from './pages/auction/Auction'
 import AuctionDetailPage from './pages/auction/AuctionDetail'
 import Admin from './pages/admin/Admin'
 import AdminLogin from './pages/admin/AdminLogin'
 import PrivateRoute from './components/PrivateRoute'
 import { useChatBadgeUpdater } from './hooks/useChatBadgeUpdater'
+import { useGlobalChatListener } from './hooks/useGlobalChatListener'
 import Disabled from './pages/admin/Disabled'
 import './App.css'
 
 function App() {
   useChatBadgeUpdater();
+  useGlobalChatListener();
   return (
     <BrowserRouter>
       <div className="App">
