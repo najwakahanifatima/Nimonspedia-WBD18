@@ -365,6 +365,12 @@ window.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
+            // Show loading state
+            const chatBtn = document.getElementById('btn-chat');
+            const originalText = chatBtn.textContent;
+            chatBtn.disabled = true;
+            chatBtn.textContent = 'Membuat chat room...';
+
             // Create or get chat room
             const createRoomResponse = await fetch(
                 `/api/chat/rooms/${productData.store_id}/${window.user.user_id}`,
@@ -380,6 +386,9 @@ window.addEventListener("DOMContentLoaded", () => {
             if (!createRoomResponse.ok) {
                 throw new Error('Gagal membuat ruang chat');
             }
+
+            const roomData = await createRoomResponse.json();
+            console.log('Chat room created/retrieved:', roomData);
 
             // Prepare item preview data
             const itemPreviewData = {
@@ -399,12 +408,20 @@ window.addEventListener("DOMContentLoaded", () => {
                 productData: itemPreviewData,
             }));
 
+            chatBtn.textContent = 'Mengarahkan ke chat...';
+            await new Promise(resolve => setTimeout(resolve, 300));
+
             // Redirect to chat page
             window.location.href = '/chat';
 
         } catch (error) {
             console.error('Error sending item preview:', error);
             showCustomAlert('error', 'Gagal mengirim produk ke chat. Silakan coba lagi.');
+
+            // Reset button state
+            const chatBtn = document.getElementById('btn-chat');
+            chatBtn.disabled = false;
+            chatBtn.textContent = 'Chat Toko tentang Produk';
         }
     });
 });
