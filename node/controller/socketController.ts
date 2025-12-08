@@ -1,4 +1,5 @@
 import { Server, Socket } from 'socket.io';
+import { socketAuthMiddleware } from '../middleware/socketMiddleware.js';
 
 interface BidData {
   auction_id: number;
@@ -18,19 +19,15 @@ interface User {
 export function setupSocketHandlers(io: Server) {
   console.log('Setting up Socket.IO handlers...');
 
-  io.use(async (socket, next) => {
-    try {
-      console.log(`New connection attempt from ${socket.id}`);
-      next();
-    } catch (error) {
-      console.error('Socket authentication failed:', error);
-      next(new Error('Authentication failed'));
-    }
-  });
+  io.use(socketAuthMiddleware);
 
   io.on('connection', (socket: Socket) => {
     console.log(`Client connected: ${socket.id}`);
     const user = (socket as any).user as User | undefined;
+
+    if (user) {
+      console.log(`Authenticated user: ${user.name} (${user.user_id}, role: ${user.role})`);
+    }
 
     socket.on('join-auction-list', async () => {
       try {
@@ -127,33 +124,44 @@ export function setupSocketHandlers(io: Server) {
 
 export function broadcastFeatureStatus(io: Server, feature: string, userId: string | null, isEnabled: boolean, reason: string | null, isGlobal: boolean) {
   if (!isEnabled) {
-    const eventData = {
-      feature: feature.toLowerCase(),
-      reason,
-      isGlobal,
-      redirectUrl: `/disabled?feature=${feature.toLowerCase()}&userId=${userId || ''}`
-    };
-
     if (isGlobal) {
-      io.to('auction-list').emit('feature-disabled', eventData);
-      
+      // Global disable: broadcast ke semua socket yang terautentikasi dengan userId masing-masing
       const sockets = io.sockets.sockets;
       sockets.forEach((socket) => {
-        const rooms = Array.from(socket.rooms);
-        rooms.forEach((room) => {
-          if (room.startsWith('auction-')) {
-            socket.emit('feature-disabled', eventData);
-          }
-        });
+        const socketUser = (socket as any).user as User | undefined;
+        const socketUserId = socketUser ? socketUser.user_id.toString() : null;
+        
+        const eventData = {
+          feature: feature.toUpperCase(),
+          reason,
+          isGlobal,
+          userId: socketUserId, // userId dari cache browser (socket.user)
+          redirectUrl: `/disabled?feature=${feature.toUpperCase()}${socketUserId ? `&userId=${socketUserId}` : ''}`
+        };
+        
+        // Kirim ke semua socket yang terhubung (tanpa cek room)
+        socket.emit('feature-disabled', eventData);
       });
       
-      console.log(`Broadcasted global feature-disabled for ${feature} to all auction rooms`);
+      console.log(`Broadcasted global feature-disabled for ${feature} to all connected sockets with individual user IDs from cache`);
     } else if (userId) {
+      // User-specific disable: kirim ke user tertentu dengan userId dari cache
       const sockets = io.sockets.sockets;
       sockets.forEach((socket) => {
         const socketUser = (socket as any).user as User | undefined;
         if (socketUser && socketUser.user_id.toString() === userId) {
+          const socketUserId = socketUser.user_id.toString();
+          
+          const eventData = {
+            feature: feature.toUpperCase(),
+            reason,
+            isGlobal,
+            userId: socketUserId, 
+            redirectUrl: `/disabled?feature=${feature.toUpperCase()}&userId=${socketUserId}`
+          };
+          
           socket.emit('feature-disabled', eventData);
+          console.log(`Sending feature-disabled to socket ${socket.id}, user ${socketUser.name} (${socketUser.user_id}) with userId from cache`);
         }
       });
       

@@ -35,9 +35,11 @@ const AuctionPage: React.FC = () => {
             feature: string; 
             reason: string | null; 
             isGlobal: boolean;
+            userId? : string | null;
             redirectUrl?: string;
         }) => {
             console.log('Feature disabled:', data);
+            console.log('User ID affected:', data.userId);
             setToast({
                 type: 'danger',
                 message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`

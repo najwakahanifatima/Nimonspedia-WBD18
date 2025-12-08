@@ -23,90 +23,6 @@ const AuctionDetailPage: React.FC = () => {
 
     const bidInputRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
-        if (!auctionId) return;
-        
-        const socketConnection = io(window.location.origin, {
-            path: '/socket.io/',
-            withCredentials: true,
-        });
-
-        socketConnection.on('connect', () => {
-            console.log('WebSocket connected to auction detail');
-            socketConnection.emit('join-auction', { auction_id: auctionId });
-        });
-
-        socketConnection.on('feature-disabled', (data: { 
-            feature: string; 
-            reason: string | null; 
-            isGlobal: boolean;
-            redirectUrl?: string;
-        }) => {
-            console.log('Feature disabled:', data);
-            setToast({
-                type: 'danger',
-                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
-            });
-            
-            socketConnection.emit('leave-auction', { auction_id: auctionId });
-            
-            setTimeout(() => {
-                if (data.redirectUrl) {
-                    window.location.href = data.redirectUrl;
-                } else {
-                    navigate('/auctions');
-                }
-            }, 2000);
-        });
-
-        socketConnection.on('bid-update', (data: WsBidUpdate) => {
-            if (data.auction_id === auctionId) {
-                console.log('New bid received:', data);
-                setAuction((prev) => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        current_price: data.bid_amount,
-                        bid_count: data.bid_count,
-                    };
-                });
-                setTimeRemaining(data.seconds_remaining);
-                fetchAuction();
-            }
-        });
-
-        socketConnection.on('auction-ended', (data: { auction_id: number }) => {
-            if (data.auction_id === auctionId) {
-                console.log('🔔 Auction ended');
-                fetchAuction();
-            }
-        });
-
-        socketConnection.on('auction-started', (data: { auction_id: number }) => {
-            if (data.auction_id === auctionId) {
-                console.log('Auction started! Auto-updating UI...');
-                
-                setAuction((prev) => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        status: 'active',
-                        seconds_remaining: 15,
-                    };
-                });
-                setTimeRemaining(15);
-                fetchAuction();
-            }
-        });
-
-        setSocket(socketConnection);
-
-        return () => {
-            socketConnection.emit('leave-auction', { auction_id: auctionId });
-            socketConnection.disconnect();
-        };
-    }, [auctionId, navigate]);
-
     const fetchAuction = useCallback(async () => {
         if (!auctionId) return;
 
@@ -137,6 +53,95 @@ const AuctionDetailPage: React.FC = () => {
         }
     }, [auctionId]);
 
+    const fetchAuctionRef = useRef(fetchAuction);
+    fetchAuctionRef.current = fetchAuction;
+
+    useEffect(() => {
+        if (!auctionId) return;
+        
+        const socketConnection = io(window.location.origin, {
+            path: '/socket.io/',
+            withCredentials: true,
+        });
+
+        socketConnection.on('connect', () => {
+            console.log('WebSocket connected to auction detail');
+            socketConnection.emit('join-auction', { auction_id: auctionId });
+        });
+
+        socketConnection.on('feature-disabled', (data: { 
+            feature: string; 
+            reason: string | null; 
+            isGlobal: boolean;
+            userId?: string | null;
+            redirectUrl?: string;
+        }) => {
+            console.log('Feature disabled:', data);
+            console.log('User ID affected:', data.userId);
+            console.log('Redirect URL:', data.redirectUrl);
+            setToast({
+                type: 'danger',
+                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
+            });
+            
+            socketConnection.emit('leave-auction', { auction_id: auctionId });
+            
+            setTimeout(() => {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    navigate('/auctions');
+                }
+            }, 2000);
+        });
+
+        socketConnection.on('bid-update', (data: WsBidUpdate) => {
+            if (data.auction_id === auctionId) {
+                console.log('New bid received:', data);
+                setAuction((prev) => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        current_price: data.bid_amount,
+                        bid_count: data.bid_count,
+                    };
+                });
+                setTimeRemaining(data.seconds_remaining);
+                fetchAuctionRef.current(); 
+            }
+        });
+
+        socketConnection.on('auction-ended', (data: { auction_id: number }) => {
+            if (data.auction_id === auctionId) {
+                console.log('Auction ended');
+                fetchAuctionRef.current();
+            }
+        });
+
+        socketConnection.on('auction-started', (data: { auction_id: number }) => {
+            if (data.auction_id === auctionId) {
+                console.log('Auction started! Updating UI...');
+                
+                setAuction((prev) => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        status: 'active',
+                        seconds_remaining: 15,
+                    };
+                });
+                setTimeRemaining(15);
+            }
+        });
+
+        setSocket(socketConnection);
+
+        return () => {
+            socketConnection.emit('leave-auction', { auction_id: auctionId });
+            socketConnection.disconnect();
+        };
+    }, [auctionId, navigate]);
+
     useEffect(() => {
         fetchAuction();
     }, [fetchAuction]);
@@ -149,8 +154,8 @@ const AuctionDetailPage: React.FC = () => {
         const interval = setInterval(() => {
             setTimeRemaining((prev) => {
                 if (prev <= 0) {
-                    console.log('Timer expired, refreshing auction status...');
-                    fetchAuction();
+                    console.log('Timer expired');
+                    fetchAuctionRef.current();
                     return 0;
                 }
                 return prev - 1;
@@ -158,20 +163,20 @@ const AuctionDetailPage: React.FC = () => {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [auction?.status, fetchAuction]);
+    }, [auction?.status]);
 
     useEffect(() => {
         if (!auction) return;
         
         if (auction.status === 'scheduled' && timeRemaining <= 60) {
             const checkInterval = setInterval(() => {
-                console.log('🔄 Checking if auction has started...');
-                fetchAuction();
+                console.log('Checking if auction has started...');
+                fetchAuctionRef.current();
             }, 3000);
 
             return () => clearInterval(checkInterval);
         }
-    }, [auction?.status, timeRemaining, fetchAuction]);
+    }, [auction?.status, timeRemaining]);
 
     const handlePlaceBid = async () => {
         if (!auction || !bidAmount) return;
@@ -352,7 +357,7 @@ const AuctionDetailPage: React.FC = () => {
                 <div className="text-center">
                     <p className="text-red-500 text-lg mb-4">{error || 'Auction not found'}</p>
                     <button
-                        onClick={() => navigate('/auction')}
+                        onClick={() => navigate('/auctions')}
                         className="px-6 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700"
                     >
                         Back to Auctions
@@ -363,7 +368,7 @@ const AuctionDetailPage: React.FC = () => {
     }
 
     const minBid = Math.max(auction.current_price + auction.min_increment, auction.starting_price);
-    const canBid = auction.status === 'active' && auction.user_balance !== null;
+    const canBid = auction.status === 'active' && auction.user_balance !== null && !auction.is_seller;
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
@@ -449,7 +454,7 @@ const AuctionDetailPage: React.FC = () => {
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Total Bidders</span>
-                                    <span className="text-lg font-medium">👥 {auction.total_bidders}</span>
+                                    <span className="text-lg font-medium">{auction.total_bidders}</span>
                                 </div>
                             </div>
 
@@ -601,7 +606,7 @@ const AuctionDetailPage: React.FC = () => {
 
                             {auction.status === 'ended' && (
                                 <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-6 text-center border-2 border-gray-200">
-                                    <p className="text-gray-700 font-semibold text-lg mb-3">🏁 Lelang telah berakhir</p>
+                                    <p className="text-gray-700 font-semibold text-lg mb-3">Lelang telah berakhir</p>
                                     {auction.winner_id && auction.winner_name ? (
                                         <div className="bg-white rounded-lg p-4 shadow-sm">
                                             <p className="text-sm text-gray-600 mb-1">Pemenang:</p>
@@ -637,6 +642,11 @@ const AuctionDetailPage: React.FC = () => {
                                                     {index === 0 && (
                                                         <span className="ml-2 text-xs bg-teal-500 text-white px-2 py-0.5 rounded-full">
                                                             Tertinggi
+                                                        </span>
+                                                    )}
+                                                    {bid.is_you && (
+                                                        <span className="ml-2 text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full">
+                                                            Anda
                                                         </span>
                                                     )}
                                                 </p>
