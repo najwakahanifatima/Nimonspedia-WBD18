@@ -68,6 +68,9 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
 
         // Mark as read in database (will trigger messages_read event)
         socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
+
+        // Update badge immediately after marking as read
+        window.updateChatBadge?.();
       } catch (error) {
         console.error('Error fetching messages:', error);
       } finally {
@@ -133,6 +136,9 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
         if (message.sender_id !== user.user_id) {
           socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
 
+          // Update badge
+          window.updateChatBadge?.();
+
           // Local push notification
           pushNotificationService.showNotification({
             title: otherName || 'Chat',
@@ -159,6 +165,11 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
             msg.sender_id === user.user_id ? { ...msg, is_read: true } : msg
           )
         );
+
+        // Update badge
+        if (data.readBy !== user.user_id) {
+          window.updateChatBadge?.();
+        }
       }
     };
 
