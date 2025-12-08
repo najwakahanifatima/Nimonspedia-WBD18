@@ -1,41 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Socket } from 'socket.io-client';
 import axios from 'axios';
 import { pushNotificationService } from '../../utils/PushNotificationService';
-
-interface ChatRoom {
-  store_id: number;
-  buyer_id: number;
-  store_name?: string;
-  buyer_name?: string;
-  store_logo_path?: string;
-}
-
-interface User {
-  user_id: number;
-  role: 'BUYER' | 'SELLER';
-  name: string;
-  store_id?: number | null;
-}
-
-interface Message {
-  message_id: number;
-  store_id: number;
-  buyer_id: number;
-  sender_id: number;
-  message_type: 'text' | 'image' | 'item_preview';
-  content: string;
-  product_id?: number;
-  is_read: boolean;
-  created_at: string;
-}
-
-interface ChatPanelProps {
-  room: ChatRoom;
-  user: User;
-  socket: Socket;
-  chatFlagEnabled: boolean;
-}
+import { Message, ChatPanelProps } from '../../types/chat';
 
 const PAGE_SIZE = 50;
 
@@ -46,6 +12,7 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
   const [sending, setSending] = useState(false);
   const [typingUser, setTypingUser] = useState<{ userId: number; userName: string } | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [isOtherUserOnline, setIsOtherUserOnline] = useState(false);
 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -58,6 +25,7 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
 
   const otherName = user.role === 'BUYER' ? room.store_name : room.buyer_name;
 
+  // Avatar header
   const getHeaderAvatar = () => {
     if (user.role === 'BUYER' && room.store_logo_path) {
       const src = room.store_logo_path.startsWith('/public')
@@ -79,7 +47,7 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
     );
   };
 
-  // Fetch messages on room change (load 50 terakhir)
+  // Fetch message on room
   useEffect(() => {
     const fetchMessages = async () => {
       setLoading(true);
@@ -87,12 +55,19 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
       setHasMore(true);
 
       try {
+        socket.emit('join_room', { storeId: room.store_id, buyerId: room.buyer_id });
+
+        // Fetch messages (with current read status from DB)
         const res = await axios.get(
           `/api/chat/rooms/${room.store_id}/${room.buyer_id}/messages?limit=${PAGE_SIZE}&offset=0`
         );
         const data: Message[] = res.data.data || [];
         setMessages(data);
+        console.log("Messages: ", res.data.data);
         setHasMore(data.length === PAGE_SIZE);
+
+        // Mark as read in database (will trigger messages_read event)
+        socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
       } catch (error) {
         console.error('Error fetching messages:', error);
       } finally {
@@ -105,51 +80,49 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
 
     fetchMessages();
 
-    socket.emit('join_room', { storeId: room.store_id, buyerId: room.buyer_id });
-    socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
-
     return () => {
       socket.emit('leave_room', { storeId: room.store_id, buyerId: room.buyer_id });
     };
-  }, [room, socket]);
+  }, [room, socket, user.user_id]);
 
   // (infinite scroll ke atas)
   const loadOlderMessages = useCallback(async () => {
-    if (isLoadingMore || !hasMore || loading) return;
+    if (isLoadingMore || !hasMore || loading || messages.length === 0) return;
+
+    setIsLoadingMore(true);
 
     const container = messagesContainerRef.current;
     const prevScrollHeight = container?.scrollHeight ?? 0;
-    const prevScrollTop = container?.scrollTop ?? 0;
 
-    setIsLoadingMore(true);
     try {
-      const currentCount = messages.length;
+      const oldestId = messages[0].message_id;
+
       const res = await axios.get(
-        `/api/chat/rooms/${room.store_id}/${room.buyer_id}/messages?limit=${PAGE_SIZE}&offset=${currentCount}`
+        `/api/chat/rooms/${room.store_id}/${room.buyer_id}/messages?limit=${PAGE_SIZE}&beforeMessageId=${oldestId}`
       );
-      const older: Message[] = res.data.data || [];
+
+      const older = res.data.data || [];
 
       if (older.length === 0) {
         setHasMore(false);
         return;
       }
 
-      setMessages((prev) => [...older, ...prev]);
-      if (older.length < PAGE_SIZE) {
-        setHasMore(false);
-      }
+      // prepend
+      setMessages(prev => [...older, ...prev]);
+
+      if (older.length < PAGE_SIZE) setHasMore(false);
 
       requestAnimationFrame(() => {
         if (!container) return;
         const newScrollHeight = container.scrollHeight;
-        container.scrollTop = prevScrollTop + (newScrollHeight - prevScrollHeight);
+        container.scrollTop = newScrollHeight - prevScrollHeight;
       });
-    } catch (error) {
-      console.error('Error loading older messages:', error);
     } finally {
       setIsLoadingMore(false);
     }
-  }, [room.store_id, room.buyer_id, messages.length, hasMore, isLoadingMore, loading]);
+  }, [room.store_id, room.buyer_id, messages, isLoadingMore, hasMore, loading]);
+
 
   // Listen new messages dan typing
   useEffect(() => {
@@ -178,12 +151,43 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
       }
     };
 
+    const handleMessagesRead = (data: any) => {
+      if (data.storeId === room.store_id && data.buyerId === room.buyer_id) {
+        // Update all messages from this user to is_read = true
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.sender_id === user.user_id ? { ...msg, is_read: true } : msg
+          )
+        );
+      }
+    };
+
+    const handleUserOnline = (data: any) => {
+      // If the online user is not the current user, mark them as online
+      if (data.userId !== user.user_id) {
+        setIsOtherUserOnline(true);
+      }
+    };
+
+    const handleUserOffline = (data: any) => {
+      // If the offline user is not the current user, mark them as offline
+      if (data.userId !== user.user_id) {
+        setIsOtherUserOnline(false);
+      }
+    };
+
     socket.on('new_message', handleNewMessage);
     socket.on('typing_indicator', handleTypingIndicator);
+    socket.on('messages_read', handleMessagesRead);
+    socket.on('user_online', handleUserOnline);
+    socket.on('user_offline', handleUserOffline);
 
     return () => {
       socket.off('new_message', handleNewMessage);
       socket.off('typing_indicator', handleTypingIndicator);
+      socket.off('messages_read', handleMessagesRead);
+      socket.off('user_online', handleUserOnline);
+      socket.off('user_offline', handleUserOffline);
     };
   }, [room, user, socket, otherName]);
 
@@ -340,10 +344,17 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
               {otherName || 'Pengguna'}
             </h3>
           </div>
-          <p className="text-xs text-emerald-600 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-            Online
-          </p>
+          {isOtherUserOnline ? (
+            <p className="text-xs text-emerald-600 flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              Online
+            </p>
+          ) : (
+            <p className="text-xs text-gray-500 flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-gray-400 inline-block" />
+              Offline
+            </p>
+          )}
         </div>
       </div>
 

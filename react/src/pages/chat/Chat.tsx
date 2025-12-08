@@ -1,28 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import ChatSidebar from '../components/Chat/ChatSidebar';
-import ChatPanel from '../components/Chat/ChatPanel';
+import ChatSidebar from '../../components/chat/ChatSidebar';
+import ChatPanel from '../../components/chat/ChatPanel';
 import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
-import { pushNotificationService } from '../utils/PushNotificationService';
+import { pushNotificationService } from '../../utils/PushNotificationService';
+import { ChatRoom, User } from '../../types/chat';
 
-interface ChatRoom {
-  store_id: number;
-  buyer_id: number;
-  store_name?: string;
-  buyer_name?: string;
-  store_logo_path?: string;
-  last_message_preview?: string;
-  last_message_at?: string;
-  unread_count: number;
-}
-
-interface User {
-  user_id: number;
-  role: 'BUYER' | 'SELLER';
-  name: string;
-  store_id?: number;
-}
-
+// Remove Duplicate Rooms
 const dedupeRooms = (rooms: ChatRoom[]) => {
   return Array.from(
     new Map(rooms.map((r) => [`${r.store_id}_${r.buyer_id}`, r])).values()
@@ -42,21 +26,17 @@ function Chat() {
   const [loading, setLoading] = useState(true);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [chatFlagEnabled, setChatFlagEnabled] = useState(true);
-
   const [isMobile, setIsMobile] = useState(false);
 
   // Detect mobile
   useEffect(() => {
-    const updateMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
+    const updateMobile = () => setIsMobile(window.innerWidth < 768);
     updateMobile();
     window.addEventListener('resize', updateMobile);
-
     return () => window.removeEventListener('resize', updateMobile);
   }, []);
 
-  // Fetch user dan rooms
+  // Fetch user + rooms
   useEffect(() => {
     const fetchUserAndRooms = async () => {
       try {
@@ -78,10 +58,38 @@ function Chat() {
           setChatFlagEnabled(true);
         }
 
-        const roomsRes = await axios.get('/api/chat/rooms');
-        setChatRooms(dedupeRooms(roomsRes.data.data || []));
-      } catch (error) {
-        console.error('Error fetching user/rooms:', error);
+        const roomsRes = await axios.get('/api/chat/rooms', {
+          params: {
+            userId: userData.user_id,
+            role: userData.role,
+            storeId: userData.store_id
+          }
+        });
+
+        const rooms = dedupeRooms(roomsRes.data.data || []);
+        setChatRooms(rooms);
+
+        // Check if there's a pending notification to open
+        const pendingNotif = localStorage.getItem('pendingChatNotification');
+        if (pendingNotif) {
+          try {
+            const { storeId, buyerId, timestamp } = JSON.parse(pendingNotif);
+            // Only process if notification is recent (dlm 1 minute)
+            if (Date.now() - timestamp < 60000) {
+              const room = rooms.find((r: ChatRoom) =>
+                r.store_id === storeId && r.buyer_id === buyerId
+              );
+              if (room) {
+                setSelectedRoom(room);
+              }
+            }
+            localStorage.removeItem('pendingChatNotification');
+          } catch (err) {
+            console.error('Error processing pending notification:', err);
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching user/rooms:', err);
       } finally {
         setLoading(false);
       }
@@ -91,142 +99,140 @@ function Chat() {
   }, []);
 
   const refreshChatRooms = useCallback(async () => {
-    try {
-      const res = await axios.get('/api/chat/rooms');
+    if (!user) return;
+      try {
+      const res = await axios.get('/api/chat/rooms', {
+        params: {
+          userId: user.user_id,
+          role: user.role,
+          storeId: user.store_id,
+        },
+      });
       setChatRooms(dedupeRooms(res.data.data || []));
     } catch (err) {
       console.error('Refresh rooms error:', err);
     }
-  }, []);
+  }, [user]);
 
-  // listen for service worker messages to update badge
+  // Service worker update badge
   useEffect(() => {
-    const handleServiceWorkerMessage = (event: MessageEvent) => {
+    const handler = (event: MessageEvent) => {
       if (event.data && event.data.type === 'UPDATE_CHAT_BADGE') {
-        if (window.updateChatBadge) {
-          window.updateChatBadge();
-        }
-        // refresh chat rooms to update unread counts
+        window.updateChatBadge?.();
         refreshChatRooms();
       }
     };
 
-    navigator.serviceWorker?.addEventListener('message', handleServiceWorkerMessage);
-
-    return () => {
-      navigator.serviceWorker?.removeEventListener('message', handleServiceWorkerMessage);
-    };
+    navigator.serviceWorker?.addEventListener('message', handler);
+    return () => navigator.serviceWorker?.removeEventListener('message', handler);
   }, [refreshChatRooms]);
 
-  // update badge when page becomes visible
+  // Update badge on visibility
   useEffect(() => {
-    const handleVisibilityChange = () => {
+    const handler = () => {
       if (document.visibilityState === 'visible') {
-        if (window.updateChatBadge) {
-          window.updateChatBadge();
-        }
+        window.updateChatBadge?.();
         refreshChatRooms();
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
+    document.addEventListener('visibilitychange', handler);
+    return () => document.removeEventListener('visibilitychange', handler);
   }, [refreshChatRooms]);
 
   // WebSocket setup
   useEffect(() => {
     if (!user) return;
 
-    const newSocket = io(window.location.origin.replace('8080', '3001'), {
+    const newSocket = io(window.location.origin, {
+      path: '/socket.io/',
+      withCredentials: true,
       auth: {
         userId: user.user_id,
         role: user.role,
         storeId: user.role === 'SELLER' ? user.store_id : undefined,
       },
-      transports: ['websocket'],
     });
 
-    newSocket.on('new_message', () => {refreshChatRooms(); 
-      if (window.updateChatBadge) window.updateChatBadge();});
+    newSocket.on('connect', () => console.log('Chat WebSocket connected'));
+    newSocket.on('disconnect', () => console.log('Chat WebSocket disconnected'));
+
+    newSocket.on('new_message', (message: any) => {
+      refreshChatRooms();
+      window.updateChatBadge?.();
+
+      // Show notification if message is from someone else
+      if (message.sender_id !== user.user_id) {
+        // TO DO
+      }
+    });
+
     newSocket.on('chat_room_updated', () => refreshChatRooms());
+
     newSocket.on('error', (err) => console.error('WS error:', err));
 
     setSocket(newSocket);
 
     return () => newSocket.disconnect();
-  }, [user]);
+  }, [user, refreshChatRooms]);
 
+  // Start a chat
   const handleStartChat = async (storeId: number) => {
     if (!user) return;
 
     try {
-      // Create or get chat room
       const res = await axios.post(`/api/chat/rooms/${storeId}/${user.user_id}`);
       const rawRoom = res.data.data;
-
       if (!rawRoom) return;
 
-      // Refresh full room list
-      const roomsRes = await axios.get('/api/chat/rooms');
+      const roomsRes = await axios.get('/api/chat/rooms', {
+        params: {
+          userId: user.user_id,
+          role: user.role,
+          storeId: user.store_id
+        },
+      });
+
       const fullRooms = dedupeRooms(roomsRes.data.data || []);
       setChatRooms(fullRooms);
 
       const fullRoom = fullRooms.find(
-        (r) => r.store_id === rawRoom.store_id && r.buyer_id === rawRoom.buyer_id
+        r => r.store_id === rawRoom.store_id && r.buyer_id === rawRoom.buyer_id
       );
 
-      if (fullRoom) {
-        setSelectedRoom(fullRoom);
-      } else {
-        setSelectedRoom(rawRoom);
-      }
-
-    } catch (error) {
-      console.error('Error starting chat:', error);
+      setSelectedRoom(fullRoom ?? rawRoom);
+    } catch (err) {
+      console.error('Error starting chat:', err);
     }
   };
 
-
-  const handleSelectRoom = (room: ChatRoom) => {
-    setSelectedRoom(room);
-  };
-
-  const handleBack = () => {
-    setSelectedRoom(null);
-  };
+  const handleSelectRoom = (room: ChatRoom) => setSelectedRoom(room);
+  const handleBack = () => setSelectedRoom(null);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gray-100">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600"></div>
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600"/>
       </div>
     );
   }
 
-  if (!user) {
-    return <div>Please login</div>;
-  }
+  if (!user) return <div>Please login</div>;
 
   return (
     <div className="h-screen w-full flex overflow-hidden bg-gray-100">
-      {/* MOBILE MODE */}
       {isMobile ? (
         <>
           {!selectedRoom ? (
-            <div className="w-full h-full">
-              <ChatSidebar
-                rooms={chatRooms}
-                selectedRoom={selectedRoom}
-                onSelectRoom={handleSelectRoom}
-                onDeleteRoom={() => {}}
-                onStartChat={handleStartChat}
-                user={user}
-                onRoomsRefresh={refreshChatRooms}
-              />
-            </div>
+            <ChatSidebar
+              rooms={chatRooms}
+              selectedRoom={selectedRoom}
+              onSelectRoom={handleSelectRoom}
+              onDeleteRoom={() => {}}
+              onStartChat={handleStartChat}
+              user={user}
+              onRoomsRefresh={refreshChatRooms}
+            />
           ) : (
             <div className="w-full h-full flex flex-col bg-white">
               <div className="flex items-center gap-3 px-3 py-3 border-b border-gray-200 bg-white">
@@ -255,14 +261,13 @@ function Chat() {
           )}
         </>
       ) : (
-        /* DESKTOP MODE */
         <div className="flex h-full w-full overflow-hidden">
           <ChatSidebar
             rooms={chatRooms}
             selectedRoom={selectedRoom}
             onSelectRoom={handleSelectRoom}
-            onDeleteRoom={() => {}}
             onStartChat={handleStartChat}
+            onDeleteRoom={() => {}}
             user={user}
             onRoomsRefresh={refreshChatRooms}
           />
