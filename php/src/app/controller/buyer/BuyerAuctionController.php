@@ -281,11 +281,33 @@ class BuyerAuctionController {
                 UPDATE auctions 
                 SET status = 'active', 
                     end_time = NOW() + INTERVAL '15 seconds'
-                WHERE status = 'scheduled' 
+                WHERE auction_id = :auction_id
+                  AND status = 'scheduled' 
                   AND start_time <= NOW()
+                RETURNING auction_id
             ");
-            $updateStmt->execute();
-            $this->emitAuctionStarted($auctionId);
+            $updateStmt->execute([':auction_id' => $auctionId]);
+            
+            $justStarted = $updateStmt->fetch(PDO::FETCH_ASSOC);
+            if ($justStarted) {
+                error_log("Auction $auctionId just started, emitting event");
+                $this->emitAuctionStarted($auctionId);
+            }
+
+            $checkExpiredStmt = $this->pdo->prepare("
+                SELECT auction_id 
+                FROM auctions 
+                WHERE auction_id = :auction_id 
+                  AND status = 'active' 
+                  AND end_time <= NOW()
+            ");
+            $checkExpiredStmt->execute([':auction_id' => $auctionId]);
+            $isExpired = $checkExpiredStmt->fetch(PDO::FETCH_ASSOC);
+            
+            if ($isExpired) {
+                error_log("Auction $auctionId expired, ending now");
+                $this->endExpiredAuction($auctionId);
+            }
             
             // Get auction info
             $stmt = $this->pdo->prepare('
