@@ -67,9 +67,17 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
         setMessages(data);
         console.log("Messages: ", res.data.data);
         setHasMore(data.length === PAGE_SIZE);
+        
+        const unreadExists = data.some(
+          msg => msg.sender_id !== user.user_id && !msg.is_read
+        );
 
-        // Mark as read in database (will trigger messages_read event)
-        socket.emit('mark_as_read', { storeId: room.store_id, buyerId: room.buyer_id });
+        if (unreadExists) {
+          socket.emit('mark_as_read', {
+            storeId: room.store_id,
+            buyerId: room.buyer_id
+          });
+        }
 
         // Update badge immediately after marking as read
         window.updateChatBadge?.();
@@ -161,19 +169,21 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
 
     const handleMessagesRead = (data: any) => {
       if (data.storeId === room.store_id && data.buyerId === room.buyer_id) {
-        // Update all messages from this user to is_read = true
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.sender_id === user.user_id ? { ...msg, is_read: true } : msg
+        setMessages(prev =>
+          prev.map(msg =>
+            msg.sender_id === user.user_id
+              ? { ...msg, is_read: true }
+              : msg
           )
         );
 
-        // Update badge
         if (data.readBy !== user.user_id) {
           window.updateChatBadge?.();
         }
       }
     };
+
+
 
     const handleUserOnline = (data: any) => {
       // If the online user is not the current user, mark them as online
