@@ -162,5 +162,30 @@ export default {
         isGlobal: false
       };
     }
-  }
+  },
+  
+    getFeatureAccessById: async (accessId: string) => {
+    const query = 'SELECT * FROM "user_feature_access" WHERE access_id = $1';
+    const result = await pool.query(query, [accessId]);
+    
+    if (result.rows.length === 0) {
+      return null;
+    }
+    
+    const row = result.rows[0];
+    const reverseMap: { [key: string]: string } = {
+      'auction_enabled': 'AUCTION',
+      'chat_enabled': 'CHAT',
+      'checkout_enabled': 'CHECKOUT'
+    };
+    
+    return {
+      id: row.access_id,
+      user_id: row.user_id,
+      feature_name: reverseMap[row.feature_name] || row.feature_name,
+      is_enabled: row.is_enabled,
+      reason: row.reason,
+      updated_at: row.updated_at
+    };
+  },
 };

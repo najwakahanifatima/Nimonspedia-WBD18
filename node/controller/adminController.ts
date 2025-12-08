@@ -3,9 +3,19 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import adminModel from '../model/adminModel.js';
 import { adminAuth } from '../middleware/adminMiddleware.js';
+import { Server as SocketIOServer } from 'socket.io';
+import { broadcastFeatureStatus } from './socketController.js';
 
 const adminController = new Hono();
 const JWT_SECRET = process.env.JWT_SECRET || '';
+
+// Socket.IO instance
+let io: SocketIOServer | null = null;
+
+export function setSocketIO(socketIO: SocketIOServer) {
+  io = socketIO;
+  console.log('Socket.IO instance set in adminController');
+}
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is not defined in environment variables');
@@ -65,6 +75,24 @@ adminController.put('/admin/feature-access/:id', adminAuth, async (c) => {
     };
     
     const result = await adminModel.updateFeatureAccess(id, normalizedUpdates);
+    
+    // Broadcast feature status change via WebSocket
+    if (io && normalizedUpdates.is_enabled === false) {
+      const isGlobal = result.user_id === null;
+      const userId = result.user_id ? result.user_id.toString() : null;
+      
+      console.log(`Broadcasting feature-disabled: feature=${result.feature_name}, userId=${userId}, isGlobal=${isGlobal}`);
+      
+      broadcastFeatureStatus(
+        io,
+        result.feature_name,
+        userId,
+        false,
+        normalizedUpdates.reason || null,
+        isGlobal
+      );
+    }
+    
     return c.json(result);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 500);
@@ -76,6 +104,23 @@ adminController.post('/admin/feature-access', adminAuth, async (c) => {
     const { userId, featureName, isEnabled, reason } = await c.req.json();
     if (!featureName) return c.json({ error: 'Feature name required' }, 400);
     const result = await adminModel.createFeatureAccess(userId, featureName, isEnabled, reason);
+    
+    // Broadcast feature status change via WebSocket
+    if (io && isEnabled === false) {
+      const isGlobal = !userId;
+      
+      console.log(`Broadcasting feature-disabled (new): feature=${featureName}, userId=${userId}, isGlobal=${isGlobal}`);
+      
+      broadcastFeatureStatus(
+        io,
+        featureName,
+        userId || null,
+        false,
+        reason || null,
+        isGlobal
+      );
+    }
+    
     return c.json(result);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 500);
@@ -85,7 +130,15 @@ adminController.post('/admin/feature-access', adminAuth, async (c) => {
 adminController.delete('/admin/feature-access/:id', adminAuth, async (c) => {
   try {
     const { id } = c.req.param();
+    
+    // Ambil data sebelum delete untuk broadcast
+    const featureData = await adminModel.getFeatureAccessById(id);
+    
     const result = await adminModel.deleteFeatureAccess(id);
+    
+    // Jika yang dihapus adalah disable rule, user akan otomatis enabled lagi
+    // Tidak perlu broadcast karena user akan bisa akses lagi
+    
     return c.json(result);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 500);
