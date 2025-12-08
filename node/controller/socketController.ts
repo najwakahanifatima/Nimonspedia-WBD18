@@ -179,6 +179,8 @@ export function broadcastFeatureStatus(io: Server, feature: string, userId: stri
       console.log(`Broadcasted user-specific feature-disabled for ${feature} to user ${userId}`);
     }
   }
+}
+
 // CHAT SOCKET HANDLERS
 function setupChatHandlers(socket: Socket, io: Server) {
   const handshakeData = socket.handshake.auth;
