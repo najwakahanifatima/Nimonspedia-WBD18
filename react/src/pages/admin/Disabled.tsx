@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
+import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 const API_BASE_URL = 'http://localhost:8080/api/node';
 
@@ -28,55 +29,95 @@ const Disabled: React.FC = () => {
   }, [feature, userId]);
 
   if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        backgroundColor: '#00AA5B',
-        color: 'white',
-        fontSize: '24px'
-      }}>
-        Loading...
-      </div>
-    );
+    return <LoadingSpinner size="lg" message="Memeriksa status fitur..." />;
   }
 
   if (!data || data.isEnabled) {
     return (
       <div style={{
+        fontFamily: 'Arial, sans-serif',
+        textAlign: 'center',
+        padding: '2rem',
+        background: '#f5f5f5',
+        minHeight: '100vh',
         display: 'flex',
-        justifyContent: 'center',
         alignItems: 'center',
-        height: '100vh',
-        backgroundColor: '#00AA5B',
-        color: 'white',
-        fontSize: '24px'
+        justifyContent: 'center'
       }}>
-        Fitur ini tersedia.
+        <div style={{
+          maxWidth: '600px',
+          margin: '0 auto',
+          background: 'white',
+          padding: '2rem',
+          borderRadius: '8px'
+        }}>
+          <h1 style={{ color: '#e74c3c' }}>Fitur Tersedia</h1>
+          <p>Fitur ini sedang aktif dan tersedia untuk digunakan.</p>
+          <p>
+            <a href="/explore" style={{ color: '#3498db', textDecoration: 'none' }}>Kembali ke Explore</a>
+          </p>
+        </div>
       </div>
     );
   }
 
-  const message = data.isGlobal
-    ? `Fitur dimatikan secara Global : ${data.reason || 'Tidak ada alasan'}`
-    : `Fitur anda dimatikan : ${data.reason || 'Tidak ada alasan'}`;
+  const title = data.isGlobal ? 'Fitur Dimatikan Secara Global' : 'Fitur Anda Dimatikan';
+  const message = data.isGlobal 
+    ? 'Fitur ini telah dimatikan secara global oleh administrator.'
+    : 'Fitur ini telah dimatikan untuk akun Anda.';
 
   return (
     <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      height: '100vh',
-      backgroundColor: '#00AA5B',
-      color: 'white',
-      fontSize: '24px',
+      fontFamily: 'Arial, sans-serif',
       textAlign: 'center',
-      padding: '20px',
-      fontFamily: 'Arial, sans-serif'
+      padding: '2rem',
+      background: '#f5f5f5',
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
     }}>
-      {message}
+      <div style={{
+        maxWidth: '600px',
+        margin: '0 auto',
+        background: 'white',
+        padding: '2rem',
+        borderRadius: '8px'
+      }}>
+        <h1 style={{ color: '#e74c3c' }}>{title}</h1>
+        <p>{message}</p>
+        
+        {data.reason && (
+          <div style={{
+            background: '#f8f9fa',
+            padding: '1rem',
+            borderRadius: '4px',
+            margin: '1rem 0',
+            textAlign: 'left'
+          }}>
+            <strong>Alasan:</strong><br />
+            {data.reason}
+          </div>
+        )}
+
+        <div style={{
+          background: '#f8f9fa',
+          padding: '1rem',
+          borderRadius: '4px',
+          margin: '1rem 0',
+          textAlign: 'left'
+        }}>
+          <strong>Debug Info:</strong><br />
+          Feature: {feature}<br />
+          User ID: {userId}<br />
+          Global Disabled: {data.isGlobal ? 'Yes' : 'No'}<br />
+          Status: Disabled
+        </div>
+
+        <p>
+          <a href="/explore" style={{ color: '#3498db', textDecoration: 'none' }}>Kembali ke Explore</a>
+        </p>
+      </div>
     </div>
   );
 };
