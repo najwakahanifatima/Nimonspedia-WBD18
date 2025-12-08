@@ -69,7 +69,7 @@ function Chat() {
         const rooms = dedupeRooms(roomsRes.data.data || []);
         setChatRooms(rooms);
 
-        // Check if there's a pending notification to open
+        // Check if theres a pending notification to open
         const pendingNotif = localStorage.getItem('pendingChatNotification');
         if (pendingNotif) {
           try {
@@ -109,6 +109,9 @@ function Chat() {
         },
       });
       setChatRooms(dedupeRooms(res.data.data || []));
+
+      // Update badge after refreshing rooms (unread counts may have changed)
+      window.updateChatBadge?.();
     } catch (err) {
       console.error('Refresh rooms error:', err);
     }
@@ -206,7 +209,11 @@ function Chat() {
     }
   };
 
-  const handleSelectRoom = (room: ChatRoom) => setSelectedRoom(room);
+  const handleSelectRoom = (room: ChatRoom) => {
+    setSelectedRoom(room);
+    // Badge will be updated by ChatPanel after it marks messages as read
+  };
+
   const handleBack = () => setSelectedRoom(null);
 
   if (loading) {
