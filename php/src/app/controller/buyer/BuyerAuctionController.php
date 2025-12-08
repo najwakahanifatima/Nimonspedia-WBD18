@@ -159,7 +159,7 @@ class BuyerAuctionController {
             $offset = ($page - 1) * $limit;
 
             // Validate status
-            if (!in_array($status, ['active', 'scheduled'])) {
+            if (!in_array($status, ['active', 'scheduled', 'ended'])) {
                 $status = 'active';
             }
 
@@ -188,41 +188,43 @@ class BuyerAuctionController {
             // Get auctions
             $query = '
                 SELECT 
-                    a.auction_id,
-                    a.product_id,
-                    p.product_name,
-                    p.description,
-                    p.main_image_path,
-                    a.quantity,
-                    a.starting_price,
-                    a.current_price,
-                    a.min_increment,
-                    a.start_time,
-                    a.end_time,
-                    a.status,
-                    s.store_id,
-                    s.store_name,
-                    (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
-                    CASE 
-                        WHEN a.status = \'active\' THEN 
-                            GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
-                        WHEN a.status = \'scheduled\' THEN
-                            GREATEST(0, EXTRACT(EPOCH FROM (a.start_time - NOW())))::INTEGER
-                        ELSE 0
-                    END as seconds_remaining,
-                    (
-                        SELECT u.name 
-                        FROM auction_bids ab
-                        JOIN "user" u ON ab.bidder_id = u.user_id
-                        WHERE ab.auction_id = a.auction_id
-                        ORDER BY ab.bid_amount DESC, ab.bid_time ASC
-                        LIMIT 1
-                    ) as current_leader_name
-                ' . $baseQuery . '
-                ORDER BY 
-                    CASE WHEN a.status = \'active\' THEN a.end_time END ASC,
-                    CASE WHEN a.status = \'scheduled\' THEN a.start_time END ASC
-                LIMIT :limit OFFSET :offset
+                a.auction_id,
+                a.product_id,
+                p.product_name,
+                p.description,
+                p.main_image_path,
+                a.quantity,
+                a.starting_price,
+                a.current_price,
+                a.min_increment,
+                a.start_time,
+                a.end_time,
+                a.status,
+                a.winner_id,
+                s.store_id,
+                s.store_name,
+                (SELECT COUNT(*) FROM auction_bids ab WHERE ab.auction_id = a.auction_id) as bid_count,
+                CASE 
+                    WHEN a.status = \'active\' THEN 
+                        GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(a.end_time, NOW() + INTERVAL \'15 seconds\') - NOW())))::INTEGER
+                    WHEN a.status = \'scheduled\' THEN
+                        GREATEST(0, EXTRACT(EPOCH FROM (a.start_time - NOW())))::INTEGER
+                    ELSE 0
+                END as seconds_remaining,
+                (
+                    SELECT u.name 
+                    FROM auction_bids ab
+                    JOIN "user" u ON ab.bidder_id = u.user_id
+                    WHERE ab.auction_id = a.auction_id
+                    ORDER BY ab.bid_amount DESC, ab.bid_time ASC
+                    LIMIT 1
+                ) as current_leader_name
+            ' . $baseQuery . '
+            ORDER BY 
+                CASE WHEN a.status = \'ended\' THEN a.end_time END DESC,
+                CASE WHEN a.status = \'active\' THEN a.end_time END ASC,
+                CASE WHEN a.status = \'scheduled\' THEN a.start_time END ASC
+            LIMIT :limit OFFSET :offset
             ';
 
             $stmt = $this->pdo->prepare($query);
