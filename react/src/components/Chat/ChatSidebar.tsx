@@ -1,23 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-
-interface ChatRoom {
-  store_id: number;
-  buyer_id: number;
-  store_name?: string;
-  buyer_name?: string;
-  store_logo_path?: string;
-  last_message_preview?: string;
-  last_message_at?: string;
-  unread_count: number;
-}
-
-interface User {
-  user_id: number;
-  role: 'BUYER' | 'SELLER';
-  name: string;
-  store_id?: number | null;
-}
+import { ChatRoom, User } from '../../types/chat';
 
 interface ChatSidebarProps {
   rooms: ChatRoom[];
@@ -38,6 +22,7 @@ function ChatSidebar({
   user,
   onRoomsRefresh,
 }: ChatSidebarProps) {
+  const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [showStoreModal, setShowStoreModal] = useState(false);
@@ -159,26 +144,48 @@ function ChatSidebar({
             Chat
           </span>
         </div>
-        <button
-          type="button"
-          className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-100"
-          onClick={onRoomsRefresh}
-          title="Refresh"
-        >
-          <svg
-            className="w-4 h-4 text-gray-500"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-100"
+            onClick={onRoomsRefresh}
+            title="Refresh"
           >
-            <path
-              d="M4 4v4h4M16 16v-4h-4M5 11a5 5 0 019-3M15 9a5 5 0 01-9 3"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+            <svg
+              className="w-4 h-4 text-gray-500"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path
+                d="M4 4v4h4M16 16v-4h-4M5 11a5 5 0 019-3M15 9a5 5 0 01-9 3"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-100"
+            onClick={() => navigate(-1)}
+            title="Kembali"
+          >
+            <svg
+              className="w-4 h-4 text-gray-500"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path
+                d="M10 4l-6 6 6 6M4 10h12"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Search dan Filter */}
@@ -221,7 +228,7 @@ function ChatSidebar({
           {user.role === 'BUYER' && (
             <button
               onClick={() => setShowStoreModal(true)}
-              className="ml-auto text-xs font-medium text-emerald-600 hover:text-emerald-700"
+              className="ml-auto text-xs font-medium text-emerald-600 hover:text-emerald-700 cursor-pointer"
             >
               + Chat baru
             </button>
@@ -264,7 +271,10 @@ function ChatSidebar({
                       ? 'bg-emerald-50'
                       : 'bg-white hover:bg-gray-50'
                   }`}
-                onClick={() => onSelectRoom(room)}
+                onClick={() => {
+                  onSelectRoom(room);
+                  room.unread_count = 0;
+                }}
               >
                 {/* Avatar */}
                 <div className="shrink-0">
