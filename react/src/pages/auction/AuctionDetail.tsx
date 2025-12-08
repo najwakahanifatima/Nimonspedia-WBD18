@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
 import type { AuctionDetail, Bid, WsBidUpdate } from '../../types/auction';
+import axios from 'axios';
 
 const AuctionDetailPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -529,21 +530,25 @@ const AuctionDetailPage: React.FC = () => {
                                                     if (!confirm('Batalkan lelang ini? Tindakan ini tidak dapat dibatalkan.')) return;
                                                     
                                                     try {
-                                                        const response = await fetch(`/api/seller/auctions/${auctionId}/cancel`, {
-                                                            method: 'POST',
-                                                            headers: { 'Content-Type': 'application/json' }
-                                                        });
-                                                        const data = await response.json();
+                                                        const response = await axios.post(
+                                                            `/api/seller/auctions/${auctionId}/cancel`,
+                                                            {},
+                                                            {
+                                                                headers: { 'Content-Type': 'application/json' },
+                                                                withCredentials: true
+                                                            }
+                                                        );
                                                         
-                                                        if (data.success) {
+                                                        if (response.data.success) {
                                                             alert('Lelang berhasil dibatalkan!');
                                                             navigate('/seller/products');
                                                         } else {
-                                                            alert('Error: ' + data.message);
+                                                            alert('Error: ' + response.data.message);
                                                         }
-                                                    } catch (err) {
+                                                    } catch (err: any) {
                                                         console.error(err);
-                                                        alert('Gagal membatalkan lelang');
+                                                        const errorMsg = err.response?.data?.message || 'Gagal membatalkan lelang';
+                                                        alert(errorMsg);
                                                     }
                                                 }}
                                                 className="w-full py-3 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition-colors"
@@ -557,21 +562,25 @@ const AuctionDetailPage: React.FC = () => {
                                                     if (!confirm(`Hentikan lelang sekarang?\n\nPemenang: ${auction.bid_history[0]?.bidder_name}\nHarga: ${formatRupiah(auction.current_price)}`)) return;
                                                     
                                                     try {
-                                                        const response = await fetch(`/api/seller/auctions/${auctionId}/stop`, {
-                                                            method: 'POST',
-                                                            headers: { 'Content-Type': 'application/json' }
-                                                        });
-                                                        const data = await response.json();
+                                                        const response = await axios.post(
+                                                            `/api/seller/auctions/${auctionId}/stop`,
+                                                            {},
+                                                            {
+                                                                headers: { 'Content-Type': 'application/json' },
+                                                                withCredentials: true
+                                                            }
+                                                        );
                                                         
-                                                        if (data.success) {
+                                                        if (response.data.success) {
                                                             alert('Lelang dihentikan! Order dibuat untuk pemenang.');
                                                             fetchAuction(); // Refresh
                                                         } else {
-                                                            alert('Error: ' + data.message);
+                                                            alert('Error: ' + response.data.message);
                                                         }
-                                                    } catch (err) {
+                                                    } catch (err: any) {
                                                         console.error(err);
-                                                        alert('Gagal menghentikan lelang');
+                                                        const errorMsg = err.response?.data?.message || 'Gagal menghentikan lelang';
+                                                        alert(errorMsg);
                                                     }
                                                 }}
                                                 className="w-full py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors"
