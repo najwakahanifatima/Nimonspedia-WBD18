@@ -1,3 +1,93 @@
+// Custom confirmation modal
+function showConfirmationModal(title, message) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        `;
+
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        `;
+
+        modal.innerHTML = `
+            <h3 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 600; color: #1f2937;">${title}</h3>
+            <p style="margin: 0 0 20px 0; font-size: 14px; color: #6b7280; line-height: 1.5; white-space: pre-line;">${message}</p>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button id="modal-cancel" style="
+                    padding: 8px 16px;
+                    border: 1px solid #d1d5db;
+                    background: white;
+                    border-radius: 6px;
+                    font-size: 14px;
+                    font-weight: 500;
+                    color: #374151;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                ">Batal</button>
+                <button id="modal-confirm" style="
+                    padding: 8px 16px;
+                    border: none;
+                    background: #10b981;
+                    border-radius: 6px;
+                    font-size: 14px;
+                    font-weight: 500;
+                    color: white;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                ">Ya, Kirim</button>
+            </div>
+        `;
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        const cancelBtn = modal.querySelector('#modal-cancel');
+        const confirmBtn = modal.querySelector('#modal-confirm');
+
+        cancelBtn.addEventListener('mouseenter', () => {
+            cancelBtn.style.background = '#f3f4f6';
+        });
+        cancelBtn.addEventListener('mouseleave', () => {
+            cancelBtn.style.background = 'white';
+        });
+
+        confirmBtn.addEventListener('mouseenter', () => {
+            confirmBtn.style.background = '#059669';
+        });
+        confirmBtn.addEventListener('mouseleave', () => {
+            confirmBtn.style.background = '#10b981';
+        });
+
+        // Handle close
+        const closeModal = (result) => {
+            document.body.removeChild(overlay);
+            resolve(result);
+        };
+
+        cancelBtn.addEventListener('click', () => closeModal(false));
+        confirmBtn.addEventListener('click', () => closeModal(true));
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeModal(false);
+        });
+    });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
@@ -84,11 +174,14 @@ window.addEventListener("DOMContentLoaded", () => {
             document.getElementById("shop-desc").textContent = product.store_description || '';
         }
 
+        const chatButton = document.getElementById("btn-chat");
+        const addCartButton = document.getElementById("btn-add-cart");
+
         if (!window.isAuthFlag) {
-            const addCartButton = document.getElementById("btn-add-cart");
             addCartButton.textContent = "Login untuk Tambah ke Keranjang";
             addCartButton.classList.remove('btn-cart');
             addCartButton.classList.add('btn-inactive-cart');
+            chatButton.style.display = "none";
         }
 
         if (window.isAuthFlag && window.user.role === "SELLER") {
@@ -97,6 +190,7 @@ window.addEventListener("DOMContentLoaded", () => {
             addCartButton.textContent = "Login sebagai BUYER";
             addCartButton.classList.remove('btn-cart');
             addCartButton.classList.add('btn-inactive-cart');
+            chatButton.style.display = "none";
         }
 
         if (product.stock <= 0) {
@@ -105,6 +199,10 @@ window.addEventListener("DOMContentLoaded", () => {
             addCartButton.classList.remove('btn-cart');
             addCartButton.classList.add('btn-inactive-cart');
             addCartButton.classList.add('disabled');
+        }
+
+        if (window.isAuthFlag && window.user.role === "BUYER") {
+            chatButton.style.display = "flex";
         }
 
     }
@@ -233,6 +331,97 @@ window.addEventListener("DOMContentLoaded", () => {
             const url = `/shop?id=${productData.store_id}`;
             console.log(url);
             window.location.href = url;
+        }
+    });
+
+    // Chat button - Send item preview
+    document.getElementById('btn-chat').addEventListener('click', async () => {
+        if (!window.isAuthFlag) {
+            showCustomAlert('error', "Anda harus login untuk mengirim pesan.");
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 1000);
+            return;
+        }
+
+        if (window.user.role !== 'BUYER') {
+            showCustomAlert('error', "Fitur chat hanya tersedia untuk BUYER.");
+            return;
+        }
+
+        if (!productData) {
+            showCustomAlert('error', "Data produk tidak tersedia.");
+            return;
+        }
+
+        // Show confirmation modal
+        const confirmed = await showConfirmationModal(
+            'Kirim Produk ke Chat',
+            `Kirim produk "${productData.product_name}" ke chat toko?\n\nAnda akan diarahkan ke halaman chat dan produk akan dikirim sebagai pesan.`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            // Show loading state
+            const chatBtn = document.getElementById('btn-chat');
+            const originalText = chatBtn.textContent;
+            chatBtn.disabled = true;
+            chatBtn.textContent = 'Membuat chat room...';
+
+            // Create or get chat room
+            const createRoomResponse = await fetch(
+                `/api/chat/rooms/${productData.store_id}/${window.user.user_id}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                }
+            );
+
+            if (!createRoomResponse.ok) {
+                throw new Error('Gagal membuat ruang chat');
+            }
+
+            const roomData = await createRoomResponse.json();
+            console.log('Chat room created/retrieved:', roomData);
+
+            // Prepare item preview data
+            const itemPreviewData = {
+                product_id: productData.product_id,
+                product_name: productData.product_name,
+                price: productData.price,
+                image: productData.main_image_path && productData.main_image_path.includes('/public/uploads/products/')
+                    ? productData.main_image_path
+                    : `/public/uploads/products/${productData.main_image_path}`,
+                stock: productData.stock,
+            };
+
+            // Store item preview in sessionStorage
+            sessionStorage.setItem('pendingItemPreview', JSON.stringify({
+                storeId: productData.store_id,
+                buyerId: window.user.user_id,
+                productData: itemPreviewData,
+            }));
+
+            chatBtn.textContent = 'Mengarahkan ke chat...';
+            await new Promise(resolve => setTimeout(resolve, 300));
+
+            // Redirect to chat page
+            window.location.href = '/chat';
+
+        } catch (error) {
+            console.error('Error sending item preview:', error);
+            showCustomAlert('error', 'Gagal mengirim produk ke chat. Silakan coba lagi.');
+
+            // Reset button state
+            const chatBtn = document.getElementById('btn-chat');
+            chatBtn.disabled = false;
+            chatBtn.textContent = 'Chat Toko tentang Produk';
         }
     });
 });

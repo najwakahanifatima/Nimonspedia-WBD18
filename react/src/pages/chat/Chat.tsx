@@ -88,6 +88,12 @@ function Chat() {
             console.error('Error processing pending notification:', err);
           }
         }
+
+        // Check if there's a pending item preview
+        const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
+        if (pendingItemPreview) {
+          console.log('Pending item preview detected,auto-select room after socket connects');
+        }
       } catch (err) {
         console.error('Error fetching user/rooms:', err);
       } finally {
@@ -157,7 +163,34 @@ function Chat() {
       },
     });
 
-    newSocket.on('connect', () => console.log('Chat WebSocket connected'));
+    newSocket.on('connect', () => {
+      console.log('Chat WebSocket connected');
+
+      // Send pending item preview if exists
+      const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
+      if (pendingItemPreview) {
+        try {
+          const { storeId, buyerId, productData } = JSON.parse(pendingItemPreview);
+
+          // Send item preview message
+          const previewContent = JSON.stringify(productData);
+
+          newSocket.emit('send_message', {
+            storeId,
+            buyerId,
+            messageType: 'item_preview',
+            content: previewContent,
+            productId: productData.product_id,
+          });
+
+          console.log('Sent pending item preview:', productData.product_name);
+        } catch (err) {
+          console.error('Error sending pending item preview:', err);
+          sessionStorage.removeItem('pendingItemPreview');
+        }
+      }
+    });
+
     newSocket.on('disconnect', () => console.log('Chat WebSocket disconnected'));
 
     newSocket.on('new_message', (message: any) => {
@@ -178,6 +211,36 @@ function Chat() {
 
     return () => newSocket.disconnect();
   }, [user, refreshChatRooms]);
+
+  // Auto-select room after socket connects and rooms are loaded
+  useEffect(() => {
+    if (!socket || !user || chatRooms.length === 0 || selectedRoom) return;
+
+    const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
+    if (!pendingItemPreview) return;
+
+    try {
+      const { storeId, buyerId } = JSON.parse(pendingItemPreview);
+      console.log('Looking for room with storeId:', storeId, 'buyerId:', buyerId);
+      console.log('Available rooms:', chatRooms);
+
+      const room = chatRooms.find((r: ChatRoom) =>
+        r.store_id === storeId && r.buyer_id === buyerId
+      );
+
+      if (room) {
+        console.log('Room found, auto-selecting:', room);
+        setSelectedRoom(room);
+        // Clear sessionStorage
+        sessionStorage.removeItem('pendingItemPreview');
+      } else {
+        console.warn('Room not found in current rooms list');
+      }
+    } catch (err) {
+      console.error('Error parsing pending item preview:', err);
+      sessionStorage.removeItem('pendingItemPreview');
+    }
+  }, [socket, chatRooms, user, selectedRoom]);
 
   // Start a chat
   const handleStartChat = async (storeId: number) => {
