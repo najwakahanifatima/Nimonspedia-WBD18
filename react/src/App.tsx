@@ -1,10 +1,12 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Chat from './pages/Chat'
-import Auction from './pages/Auction'
-import Admin from './pages/Admin'
-import AdminLogin from './pages/AdminLogin'
+import Auction from './pages/auction/Auction'
+import AuctionDetailPage from './pages/auction/AuctionDetail'
+import Admin from './pages/admin/Admin'
+import AdminLogin from './pages/admin/AdminLogin'
 import PrivateRoute from './components/PrivateRoute'
 import { useChatBadgeUpdater } from './hooks/useChatBadgeUpdater'
+import Disabled from './pages/admin/Disabled'
 import './App.css'
 
 function App() {
@@ -14,7 +16,8 @@ function App() {
       <div className="App">
         <Routes>
           <Route path="/chat" element={<Chat />} />
-          <Route path="/auction" element={<Auction />} />
+          <Route path="/auctions" element={<Auction />} />
+          <Route path="/auctions/:id" element={<AuctionDetailPage />} />
               <Route
                 path="/admin"
                 element={
@@ -24,6 +27,7 @@ function App() {
                 }
               />
           <Route path="/adminlogin" element={<AdminLogin />} />
+          <Route path='/disabled' element={<Disabled />} />
           <Route path="*" element={<div>404 Not Found</div>} />
         </Routes>
       </div>

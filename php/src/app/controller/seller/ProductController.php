@@ -83,67 +83,61 @@ class ProductController {
             }
         
             $whereClause = 'WHERE ' . implode(' AND ', $whereConditions);
-        
+
             // Handle sorting
-            $orderBy = 'p.updated_at DESC'; // default
+            $orderBy = 'p.updated_at DESC';
             switch ($sort) {
                 case 'updated_asc':
                     $orderBy = 'p.updated_at ASC';
                     break;
-                case 'updated_desc':
-                    $orderBy = 'p.updated_at DESC';
-                    break;
-                case 'price_asc':
-                    $orderBy = 'p.price ASC';
-                    break;
-                case 'price_desc':
-                    $orderBy = 'p.price DESC';
-                    break;
-                case 'sold_asc':
+                case 'name_asc':
                     $orderBy = 'p.product_name ASC';
                     break;
-                case 'sold_desc':
+                case 'name_desc':
                     $orderBy = 'p.product_name DESC';
                     break;
+                case 'stock_asc':
+                    $orderBy = 'p.stock ASC';
+                    break;
+                case 'stock_desc':
+                    $orderBy = 'p.stock DESC';
+                    break;
             }
-    
-            $countSql = "SELECT COUNT(DISTINCT p.product_id) FROM product p $whereClause";
+        
+            // Count total items
+            $countSql = "SELECT COUNT(*) FROM product p $whereClause";
             $countStmt = $this->pdo->prepare($countSql);
             $countStmt->execute($params);
             $totalItems = $countStmt->fetchColumn();
-    
+        
+            // Get products with auction info
             $sql = "
-                SELECT p.product_id,
-                       p.product_name,
-                       p.description,
-                       p.price,
-                       p.stock,
-                       p.main_image_path,
-                       p.created_at,
-                       p.updated_at,
-                       p.deleted_at,
-                       COALESCE(
-                           (SELECT string_agg(c.name, ', ') 
-                            FROM category_item ci 
-                            JOIN category c ON ci.category_id = c.category_id 
-                            WHERE ci.product_id = p.product_id), 
-                           'Uncategorized'
-                       ) as categories,
-                       COALESCE(
-                           (SELECT array_agg(c.category_id) 
-                            FROM category_item ci 
-                            JOIN category c ON ci.category_id = c.category_id 
-                            WHERE ci.product_id = p.product_id), 
-                           '{}'::integer[]
-                       ) as category_ids
-                FROM product p 
+                SELECT 
+                    p.product_id,
+                    p.product_name,
+                    p.description,
+                    p.price,
+                    p.stock,
+                    p.main_image_path,
+                    p.created_at,
+                    COALESCE(
+                        (SELECT STRING_AGG(c.name, ', ')
+                        FROM category_item ci
+                        JOIN category c ON ci.category_id = c.category_id
+                        WHERE ci.product_id = p.product_id
+                        GROUP BY ci.product_id),
+                        'Uncategorized'
+                    ) as categories,
+                    a.status as auction_status,
+                    a.auction_id
+                FROM product p
+                LEFT JOIN auctions a ON p.product_id = a.product_id 
+                    AND a.status IN ('scheduled', 'active')
                 $whereClause
-                GROUP BY p.product_id, p.product_name, p.description, p.price, p.stock, 
-                         p.main_image_path, p.created_at, p.updated_at, p.deleted_at
                 ORDER BY $orderBy
                 LIMIT ? OFFSET ?
             ";
-    
+        
             $queryParams = array_merge($params, [$limit, $offset]);
         
             $stmt = $this->pdo->prepare($sql);
@@ -182,9 +176,30 @@ class ProductController {
             }
         
             $stmt = $this->pdo->prepare('
-                SELECT p.*
-                FROM product p 
-                WHERE p.product_id = ? AND p.store_id = ? AND p.deleted_at IS NULL
+                SELECT 
+                    p.product_id,
+                    p.product_name,
+                    p.description,
+                    p.price,
+                    p.stock,
+                    p.main_image_path,
+                    p.created_at,
+                    a.auction_id,
+                    a.status as auction_status,
+                    COALESCE(
+                        (SELECT STRING_AGG(c.name, \', \')
+                        FROM category_item ci
+                        JOIN category c ON ci.category_id = c.category_id
+                        WHERE ci.product_id = p.product_id
+                        GROUP BY ci.product_id),
+                        \'Uncategorized\'
+                    ) as categories
+                FROM product p
+                LEFT JOIN auctions a ON p.product_id = a.product_id 
+                    AND a.status IN (\'scheduled\', \'active\')
+                WHERE p.product_id = :product_id 
+                AND p.store_id = :store_id 
+                AND p.deleted_at IS NULL
             ');
             $stmt->execute([$productId, $storeId]);
             
@@ -209,6 +224,15 @@ class ProductController {
             $product['category_ids'] = array_column($categories, 'category_id');
             $product['category_names'] = array_column($categories, 'name');
             $product['categories'] = implode(', ', $product['category_names']); // for display
+            $auctionStmt = $this->pdo->prepare('
+                SELECT auction_id 
+                FROM auctions 
+                WHERE product_id = ? AND status IN (\'scheduled\', \'active\')
+                LIMIT 1
+            ');
+            $auctionStmt->execute([$productId]);
+            $auctionRow = $auctionStmt->fetch(PDO::FETCH_ASSOC);
+            $product['auction_id'] = $auctionRow ? $auctionRow['auction_id'] : null;
         
             echo json_encode([
                 'success' => true,
