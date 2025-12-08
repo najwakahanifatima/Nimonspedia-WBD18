@@ -1,5 +1,4 @@
 import { Server, Socket } from 'socket.io';
-import adminModel from '../model/adminModel.js';
 
 interface BidData {
   auction_id: number;
@@ -21,7 +20,6 @@ export function setupSocketHandlers(io: Server) {
 
   io.use(async (socket, next) => {
     try {
-      // TODO: Implement session verification
       console.log(`New connection attempt from ${socket.id}`);
       next();
     } catch (error) {
@@ -36,46 +34,16 @@ export function setupSocketHandlers(io: Server) {
 
     socket.on('join-auction-list', async () => {
       try {
-        const featureCheck = await adminModel.getFeatureAccessForUser(
-          user?.user_id.toString() || '0',
-          'AUCTION'
-        );
-        
-        if (!featureCheck.isEnabled) {
-          socket.emit('feature-disabled', {
-            feature: 'auction',
-            reason: featureCheck.reason,
-            isGlobal: featureCheck.isGlobal,
-            redirectUrl: `/disabled?feature=auction&userId=${user?.user_id || ''}`
-          });
-          return;
-        }
-
         socket.join('auction-list');
         console.log(`${socket.id} joined auction-list room`);
       } catch (error) {
-        console.error('Error checking feature access:', error);
+        console.error('Error joining auction list:', error);
         socket.emit('error', { message: 'Failed to join auction list' });
       }
     });
 
     socket.on('join-auction', async (data: JoinAuctionData) => {
       try {
-        const featureCheck = await adminModel.getFeatureAccessForUser(
-          user?.user_id.toString() || '0',
-          'AUCTION'
-        );
-        
-        if (!featureCheck.isEnabled) {
-          socket.emit('feature-disabled', {
-            feature: 'auction',
-            reason: featureCheck.reason,
-            isGlobal: featureCheck.isGlobal,
-            redirectUrl: `/disabled?feature=auction&userId=${user?.user_id || ''}`
-          });
-          return;
-        }
-
         const roomName = `auction-${data.auction_id}`;
         socket.join(roomName);
         console.log(`${socket.id} joined ${roomName}`);
@@ -100,21 +68,6 @@ export function setupSocketHandlers(io: Server) {
       try {
         if (!user) {
           socket.emit('error', { message: 'Authentication required to place bid' });
-          return;
-        }
-
-        const featureCheck = await adminModel.getFeatureAccessForUser(
-          user.user_id.toString(),
-          'AUCTION'
-        );
-        
-        if (!featureCheck.isEnabled) {
-          socket.emit('feature-disabled', {
-            feature: 'auction',
-            reason: featureCheck.reason,
-            isGlobal: featureCheck.isGlobal,
-            redirectUrl: `/disabled?feature=auction&userId=${user.user_id}`
-          });
           return;
         }
 
@@ -182,10 +135,8 @@ export function broadcastFeatureStatus(io: Server, feature: string, userId: stri
     };
 
     if (isGlobal) {
-      // Broadcast ke semua user di auction-list room
       io.to('auction-list').emit('feature-disabled', eventData);
       
-      // Broadcast ke semua auction rooms
       const sockets = io.sockets.sockets;
       sockets.forEach((socket) => {
         const rooms = Array.from(socket.rooms);
@@ -198,7 +149,6 @@ export function broadcastFeatureStatus(io: Server, feature: string, userId: stri
       
       console.log(`Broadcasted global feature-disabled for ${feature} to all auction rooms`);
     } else if (userId) {
-      // Broadcast hanya ke user tertentu
       const sockets = io.sockets.sockets;
       sockets.forEach((socket) => {
         const socketUser = (socket as any).user as User | undefined;
