@@ -41,6 +41,11 @@ switch ($uri) {
         require __DIR__ . '/app/controller/buyer/Product.php';
         break;
 
+    // Buyer API routes
+    case '/api/buyer/stores':
+        require __DIR__ . '/app/controller/buyer/Stores.php';
+        break;
+
     case '/api/seller/export/csv':
         $_SERVER['PATH_INFO'] = '/csv';
         require __DIR__ . '/app/controller/seller/ExportController.php';
@@ -62,6 +67,26 @@ switch ($uri) {
         $_SERVER['PATH_INFO'] = str_replace('/api/seller/orders', '', $uri);
         require __DIR__ . '/app/controller/seller/OrderController.php';
         break;
+
+    // Chat API routes
+    case (preg_match('/^\/api\/chat/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/chat', '', $uri);
+        require __DIR__ . '/app/controller/ChatController.php';
+        break;
+
+    // Feature Flag API routes
+    case (preg_match('/^\/api\/user\/feature/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/user/feature', '', $uri);
+        require __DIR__ . '/app/controller/FeatureFlagController.php';
+        break;
+    case '/api/user/features':
+        require __DIR__ . '/app/controller/FeatureFlagController.php';
+        break;
+
+    // Push Notification API routes
+    case (preg_match('/^\/api\/push/', $uri) ? true : false):
+        $_SERVER['PATH_INFO'] = str_replace('/api/push', '', $uri);
+        require __DIR__ . '/app/controller/PushNotificationController.php';
     case (preg_match('/^\/api\/seller\/auctions/', $uri) ? true : false):
         $_SERVER['PATH_INFO'] = str_replace('/api/seller/auctions', '', $uri);
         require __DIR__ . '/app/controller/seller/SellerAuctionController.php';
@@ -127,6 +152,9 @@ switch ($uri) {
     case '/shop':
         require $baseDir . '/app/view/buyer/detail-shop.php';
         break;
+    case '/chat':
+        require $baseDir . '/app/view/buyer/chat.php';
+        break;
     case '/login':
         require $baseDir . '/app/view/auth/login.php';
         break;
@@ -145,6 +173,46 @@ switch ($uri) {
     case '/register-toko':
         require $baseDir . '/app/view/auth/register-toko.php';
         break;
+
+    // React service worker
+    case '/service-worker.js':
+        $file = __DIR__ . '/../react/dist/service-worker.js';
+        if (file_exists($file)) {
+            header('Content-Type: application/javascript');
+            header('Service-Worker-Allowed: /');
+            readfile($file);
+        } else {
+            http_response_code(404);
+            echo "Service worker not found";
+        }
+        break;
+
+    // React app assets
+    case (preg_match('/^\/assets\//', $uri) ? true : false):
+        $file = __DIR__ . '/../react/dist' . $uri;
+        if (file_exists($file) && is_file($file)) {
+            $ext = pathinfo($file, PATHINFO_EXTENSION);
+            $types = [
+                'js' => 'application/javascript',
+                'css' => 'text/css',
+                'json' => 'application/json',
+                'png' => 'image/png',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'svg' => 'image/svg+xml',
+                'ico' => 'image/x-icon',
+            ];
+            if (isset($types[$ext])) {
+                header('Content-Type: ' . $types[$ext]);
+            }
+            readfile($file);
+        } else {
+            http_response_code(404);
+            echo "Asset not found: $uri";
+        }
+        break;
+
     default:
         $file = $baseDir . $uri;
         if (file_exists($file) && is_file($file)) {

@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 class AuthMiddleware {
     
     public static function check() {
@@ -57,6 +59,7 @@ class AuthMiddleware {
             'role' => $_SESSION['role'] ?? '',
             'name' => $_SESSION['name'] ?? '',
             'address' => $_SESSION['address'] ?? '',
+            'store_id' => $_SESSION['store_id'] ?? null,
         ];
     }
     
