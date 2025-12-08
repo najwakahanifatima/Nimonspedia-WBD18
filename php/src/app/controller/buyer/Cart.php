@@ -165,174 +165,201 @@ try {
             ]);
             break;
 
-            case 'checkout':
-                $input = json_decode(file_get_contents("php://input"), true);
-                $cartItems = $input['cart'] ?? [];
-                $totalFromFrontend = $input['total'] ?? 0; 
-                $userId = $buyer_id;
-                $address = $input['shippingAddress'] ?? '';
+        case 'checkout':
+            $stmt = $pdo->prepare("
+                SELECT is_enabled, reason FROM user_feature_access 
+                WHERE (user_id = ? OR user_id IS NULL) 
+                AND feature_name = 'checkout_enabled'
+            ");
+            $stmt->execute([$buyer_id]);
+            $features = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
-                if (empty($cartItems)) {
-                    echo json_encode([
-                        'success' => false,
-                        'message' => 'Cart is empty'
-                    ]);
+            $checkoutEnabled = true;
+            $disableReason = null;
+            
+            foreach ($features as $feature) {
+                if (!$feature['is_enabled']) {
+                    $checkoutEnabled = false;
+                    $disableReason = $feature['reason'];
                     break;
                 }
+            }
             
-                if (empty($address)) {
-                    echo json_encode([
-                        'success' => false,
-                        'message' => 'Shipping address is required'
-                    ]);
-                    break;
-                }
-            
-                try {
-                    $pdo->beginTransaction();
-            
-                    # Validasi semua products & hitung total dari database
-                    $productIds = array_column($cartItems, 'product_id');
-                    $placeholders = str_repeat('?,', count($productIds) - 1) . '?';
-                    
-                    $stmt = $pdo->prepare("
-                        SELECT product_id, price, stock, product_name, store_id
-                        FROM product
-                        WHERE product_id IN ($placeholders)
-                    ");
-                    $stmt->execute($productIds);
-                    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                    
-                    $productMap = [];
-                    foreach ($products as $product) {
-                        $productMap[$product['product_id']] = $product;
-                    }
-            
-                    # Validasi dan hitung total yang sebenarnya (hanya harga barang)
-                    $calculatedTotal = 0;
-                    $stores = [];
-                    
-                    foreach ($cartItems as $item) {
-                        $productId = $item['product_id'];
-                        
-                        if (!isset($productMap[$productId])) {
-                            throw new Exception("Product ID {$productId} not found");
-                        }
-                        
-                        $dbProduct = $productMap[$productId];
-                        
-                        # Validasi stock
-                        if ($dbProduct['stock'] < $item['quantity']) {
-                            throw new Exception("Stok tidak cukup untuk {$dbProduct['product_name']}. Tersedia: {$dbProduct['stock']}, diminta: {$item['quantity']}");
-                        }
-                        
-                        # Use price dari database
-                        $realPrice = $dbProduct['price'];
-                        $subtotal = $realPrice * $item['quantity'];
-                        $calculatedTotal += $subtotal;
-                        
-                        # Enrich item dengan data yang benar
-                        $item['price'] = $realPrice;
-                        $item['subtotal'] = $subtotal;
-                        $item['product_name'] = $dbProduct['product_name'];
-                        $item['store_id'] = $dbProduct['store_id'];
-                        
-                        # Group by store
-                        $stores[$item['store_id']][] = $item;
-                    }
-            
-                    # Cek saldo user dengan GRAND TOTAL (yang dikirim frontend)
-                    $stmt = $pdo->prepare('SELECT balance FROM "user" WHERE user_id = ? FOR UPDATE');
-                    $stmt->execute([$userId]);
-                    $user = $stmt->fetch(PDO::FETCH_ASSOC);
-            
-                    if (!$user) {
-                        throw new Exception('User not found');
-                    }
-            
-                    if ($user['balance'] < $totalFromFrontend) {
-                        throw new Exception("Saldo tidak cukup. Saldo Anda: Rp " . number_format($user['balance'], 0, ',', '.') . ", Total tagihan: Rp " . number_format($totalFromFrontend, 0, ',', '.'));
-                    }
-            
-                    # Process orders per store
-                    $orderIds = [];
-                    foreach ($stores as $storeId => $items) {
-                        # Hitung total per toko (hanya harga barang)
-                        $storeTotal = array_sum(array_column($items, 'subtotal'));
-                        
-                        # Insert order dengan TOTAL PRICE = proporsi dari grand total
-                        $storeProportion = $storeTotal / $calculatedTotal;
-                        $storeGrandTotal = round($totalFromFrontend * $storeProportion);
-                        
-                        $stmt = $pdo->prepare('
-                            INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at)
-                            VALUES (?, ?, ?, ?, ?, NOW())
-                            RETURNING order_id
-                        ');
-                        $stmt->execute([$userId, $storeId, $storeGrandTotal, $address, 'waiting_approval']);
-                        $orderId = $stmt->fetchColumn();
-                        $orderIds[] = $orderId;
-            
-                        # Insert order items dan update stock
-                        $stmtItem = $pdo->prepare('
-                            INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
-                            VALUES (?, ?, ?, ?, ?)
-                        ');
-                        
-                        $stmtStock = $pdo->prepare('
-                            UPDATE product 
-                            SET stock = stock - ?, updated_at = NOW() 
-                            WHERE product_id = ?
-                        ');
-            
-                        foreach ($items as $item) {
-                            # Insert order item
-                            $stmtItem->execute([
-                                $orderId,
-                                $item['product_id'],
-                                $item['quantity'],
-                                $item['price'],
-                                $item['subtotal']
-                            ]);
-                            
-                            # Update stock
-                            $stmtStock->execute([
-                                $item['quantity'],
-                                $item['product_id']
-                            ]);
-                        }
-            
-                        # Delete from cart
-                        $stmtDeleteCart = $pdo->prepare('DELETE FROM cart_item WHERE cart_item_id IN (' . str_repeat('?,', count($items) - 1) . '?)');
-                        $cartItemIds = array_column($items, 'cart_item_id');
-                        $stmtDeleteCart->execute($cartItemIds);
-                    }
-            
-                    $stmt = $pdo->prepare('
-                        UPDATE "user" 
-                        SET balance = balance - ?, updated_at = NOW() 
-                        WHERE user_id = ?
-                    ');
-                    $stmt->execute([$totalFromFrontend, $userId]);
-            
-                    $pdo->commit();
-            
-                    echo json_encode([
-                        'success' => true,
-                        'message' => 'Checkout berhasil',
-                        'orders' => $orderIds,
-                        'total_paid' => $totalFromFrontend,
-                        'remaining_balance' => $user['balance'] - $totalFromFrontend
-                    ]);
-            
-                } catch (Exception $e) {
-                    $pdo->rollBack();
-                    echo json_encode([
-                        'success' => false, 
-                        'message' => 'Checkout gagal: ' . $e->getMessage()
-                    ]);
-                }
+            if (!$checkoutEnabled) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Fitur checkout sedang dinonaktifkan oleh admin.' . ($disableReason ? ' Alasan: ' . $disableReason : '')
+                ]);
                 break;
+            }
+
+            $input = json_decode(file_get_contents("php://input"), true);
+            $cartItems = $input['cart'] ?? [];
+            $totalFromFrontend = $input['total'] ?? 0; 
+            $userId = $buyer_id;
+            $address = $input['shippingAddress'] ?? '';
+        
+            if (empty($cartItems)) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Cart is empty'
+                ]);
+                break;
+            }
+        
+            if (empty($address)) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Shipping address is required'
+                ]);
+                break;
+            }
+        
+            try {
+                $pdo->beginTransaction();
+        
+                # Validasi semua products & hitung total dari database
+                $productIds = array_column($cartItems, 'product_id');
+                $placeholders = str_repeat('?,', count($productIds) - 1) . '?';
+                
+                $stmt = $pdo->prepare("
+                    SELECT product_id, price, stock, product_name, store_id
+                    FROM product
+                    WHERE product_id IN ($placeholders)
+                ");
+                $stmt->execute($productIds);
+                $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                
+                $productMap = [];
+                foreach ($products as $product) {
+                    $productMap[$product['product_id']] = $product;
+                }
+        
+                # Validasi dan hitung total yang sebenarnya (hanya harga barang)
+                $calculatedTotal = 0;
+                $stores = [];
+                
+                foreach ($cartItems as $item) {
+                    $productId = $item['product_id'];
+                    
+                    if (!isset($productMap[$productId])) {
+                        throw new Exception("Product ID {$productId} not found");
+                    }
+                    
+                    $dbProduct = $productMap[$productId];
+                    
+                    # Validasi stock
+                    if ($dbProduct['stock'] < $item['quantity']) {
+                        throw new Exception("Stok tidak cukup untuk {$dbProduct['product_name']}. Tersedia: {$dbProduct['stock']}, diminta: {$item['quantity']}");
+                    }
+                    
+                    # Use price dari database
+                    $realPrice = $dbProduct['price'];
+                    $subtotal = $realPrice * $item['quantity'];
+                    $calculatedTotal += $subtotal;
+                    
+                    # Enrich item dengan data yang benar
+                    $item['price'] = $realPrice;
+                    $item['subtotal'] = $subtotal;
+                    $item['product_name'] = $dbProduct['product_name'];
+                    $item['store_id'] = $dbProduct['store_id'];
+                    
+                    # Group by store
+                    $stores[$item['store_id']][] = $item;
+                }
+        
+                # Cek saldo user dengan GRAND TOTAL (yang dikirim frontend)
+                $stmt = $pdo->prepare('SELECT balance FROM "user" WHERE user_id = ? FOR UPDATE');
+                $stmt->execute([$userId]);
+                $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+                if (!$user) {
+                    throw new Exception('User not found');
+                }
+        
+                if ($user['balance'] < $totalFromFrontend) {
+                    throw new Exception("Saldo tidak cukup. Saldo Anda: Rp " . number_format($user['balance'], 0, ',', '.') . ", Total tagihan: Rp " . number_format($totalFromFrontend, 0, ',', '.'));
+                }
+        
+                # Process orders per store
+                $orderIds = [];
+                foreach ($stores as $storeId => $items) {
+                    # Hitung total per toko (hanya harga barang)
+                    $storeTotal = array_sum(array_column($items, 'subtotal'));
+                    
+                    # Insert order dengan TOTAL PRICE = proporsi dari grand total
+                    $storeProportion = $storeTotal / $calculatedTotal;
+                    $storeGrandTotal = round($totalFromFrontend * $storeProportion);
+                    
+                    $stmt = $pdo->prepare('
+                        INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at)
+                        VALUES (?, ?, ?, ?, ?, NOW())
+                        RETURNING order_id
+                    ');
+                    $stmt->execute([$userId, $storeId, $storeGrandTotal, $address, 'waiting_approval']);
+                    $orderId = $stmt->fetchColumn();
+                    $orderIds[] = $orderId;
+        
+                    # Insert order items dan update stock
+                    $stmtItem = $pdo->prepare('
+                        INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+                        VALUES (?, ?, ?, ?, ?)
+                    ');
+                    
+                    $stmtStock = $pdo->prepare('
+                        UPDATE product 
+                        SET stock = stock - ?, updated_at = NOW() 
+                        WHERE product_id = ?
+                    ');
+        
+                    foreach ($items as $item) {
+                        # Insert order item
+                        $stmtItem->execute([
+                            $orderId,
+                            $item['product_id'],
+                            $item['quantity'],
+                            $item['price'],
+                            $item['subtotal']
+                        ]);
+                        
+                        # Update stock
+                        $stmtStock->execute([
+                            $item['quantity'],
+                            $item['product_id']
+                        ]);
+                    }
+        
+                    # Delete from cart
+                    $stmtDeleteCart = $pdo->prepare('DELETE FROM cart_item WHERE cart_item_id IN (' . str_repeat('?,', count($items) - 1) . '?)');
+                    $cartItemIds = array_column($items, 'cart_item_id');
+                    $stmtDeleteCart->execute($cartItemIds);
+                }
+        
+                $stmt = $pdo->prepare('
+                    UPDATE "user" 
+                    SET balance = balance - ?, updated_at = NOW() 
+                    WHERE user_id = ?
+                ');
+                $stmt->execute([$totalFromFrontend, $userId]);
+        
+                $pdo->commit();
+        
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Checkout berhasil',
+                    'orders' => $orderIds,
+                    'total_paid' => $totalFromFrontend,
+                    'remaining_balance' => $user['balance'] - $totalFromFrontend
+                ]);
+        
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                echo json_encode([
+                    'success' => false, 
+                    'message' => 'Checkout gagal: ' . $e->getMessage()
+                ]);
+            }
+            break;
 
         default:
             echo json_encode(['success' => false, 'message' => 'Invalid Action']);
