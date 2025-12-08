@@ -438,7 +438,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                                 timeRemaining
                             )}`}
                         >
-                            <span className="text-lg">⏱</span>
                             <span className="font-mono text-lg">{formatTime(timeRemaining)}</span>
                             <span className="text-xs opacity-80 ml-auto">{isScheduled ? 'mulai' : 'tersisa'}</span>
                         </div>
