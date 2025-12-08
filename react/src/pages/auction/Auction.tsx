@@ -2,8 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
-import axios from 'axios';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
+import { Toast } from '../../components/admin/Toast';
 
 const AuctionPage: React.FC = () => {
     const navigate = useNavigate();
@@ -16,10 +16,10 @@ const AuctionPage: React.FC = () => {
     const [pagination, setPagination] = useState<Pagination | null>(null);
     const [socket, setSocket] = useState<Socket | null>(null);
     const [timers, setTimers] = useState<Record<number, number>>({});
+    const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
     const ITEMS_PER_PAGE = 12;
 
-    // Initialize WebSocket
     useEffect(() => {
         const socketConnection = io(window.location.origin, {
             path: '/socket.io/',
@@ -31,7 +31,6 @@ const AuctionPage: React.FC = () => {
             socketConnection.emit('join-auction-list');
         });
 
-        // Handler: Kick user jika fitur disabled
         socketConnection.on('feature-disabled', (data: { 
             feature: string; 
             reason: string | null; 
@@ -39,14 +38,18 @@ const AuctionPage: React.FC = () => {
             redirectUrl?: string;
         }) => {
             console.log('Feature disabled:', data);
-            alert(`Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`);
+            setToast({
+                type: 'danger',
+                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
+            });
             
-            // Redirect ke home atau halaman disabled
-            if (data.redirectUrl) {
-                window.location.href = data.redirectUrl;
-            } else {
-                navigate('/');
-            }
+            setTimeout(() => {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    navigate('/');
+                }
+            }, 2000);
         });
 
         socketConnection.on('auction-started', (data: { auction_id: number }) => {
@@ -59,7 +62,6 @@ const AuctionPage: React.FC = () => {
             fetchAuctions();
         });
 
-        // Update harga real-time saat ada bid baru
         socketConnection.on('bid-update', (data: WsBidUpdate) => {
             console.log('New bid:', data);
             setAuctions((prev) =>
@@ -105,7 +107,6 @@ const AuctionPage: React.FC = () => {
         };
     }, [navigate]);
 
-    // Fetch auctions dari API
     const fetchAuctions = useCallback(async () => {
         try {
             setLoading(true);
@@ -122,7 +123,6 @@ const AuctionPage: React.FC = () => {
                 setAuctions(response.data);
                 setPagination(response.pagination);
     
-                // Initialize timer untuk setiap auction
                 const newTimers: Record<number, number> = {};
                 response.data.forEach((auction: Auction) => {
                     newTimers[auction.auction_id] = auction.seconds_remaining || 0;
@@ -143,7 +143,6 @@ const AuctionPage: React.FC = () => {
         fetchAuctions();
     }, [fetchAuctions]);
 
-    // Countdown timer (update setiap detik)
     useEffect(() => {
         const interval = setInterval(() => {
             setTimers((prev) => {
@@ -161,7 +160,6 @@ const AuctionPage: React.FC = () => {
         return () => clearInterval(interval);
     }, []);
 
-    // Debounced search
     useEffect(() => {
         const timeoutId = setTimeout(() => {
             setCurrentPage(1);
@@ -170,7 +168,6 @@ const AuctionPage: React.FC = () => {
         return () => clearTimeout(timeoutId);
     }, [searchQuery]);
 
-    // Format waktu HH:MM:SS
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -179,7 +176,6 @@ const AuctionPage: React.FC = () => {
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     };
 
-    // Format Rupiah
     const formatRupiah = (amount: number): string => {
         return new Intl.NumberFormat('id-ID', {
             style: 'currency',
@@ -190,14 +186,14 @@ const AuctionPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
+            
             <div className="max-w-7xl mx-auto">
-                {/* Header */}
                 <header className="text-center mb-8">
                     <h1 className="text-4xl font-bold text-teal-600 mb-2">Lelang Produk</h1>
                     <p className="text-gray-600 text-lg">Dapatkan produk dengan harga terbaik melalui lelang</p>
                 </header>
 
-                {/* Search Bar */}
                 <div className="max-w-2xl mx-auto mb-8">
                     <input
                         type="text"
@@ -208,7 +204,6 @@ const AuctionPage: React.FC = () => {
                     />
                 </div>
 
-                {/* Tabs */}
                 <div className="flex gap-4 mb-8 border-b-2 border-gray-200">
                     <button
                         className={`px-6 py-3 font-semibold transition-all relative ${
@@ -240,7 +235,6 @@ const AuctionPage: React.FC = () => {
                     </button>
                 </div>
 
-                {/* Loading State */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-16">
                         <div className="w-16 h-16 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
@@ -264,7 +258,6 @@ const AuctionPage: React.FC = () => {
                     </div>
                 ) : (
                     <>
-                        {/* Auction Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                             {auctions.map((auction) => (
                                 <AuctionCard
@@ -278,7 +271,6 @@ const AuctionPage: React.FC = () => {
                             ))}
                         </div>
 
-                        {/* Pagination */}
                         {pagination && pagination.total_pages > 1 && (
                             <div className="flex items-center justify-center gap-4">
                                 <button
@@ -306,10 +298,6 @@ const AuctionPage: React.FC = () => {
         </div>
     )};
 
-// ===================================
-// AUCTION CARD COMPONENT
-// ===================================
-
 interface AuctionCardProps {
     auction: Auction;
     timeRemaining: number;
@@ -325,14 +313,12 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
     formatRupiah,
     isScheduled,
 }) => {
-    // Warna timer berdasarkan sisa waktu
     const getTimerColor = (seconds: number): string => {
         if (seconds <= 15) return 'bg-red-50 text-red-600 animate-pulse';
         if (seconds <= 60) return 'bg-orange-50 text-orange-600';
         return 'bg-blue-50 text-blue-600';
     };
 
-    // Handle gambar dengan fallback
     const getImageSrc = (path: string | null): string => {
         if (!path) return '/public/img/placeholder.jpg';
         if (path.startsWith('/public/')) return path;
@@ -344,7 +330,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
             to={`/auctions/${auction.auction_id}`}
             className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
         >
-            {/* Image */}
             <div className="relative pt-[75%] overflow-hidden bg-gray-100">
                 <img
                     src={getImageSrc(auction.main_image_path)}
@@ -361,14 +346,12 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                 )}
             </div>
 
-            {/* Body */}
             <div className="p-4 flex flex-col flex-1">
                 <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2 min-h-[3rem]">
                     {auction.product_name}
                 </h3>
                 <p className="text-sm text-gray-500 mb-3">{auction.store_name}</p>
 
-                {/* Price */}
                 <div className="mb-3">
                     <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
                         {isScheduled ? 'Starting Price' : 'Current Bid'}
@@ -378,7 +361,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                     </p>
                 </div>
 
-                {/* Bid Count / Quantity */}
                 <div className="text-sm text-gray-600 mb-3">
                     {isScheduled ? (
                         <span>Quantity: {auction.quantity}</span>
@@ -387,7 +369,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                     )}
                 </div>
 
-                {/* Timer */}
                 <div
                     className={`mt-auto flex items-center gap-2 px-3 py-2 rounded-lg font-semibold ${getTimerColor(
                         timeRemaining
