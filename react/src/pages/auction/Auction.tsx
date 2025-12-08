@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
 import axios from 'axios';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
 
 const AuctionPage: React.FC = () => {
+    const navigate = useNavigate();
     const [auctions, setAuctions] = useState<Auction[]>([]);
     const [activeTab, setActiveTab] = useState<'active' | 'scheduled'>('active');
     const [loading, setLoading] = useState<boolean>(true);
@@ -30,6 +31,24 @@ const AuctionPage: React.FC = () => {
             socketConnection.emit('join-auction-list');
         });
 
+        // Handler: Kick user jika fitur disabled
+        socketConnection.on('feature-disabled', (data: { 
+            feature: string; 
+            reason: string | null; 
+            isGlobal: boolean;
+            redirectUrl?: string;
+        }) => {
+            console.log('Feature disabled:', data);
+            alert(`Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`);
+            
+            // Redirect ke home atau halaman disabled
+            if (data.redirectUrl) {
+                window.location.href = data.redirectUrl;
+            } else {
+                navigate('/');
+            }
+        });
+
         socketConnection.on('auction-started', (data: { auction_id: number }) => {
             console.log('Auction started:', data);
             fetchAuctions();
@@ -40,6 +59,7 @@ const AuctionPage: React.FC = () => {
             fetchAuctions();
         });
 
+        // Update harga real-time saat ada bid baru
         socketConnection.on('bid-update', (data: WsBidUpdate) => {
             console.log('New bid:', data);
             setAuctions((prev) =>
@@ -53,7 +73,6 @@ const AuctionPage: React.FC = () => {
                         : auction
                 )
             );
-            // Reset timer for this auction
             setTimers((prev) => ({
                 ...prev,
                 [data.auction_id]: data.seconds_remaining,
@@ -84,9 +103,9 @@ const AuctionPage: React.FC = () => {
         return () => {
             socketConnection.disconnect();
         };
-    }, []);
+    }, [navigate]);
 
-    // Fetch auctions
+    // Fetch auctions dari API
     const fetchAuctions = useCallback(async () => {
         try {
             setLoading(true);
@@ -103,7 +122,7 @@ const AuctionPage: React.FC = () => {
                 setAuctions(response.data);
                 setPagination(response.pagination);
     
-                // Initialize timers
+                // Initialize timer untuk setiap auction
                 const newTimers: Record<number, number> = {};
                 response.data.forEach((auction: Auction) => {
                     newTimers[auction.auction_id] = auction.seconds_remaining || 0;
@@ -124,7 +143,7 @@ const AuctionPage: React.FC = () => {
         fetchAuctions();
     }, [fetchAuctions]);
 
-    // Countdown timer (update every second)
+    // Countdown timer (update setiap detik)
     useEffect(() => {
         const interval = setInterval(() => {
             setTimers((prev) => {
@@ -151,7 +170,7 @@ const AuctionPage: React.FC = () => {
         return () => clearTimeout(timeoutId);
     }, [searchQuery]);
 
-    // Format helpers
+    // Format waktu HH:MM:SS
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -160,6 +179,7 @@ const AuctionPage: React.FC = () => {
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     };
 
+    // Format Rupiah
     const formatRupiah = (amount: number): string => {
         return new Intl.NumberFormat('id-ID', {
             style: 'currency',
@@ -305,12 +325,14 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
     formatRupiah,
     isScheduled,
 }) => {
+    // Warna timer berdasarkan sisa waktu
     const getTimerColor = (seconds: number): string => {
         if (seconds <= 15) return 'bg-red-50 text-red-600 animate-pulse';
         if (seconds <= 60) return 'bg-orange-50 text-orange-600';
         return 'bg-blue-50 text-blue-600';
     };
 
+    // Handle gambar dengan fallback
     const getImageSrc = (path: string | null): string => {
         if (!path) return '/public/img/placeholder.jpg';
         if (path.startsWith('/public/')) return path;
@@ -381,4 +403,3 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
 };
 
 export default AuctionPage;
-
