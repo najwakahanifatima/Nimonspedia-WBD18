@@ -123,7 +123,7 @@ const AuctionPage: React.FC = () => {
 
     useEffect(() => {
         fetchAuctions();
-    }, [fetchAuctions]);
+    }, [activeTab, currentPage]);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -154,13 +154,23 @@ const AuctionPage: React.FC = () => {
         return () => clearInterval(interval);
     }, [fetchAuctions]);
 
-    // Debounced search
+    // Debounced search (800ms delay)
     useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            setCurrentPage(1);
-        }, 500);
+        // Skip debounce on initial load
+        if (searchQuery === '' && currentPage === 1 && activeTab === 'active') {
+            return;
+        }
 
-        return () => clearTimeout(timeoutId);
+        const timeoutId = setTimeout(() => {
+            console.log('Search query:', searchQuery);
+            setCurrentPage(1); // Reset to page 1
+            fetchAuctions();
+        }, 800);
+
+        return () => {
+            console.log('Clearing debounce timer');
+            clearTimeout(timeoutId);
+        };
     }, [searchQuery]);
 
     // Format helpers
