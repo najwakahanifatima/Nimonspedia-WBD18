@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { pushNotificationService } from '../../utils/PushNotificationService';
 import { Message, ChatPanelProps } from '../../types/chat';
+import ProductModal from './ProductModal';
 
 const PAGE_SIZE = 50;
 
@@ -13,6 +14,7 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
   const [typingUser, setTypingUser] = useState<{ userId: number; userName: string } | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [isOtherUserOnline, setIsOtherUserOnline] = useState(false);
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -304,6 +306,38 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
     }
   };
 
+  const handleSelectProduct = async (product: any) => {
+    if (!chatFlagEnabled) return;
+
+    setSending(true);
+
+    try {
+      // Create item preview content with product details
+      const previewContent = JSON.stringify({
+        product_id: product.product_id,
+        product_name: product.product_name,
+        price: product.price,
+        image: product.main_image_path,
+        stock: product.stock,
+      });
+
+      socket.emit('send_message', {
+        storeId: room.store_id,
+        buyerId: room.buyer_id,
+        messageType: 'item_preview',
+        content: previewContent,
+        productId: product.product_id,
+      });
+
+      isAtBottomRef.current = true;
+    } catch (err) {
+      console.error('Error sending product preview:', err);
+      alert('Gagal mengirim produk');
+    } finally {
+      setSending(false);
+    }
+  };
+
   const formatMessageTime = (timestamp: string) => {
     return new Date(timestamp).toLocaleTimeString('id-ID', {
       hour: '2-digit',
@@ -343,6 +377,14 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
       </div>
     );
   }
+
+  const getImagePath = (path: string | null) => {
+    if (!path) return '/placeholder.jpg';
+    return path.startsWith('/public')
+      ? path
+      : `/public/uploads/products/${path}`;
+  };
+
 
   return (
     <div className="flex-1 flex flex-col bg-[#f6f7f8] min-h-0">
@@ -421,9 +463,58 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
                           onClick={() => setPreviewImage(msg.content)}
                         />
                       ) : msg.message_type === 'item_preview' ? (
-                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 text-xs text-gray-800">
-                          {msg.content}
-                        </div>
+                        (() => {
+                          try {
+                            const productData = JSON.parse(msg.content);
+                            return (
+                              <a
+                                href={`/product?id=${productData.product_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block bg-white border border-gray-200 rounded-lg p-3 hover:border-emerald-500 hover:shadow-md transition max-w-xs"
+                              >
+                                <div className="flex gap-3">
+                                  {productData.image && (
+                                    <div className="shrink-0 w-16 h-16 bg-gray-100 rounded overflow-hidden">
+                                      <img
+                                        src={getImagePath(productData.image)}
+                                        alt={productData.product_name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </div>
+                                  )}
+                                  <div className="flex-1 min-w-0">
+                                    <h4 className="font-medium text-gray-900 text-xs truncate">
+                                      {productData.product_name}
+                                    </h4>
+                                    <p className="text-sm font-semibold text-emerald-600 mt-1">
+                                      {new Intl.NumberFormat('id-ID', {
+                                        style: 'currency',
+                                        currency: 'IDR',
+                                        minimumFractionDigits: 0,
+                                      }).format(productData.price)}
+                                    </p>
+                                    <p className="text-xs text-gray-500 mt-0.5">
+                                      Stok: {productData.stock}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="mt-2 text-xs text-emerald-600 flex items-center gap-1">
+                                  <span>Lihat Produk</span>
+                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                  </svg>
+                                </div>
+                              </a>
+                            );
+                          } catch (e) {
+                            return (
+                              <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 text-xs text-gray-800">
+                                Preview produk
+                              </div>
+                            );
+                          }
+                        })()
                       ) : (
                         <p className="wrap-break-words whitespace-pre-wrap">{msg.content}</p>
                       )}
@@ -538,6 +629,29 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
             className="hidden"
           />
 
+          {/* Add Item button */}
+          <button
+            type="button"
+            onClick={() => setIsProductModalOpen(true)}
+            disabled={sending || !chatFlagEnabled}
+            className="shrink-0 w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
+            title="Kirim produk"
+          >
+            <svg
+              className="w-5 h-5 text-gray-600"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.6"
+                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+              />
+            </svg>
+          </button>
+
           {/* INPUT */}
           <div className="flex-1">
             <input
@@ -604,6 +718,14 @@ function ChatPanel({ room, user, socket, chatFlagEnabled }: ChatPanelProps) {
           </button>
         </form>
       </div>
+
+      {/* Product Modal */}
+      <ProductModal
+        isOpen={isProductModalOpen}
+        onClose={() => setIsProductModalOpen(false)}
+        storeId={room.store_id}
+        onSelectProduct={handleSelectProduct}
+      />
     </div>
   );
 }

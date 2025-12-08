@@ -88,6 +88,24 @@ function Chat() {
             console.error('Error processing pending notification:', err);
           }
         }
+
+        // Check if there's a pending item preview to send
+        const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
+        if (pendingItemPreview) {
+          try {
+            const { storeId, buyerId } = JSON.parse(pendingItemPreview);
+            const room = rooms.find((r: ChatRoom) =>
+              r.store_id === storeId && r.buyer_id === buyerId
+            );
+            if (room) {
+              setSelectedRoom(room);
+            }
+            // Item will be sent after socket connects
+          } catch (err) {
+            console.error('Error processing pending item preview:', err);
+            sessionStorage.removeItem('pendingItemPreview');
+          }
+        }
       } catch (err) {
         console.error('Error fetching user/rooms:', err);
       } finally {
@@ -157,7 +175,37 @@ function Chat() {
       },
     });
 
-    newSocket.on('connect', () => console.log('Chat WebSocket connected'));
+    newSocket.on('connect', () => {
+      console.log('Chat WebSocket connected');
+
+      // Send pending item preview if exists
+      const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
+      if (pendingItemPreview) {
+        try {
+          const { storeId, buyerId, productData } = JSON.parse(pendingItemPreview);
+
+          // Send item preview message
+          const previewContent = JSON.stringify(productData);
+
+          newSocket.emit('send_message', {
+            storeId,
+            buyerId,
+            messageType: 'item_preview',
+            content: previewContent,
+            productId: productData.product_id,
+          });
+
+          console.log('Sent pending item preview:', productData.product_name);
+
+          // Clear from sessionStorage after sending
+          sessionStorage.removeItem('pendingItemPreview');
+        } catch (err) {
+          console.error('Error sending pending item preview:', err);
+          sessionStorage.removeItem('pendingItemPreview');
+        }
+      }
+    });
+
     newSocket.on('disconnect', () => console.log('Chat WebSocket disconnected'));
 
     newSocket.on('new_message', (message: any) => {

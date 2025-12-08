@@ -320,6 +320,17 @@ body {
   color: white;
 }
 
+.btn-chat {
+  justify-content: center;
+  border:1px solid #00a650;
+  color: #00a650;
+  background: white;
+}
+
+.btn-chat:hover {
+  background: rgb(238, 238, 238);
+}
+
 .btn-cart:hover {
   background: #008040;
 }
