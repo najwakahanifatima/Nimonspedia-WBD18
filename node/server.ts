@@ -1,18 +1,24 @@
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import { createServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import adminController from './controller/adminController.js';
 import auctionController from './controller/auctionController.js';
+import chatController from './controller/chatController.js';
 import { setupSocketHandlers } from './controller/socketController.js';
 import { setSocketIO } from './controller/auctionController.js';
 import { setSocketIO as setAdminSocketIO } from './controller/adminController.js';
+import { setSocketIOForChat } from './controller/chatController.js';
 
 const app = new Hono();
 
 // Routes
 app.route('/api/node', adminController);
 app.route('/api/auctions', auctionController);
+app.route('/api/chat', chatController);
 
 // Health check
 app.get('/health', (c) => {
@@ -43,10 +49,11 @@ const io = new SocketIOServer(httpServer, {
   path: '/socket.io/',
 });
 
-// Initialize WebSocket handlers
+// Initialize WebSocket handlers (includes both auction and chat)
 setupSocketHandlers(io);
 setSocketIO(io);
 setAdminSocketIO(io);
+setSocketIOForChat(io);
 
 httpServer.listen(socketPort, () => {
   console.log(`Socket.IO server running on port ${socketPort}`);

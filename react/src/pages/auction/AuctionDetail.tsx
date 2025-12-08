@@ -4,12 +4,13 @@ import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
 import type { AuctionDetail, Bid, WsBidUpdate } from '../../types/auction';
 import { Toast } from '../../components/admin/Toast';
+import axios from 'axios';
 
 const AuctionDetailPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const auctionId = parseInt(id || '0');
-
+    
     const [auction, setAuction] = useState<AuctionDetail | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -20,28 +21,25 @@ const AuctionDetailPage: React.FC = () => {
     const [timeRemaining, setTimeRemaining] = useState<number>(0);
     const [socket, setSocket] = useState<Socket | null>(null);
     const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
+    
+    const isFetchingRef = useRef(false);
+    const fetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+    
+    const userRole = (window as any).USER_ROLE || 'BUYER';
+    const backUrl = userRole === 'SELLER' ? '/seller/products' : '/auctions';
 
-    const bidInputRef = useRef<HTMLInputElement>(null);
-
+    // Fetch auction detail
     const fetchAuction = useCallback(async () => {
-        if (!auctionId) return;
+        if (!auctionId || isFetchingRef.current) return;
+
+        isFetchingRef.current = true;
 
         try {
             const response = await auctionService.getAuctionDetail(auctionId);
-            if (response.success) {
-                if (!response.data) {
-                    setError('Auction not found');
-                    setLoading(false);
-                    return;
-                }
+            if (response.success && response.data) {
                 setAuction(response.data);
                 setTimeRemaining(response.data.seconds_remaining);
-                
-                const minBid = Math.max(
-                    response.data.current_price + response.data.min_increment,
-                    response.data.starting_price
-                );
-                setBidAmount(minBid.toString());
             } else {
                 setError(response.message || 'Failed to load auction');
             }
@@ -50,12 +48,11 @@ const AuctionDetailPage: React.FC = () => {
             setError('Failed to load auction. Please try again.');
         } finally {
             setLoading(false);
+            isFetchingRef.current = false;
         }
     }, [auctionId]);
 
-    const fetchAuctionRef = useRef(fetchAuction);
-    fetchAuctionRef.current = fetchAuction;
-
+    // Initialize WebSocket
     useEffect(() => {
         if (!auctionId) return;
         
@@ -65,39 +62,14 @@ const AuctionDetailPage: React.FC = () => {
         });
 
         socketConnection.on('connect', () => {
-            console.log('WebSocket connected to auction detail');
+            console.log('WebSocket connected');
             socketConnection.emit('join-auction', { auction_id: auctionId });
-        });
-
-        socketConnection.on('feature-disabled', (data: { 
-            feature: string; 
-            reason: string | null; 
-            isGlobal: boolean;
-            userId?: string | null;
-            redirectUrl?: string;
-        }) => {
-            console.log('Feature disabled:', data);
-            console.log('User ID affected:', data.userId);
-            console.log('Redirect URL:', data.redirectUrl);
-            setToast({
-                type: 'danger',
-                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
-            });
-            
-            socketConnection.emit('leave-auction', { auction_id: auctionId });
-            
-            setTimeout(() => {
-                if (data.redirectUrl) {
-                    window.location.href = data.redirectUrl;
-                } else {
-                    navigate('/auctions');
-                }
-            }, 2000);
         });
 
         socketConnection.on('bid-update', (data: WsBidUpdate) => {
             if (data.auction_id === auctionId) {
-                console.log('New bid received:', data);
+                console.log('Bid update:', data.bid_amount);
+                
                 setAuction((prev) => {
                     if (!prev) return prev;
                     return {
@@ -107,30 +79,28 @@ const AuctionDetailPage: React.FC = () => {
                     };
                 });
                 setTimeRemaining(data.seconds_remaining);
-                fetchAuctionRef.current(); 
+                
+                // Debounced fetch for bid history
+                if (fetchTimeoutRef.current) {
+                    clearTimeout(fetchTimeoutRef.current);
+                }
+                fetchTimeoutRef.current = setTimeout(() => {
+                    fetchAuction();
+                }, 500);
             }
         });
 
         socketConnection.on('auction-ended', (data: { auction_id: number }) => {
             if (data.auction_id === auctionId) {
                 console.log('Auction ended');
-                fetchAuctionRef.current();
+                fetchAuction();
             }
         });
 
         socketConnection.on('auction-started', (data: { auction_id: number }) => {
             if (data.auction_id === auctionId) {
-                console.log('Auction started! Updating UI...');
-                
-                setAuction((prev) => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        status: 'active',
-                        seconds_remaining: 15,
-                    };
-                });
-                setTimeRemaining(15);
+                console.log('Auction started');
+                fetchAuction();
             }
         });
 
@@ -140,56 +110,76 @@ const AuctionDetailPage: React.FC = () => {
             socketConnection.emit('leave-auction', { auction_id: auctionId });
             socketConnection.disconnect();
         };
-    }, [auctionId, navigate]);
+    }, [auctionId, fetchAuction]);
 
+    // Initial load
     useEffect(() => {
         fetchAuction();
     }, [fetchAuction]);
 
+    // Countdown timer 
     useEffect(() => {
-        if (!auction) return;
-        
-        if (auction.status !== 'active' && auction.status !== 'scheduled') return;
+        // Stop timer if auction not active/scheduled
+        if (!auction || !['active', 'scheduled'].includes(auction.status)) {
+            if (timerIntervalRef.current) {
+                clearInterval(timerIntervalRef.current);
+                timerIntervalRef.current = null;
+            }
+            return;
+        }
 
-        const interval = setInterval(() => {
+        // Clear any existing timer
+        if (timerIntervalRef.current) {
+            clearInterval(timerIntervalRef.current);
+        }
+
+        // Start new timer
+        timerIntervalRef.current = setInterval(() => {
             setTimeRemaining((prev) => {
-                if (prev <= 0) {
-                    console.log('Timer expired');
-                    fetchAuctionRef.current();
+                if (prev <= 1) {
+                    console.log('Timer expired, fetching immediately');
+                    fetchAuction(); 
+                    
                     return 0;
                 }
                 return prev - 1;
             });
         }, 1000);
 
-        return () => clearInterval(interval);
-    }, [auction?.status]);
+        // Cleanup
+        return () => {
+            if (timerIntervalRef.current) {
+                clearInterval(timerIntervalRef.current);
+                timerIntervalRef.current = null;
+            }
+        };
+    }, [auction?.status, fetchAuction]);
 
+    // Auto-update bid amount placeholder
     useEffect(() => {
-        if (!auction) return;
+        if (!auction || auction.status !== 'active') return;
         
-        if (auction.status === 'scheduled' && timeRemaining <= 60) {
-            const checkInterval = setInterval(() => {
-                console.log('Checking if auction has started...');
-                fetchAuctionRef.current();
-            }, 3000);
-
-            return () => clearInterval(checkInterval);
+        const minBid = Math.max(
+            auction.current_price + auction.min_increment,
+            auction.starting_price
+        );
+        
+        // Only update if current input is empty or equals old minBid
+        if (!bidAmount || parseInt(bidAmount) <= auction.current_price) {
+            setBidAmount(minBid.toString());
         }
-    }, [auction?.status, timeRemaining]);
+    }, [auction?.current_price, auction?.min_increment, auction?.starting_price, auction?.status]);
 
     const handlePlaceBid = async () => {
         if (!auction || !bidAmount) return;
 
         if (timeRemaining <= 0) {
             setBidError('Waktu lelang habis');
-            fetchAuction();
             return;
         }
 
         if (auction.status !== 'active') {
             setBidError('Lelang sudah berakhir');
-            fetchAuction();
             return;
         }
 
@@ -214,21 +204,23 @@ const AuctionDetailPage: React.FC = () => {
             const response = await auctionService.placeBid(auctionId, amount);
             if (response && response.success && response.data) {
                 setBidSuccess('Bid placed successfully!');
-                
-                if (response.data) {
-                    setAuction((prev) => {
-                        if (!prev) return prev;
-                        return {
-                            ...prev,
-                            user_balance: response.data!.new_balance,
-                            current_price: response.data!.bid_amount,
-                            is_winning: true,
-                        };
-                    });
-                }
-                
-                const newMinBid = amount + auction.min_increment;
-                setBidAmount(newMinBid.toString());
+
+                // Update state locally
+                setAuction((prev) => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        user_balance: response.data!.new_balance,
+                        current_price: response.data!.bid_amount,
+                        is_winning: true,
+                        bid_count: prev.bid_count + 1,
+                    };
+                });
+
+                setTimeRemaining(15);
+
+                // Clear success after 3s
+                setTimeout(() => setBidSuccess(null), 3000);
             }
         } catch (err: any) {
             const errorMessage = 
@@ -375,11 +367,16 @@ const AuctionDetailPage: React.FC = () => {
             {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
             
             <div className="max-w-6xl mx-auto">
-                <Link to="/auctions" className="inline-flex items-center text-teal-600 hover:text-teal-700 mb-6">
-                    <span className="mr-2">←</span> Kembali ke Daftar Lelang
-                </Link>
+                <button 
+                    onClick={() => navigate(backUrl)}
+                    className="inline-flex items-center text-teal-600 hover:text-teal-700 mb-6 cursor-pointer"
+                >
+                    <span className="mr-2">←</span> 
+                    {userRole === 'SELLER' ? 'Kembali ke Produk' : 'Kembali ke Daftar Lelang'}
+                </button>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* Left Column */}
                     <div>
                         <div className="bg-white rounded-xl overflow-hidden shadow-md mb-6">
                             <div className="relative pt-[75%] bg-gray-100">
@@ -418,12 +415,13 @@ const AuctionDetailPage: React.FC = () => {
                                 <h3 className="text-lg font-semibold mb-2">Deskripsi</h3>
                                 <div
                                     className="text-gray-600"
-                                    dangerouslySetInnerHTML={{ __html: (auction?.description || '').length > 0 ? auction.description : 'Tidak ada deskripsi' }}
+                                    dangerouslySetInnerHTML={{ __html: auction?.description || 'Tidak ada deskripsi' }}
                                 />
                             </div>
                         </div>
                     </div>
 
+                    {/* Right Column */}
                     <div className="space-y-6">
                         <div className="bg-white rounded-xl shadow-md p-6">
                             {(auction.status === 'active' || auction.status === 'scheduled') && (
@@ -432,7 +430,9 @@ const AuctionDetailPage: React.FC = () => {
                                         timeRemaining <= 15 ? 'animate-pulse' : ''
                                     }`}
                                 >
-                                    <p className="text-sm opacity-80 mb-1">Waktu Tersisa</p>
+                                    <p className="text-sm opacity-80 mb-1">
+                                        {auction.status === 'scheduled' ? 'Dimulai Dalam' : 'Waktu Tersisa'}
+                                    </p>
                                     <p className="text-4xl font-mono font-bold">{formatTime(timeRemaining)}</p>
                                 </div>
                             )}
@@ -460,7 +460,7 @@ const AuctionDetailPage: React.FC = () => {
 
                             {auction.is_winning && auction.status === 'active' && (
                                 <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 text-center">
-                                    <p className="text-green-700 font-semibold">Anda sedang memimpin!</p>
+                                    <p className="text-green-700 font-semibold">🏆 Anda sedang memimpin!</p>
                                 </div>
                             )}
 
@@ -476,14 +476,23 @@ const AuctionDetailPage: React.FC = () => {
                             )}
 
                             {auction.status === 'ended' ? (
-                                <div className="bg-gray-100 rounded-lg p-4 text-center">
-                                    <p className="text-gray-600 font-semibold">Lelang telah berakhir</p>
+                                <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-6 text-center border-2 border-gray-200">
+                                    <p className="text-gray-700 font-semibold text-lg mb-3">Lelang telah berakhir</p>
+                                    {auction.winner_id && auction.winner_name ? (
+                                        <div className="bg-white rounded-lg p-4 shadow-sm">
+                                            <p className="text-sm text-gray-600 mb-1">Pemenang:</p>
+                                            <p className="text-xl font-bold text-teal-600">{auction.winner_name}</p>
+                                            <p className="text-sm text-gray-500 mt-2">
+                                                Harga Akhir: <span className="font-semibold">{formatRupiah(auction.current_price)}</span>
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <p className="text-gray-500">Tidak ada pemenang</p>
+                                    )}
                                 </div>
                             ) : auction.status === 'scheduled' ? (
                                 <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 text-center">
-                                    <p className="text-blue-900 font-semibold mb-2">
-                                        Lelang Belum Dimulai
-                                    </p>
+                                    <p className="text-blue-900 font-semibold mb-2">Lelang Belum Dimulai</p>
                                     <p className="text-sm text-blue-700">
                                         {timeRemaining <= 60 
                                             ? 'Segera dimulai! Bersiaplah untuk bid...' 
@@ -498,26 +507,25 @@ const AuctionDetailPage: React.FC = () => {
                                             Masukkan Bid (Min: {formatRupiah(minBid)})
                                         </label>
                                         <input
-                                            ref={bidInputRef}
                                             type="number"
                                             value={bidAmount}
                                             onChange={(e) => setBidAmount(e.target.value)}
                                             min={minBid}
                                             className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-lg"
-                                            placeholder={`Min ${formatRupiah(minBid)}`}
+                                            placeholder={formatRupiah(minBid)}
                                         />
                                     </div>
 
                                     <div className="flex gap-2 flex-wrap">
                                         {[1, 2, 5, 10].map((multiplier) => {
-                                            const quickBid = minBid + auction.min_increment * multiplier;
+                                            const quickBid = minBid + (auction.min_increment * (multiplier - 1));
                                             return (
                                                 <button
                                                     key={multiplier}
                                                     onClick={() => setBidAmount(quickBid.toString())}
                                                     className="px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full transition-colors"
                                                 >
-                                                    +{formatRupiah(auction.min_increment * multiplier)}
+                                                    +{formatRupiah(auction.min_increment * (multiplier - 1))}
                                                 </button>
                                             );
                                         })}
@@ -551,8 +559,9 @@ const AuctionDetailPage: React.FC = () => {
                                 </div>
                             )}
 
+                            {/* Seller Controls - sama seperti sebelumnya */}
                             {auction.is_seller && auction.status === 'active' && (
-                                <div className="bg-amber-50 border-2 border-amber-200 rounded-lg p-6">
+                                <div className="bg-amber-50 border-2 border-amber-200 rounded-lg p-6 mt-4">
                                     <p className="text-amber-900 font-semibold mb-4 text-center">
                                         Anda adalah penjual
                                     </p>
@@ -560,23 +569,53 @@ const AuctionDetailPage: React.FC = () => {
                                     <div className="space-y-3">
                                         {auction.bid_count === 0 ? (
                                             <button
-                                                onClick={() => {
-                                                    if (confirm('Batalkan lelang ini? Tindakan ini tidak dapat dibatalkan.')) {
-                                                        handleCancelAuction();
+                                                onClick={async () => {
+                                                    if (!confirm('Batalkan lelang ini?')) return;
+                                                    
+                                                    try {
+                                                        const response = await axios.post(
+                                                            `/api/seller/auctions/${auctionId}/cancel`,
+                                                            {},
+                                                            { headers: { 'Content-Type': 'application/json' }, withCredentials: true }
+                                                        );
+                                                        
+                                                        if (response.data.success) {
+                                                            alert('Lelang berhasil dibatalkan!');
+                                                            navigate('/seller/products');
+                                                        } else {
+                                                            alert('Error: ' + response.data.message);
+                                                        }
+                                                    } catch (err: any) {
+                                                        alert(err.response?.data?.message || 'Gagal membatalkan lelang');
                                                     }
                                                 }}
-                                                className="w-full py-3 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition-colors"
+                                                className="w-full py-3 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600"
                                             >
                                                 Batalkan Lelang
                                             </button>
                                         ) : (
                                             <button
-                                                onClick={() => {
-                                                    if (confirm(`Hentikan lelang sekarang?\n\nPemenang: ${auction.bid_history[0]?.bidder_name}\nHarga: ${formatRupiah(auction.current_price)}`)) {
-                                                        handleStopAuction();
+                                                onClick={async () => {
+                                                    if (!confirm(`Hentikan lelang?\n\nPemenang: ${auction.bid_history[0]?.bidder_name}\nHarga: ${formatRupiah(auction.current_price)}`)) return;
+                                                    
+                                                    try {
+                                                        const response = await axios.post(
+                                                            `/api/seller/auctions/${auctionId}/stop`,
+                                                            {},
+                                                            { headers: { 'Content-Type': 'application/json' }, withCredentials: true }
+                                                        );
+                                                        
+                                                        if (response.data.success) {
+                                                            alert('Lelang dihentikan!');
+                                                            fetchAuction();
+                                                        } else {
+                                                            alert('Error: ' + response.data.message);
+                                                        }
+                                                    } catch (err: any) {
+                                                        alert(err.response?.data?.message || 'Gagal menghentikan lelang');
                                                     }
                                                 }}
-                                                className="w-full py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                                                className="w-full py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600"
                                             >
                                                 Hentikan Lelang Sekarang
                                             </button>
@@ -584,8 +623,8 @@ const AuctionDetailPage: React.FC = () => {
                                         
                                         <p className="text-xs text-gray-600 text-center">
                                             {auction.bid_count === 0 
-                                                ? 'Lelang dapat dibatalkan karena belum ada bid'
-                                                : `${auction.bid_count} bid telah masuk. Hentikan lelang untuk menentukan pemenang.`
+                                                ? 'Lelang dapat dibatalkan'
+                                                : `${auction.bid_count} bid telah masuk`
                                             }
                                         </p>
                                     </div>
@@ -601,23 +640,6 @@ const AuctionDetailPage: React.FC = () => {
                                     >
                                         Login
                                     </Link>
-                                </div>
-                            )}
-
-                            {auction.status === 'ended' && (
-                                <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-6 text-center border-2 border-gray-200">
-                                    <p className="text-gray-700 font-semibold text-lg mb-3">Lelang telah berakhir</p>
-                                    {auction.winner_id && auction.winner_name ? (
-                                        <div className="bg-white rounded-lg p-4 shadow-sm">
-                                            <p className="text-sm text-gray-600 mb-1">Pemenang:</p>
-                                            <p className="text-xl font-bold text-teal-600">{auction.winner_name}</p>
-                                            <p className="text-sm text-gray-500 mt-2">
-                                                Harga Akhir: <span className="font-semibold">{formatRupiah(auction.current_price)}</span>
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <p className="text-gray-500">Tidak ada pemenang (tidak ada bid)</p>
-                                    )}
                                 </div>
                             )}
                         </div>

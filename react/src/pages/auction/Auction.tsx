@@ -8,7 +8,7 @@ import { Toast } from '../../components/admin/Toast';
 const AuctionPage: React.FC = () => {
     const navigate = useNavigate();
     const [auctions, setAuctions] = useState<Auction[]>([]);
-    const [activeTab, setActiveTab] = useState<'active' | 'scheduled'>('active');
+    const [activeTab, setActiveTab] = useState<'active' | 'scheduled' | 'ended'>('active');
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -114,11 +114,13 @@ const AuctionPage: React.FC = () => {
             setLoading(true);
             setError('');
     
+            let apiStatus: 'active' | 'scheduled' | 'ended' = activeTab;
+            
             const response = await auctionService.getAuctions({                
-                    status: activeTab === 'active' ? 'active' : 'scheduled',
-                    page: currentPage,
-                    limit: 12,
-                    search: searchQuery,
+                status: apiStatus,
+                page: currentPage,
+                limit: 12,
+                search: searchQuery,
             });
     
             if (response.success) {
@@ -143,31 +145,54 @@ const AuctionPage: React.FC = () => {
 
     useEffect(() => {
         fetchAuctions();
-    }, [fetchAuctions]);
+    }, [activeTab, currentPage]);
 
     useEffect(() => {
         const interval = setInterval(() => {
             setTimers((prev) => {
                 const newTimers = { ...prev };
+                let needsRefresh = false;
+
                 Object.keys(newTimers).forEach((id) => {
                     const numId = parseInt(id);
                     if (newTimers[numId] > 0) {
                         newTimers[numId] -= 1;
+
+                        if (newTimers[numId] === 0) {
+                            needsRefresh = true;
+                        }
                     }
                 });
+
+                if (needsRefresh) {
+                    console.log('Timer expired, refreshing auctions...');
+                    setTimeout(() => fetchAuctions(), 1000);
+                }
+
                 return newTimers;
             });
         }, 1000);
 
         return () => clearInterval(interval);
-    }, []);
+    }, [fetchAuctions]);
 
+    // Debounced search (800ms delay)
     useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            setCurrentPage(1);
-        }, 500);
+        // Skip debounce on initial load
+        if (searchQuery === '' && currentPage === 1 && activeTab === 'active') {
+            return;
+        }
 
-        return () => clearTimeout(timeoutId);
+        const timeoutId = setTimeout(() => {
+            console.log('Search query:', searchQuery);
+            setCurrentPage(1); // Reset to page 1
+            fetchAuctions();
+        }, 800);
+
+        return () => {
+            console.log('Clearing debounce timer');
+            clearTimeout(timeoutId);
+        };
     }, [searchQuery]);
 
     const formatTime = (seconds: number): string => {
@@ -206,6 +231,7 @@ const AuctionPage: React.FC = () => {
                     />
                 </div>
 
+                {/* Tabs with 'Berakhir' */}
                 <div className="flex gap-4 mb-8 border-b-2 border-gray-200">
                     <button
                         className={`px-6 py-3 font-semibold transition-all relative ${
@@ -235,6 +261,21 @@ const AuctionPage: React.FC = () => {
                             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
                         )}
                     </button>
+                    {/* Berakhir Tab */}
+                    <button
+                        className={`px-6 py-3 font-semibold transition-all relative ${
+                            activeTab === 'ended' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                        }`}
+                        onClick={() => {
+                            setActiveTab('ended');
+                            setCurrentPage(1);
+                        }}
+                    >
+                        Berakhir
+                        {activeTab === 'ended' && (
+                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
+                        )}
+                    </button>
                 </div>
 
                 {loading ? (
@@ -255,7 +296,9 @@ const AuctionPage: React.FC = () => {
                 ) : auctions.length === 0 ? (
                     <div className="text-center py-16">
                         <p className="text-gray-500 text-lg">
-                            Tidak ada lelang {activeTab === 'active' ? 'yang sedang berlangsung' : 'yang akan datang'}
+                            {activeTab === 'active' && 'Tidak ada lelang yang sedang berlangsung'}
+                            {activeTab === 'scheduled' && 'Tidak ada lelang yang akan datang'}
+                            {activeTab === 'ended' && 'Belum ada lelang yang berakhir'}
                         </p>
                     </div>
                 ) : (
@@ -269,6 +312,7 @@ const AuctionPage: React.FC = () => {
                                     formatTime={formatTime}
                                     formatRupiah={formatRupiah}
                                     isScheduled={activeTab === 'scheduled'}
+                                    isEnded={activeTab === 'ended'}
                                 />
                             ))}
                         </div>
@@ -298,7 +342,8 @@ const AuctionPage: React.FC = () => {
                 )}
             </div>
         </div>
-    )};
+    );
+};
 
 interface AuctionCardProps {
     auction: Auction;
@@ -306,6 +351,7 @@ interface AuctionCardProps {
     formatTime: (seconds: number) => string;
     formatRupiah: (amount: number) => string;
     isScheduled: boolean;
+    isEnded: boolean;
 }
 
 const AuctionCard: React.FC<AuctionCardProps> = ({
@@ -314,6 +360,7 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
     formatTime,
     formatRupiah,
     isScheduled,
+    isEnded,
 }) => {
     const getTimerColor = (seconds: number): string => {
         if (seconds <= 15) return 'bg-red-50 text-red-600 animate-pulse';
@@ -341,9 +388,15 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                         (e.target as HTMLImageElement).src = '/public/img/placeholder.jpg';
                     }}
                 />
-                {!isScheduled && (
+                {/* Badge based on status */}
+                {!isScheduled && !isEnded && (
                     <div className="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold uppercase animate-pulse">
                         LIVE
+                    </div>
+                )}
+                {isEnded && (
+                    <div className="absolute top-3 right-3 bg-gray-500 text-white px-3 py-1 rounded-full text-xs font-bold uppercase">
+                        SELESAI
                     </div>
                 )}
             </div>
@@ -354,32 +407,64 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                 </h3>
                 <p className="text-sm text-gray-500 mb-3">{auction.store_name}</p>
 
-                <div className="mb-3">
-                    <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
-                        {isScheduled ? 'Starting Price' : 'Current Bid'}
-                    </p>
-                    <p className="text-xl font-bold text-teal-600">
-                        {formatRupiah(isScheduled ? auction.starting_price : auction.current_price)}
-                    </p>
-                </div>
+                {/* Content based on status */}
+                {isEnded ? (
+                    <>
+                        {/* Winner Info */}
+                        <div className="bg-gradient-to-r from-teal-50 to-green-50 rounded-lg p-3 mb-3">
+                            <p className="text-xs text-gray-600 mb-1">Pemenang:</p>
+                            <p className="font-bold text-teal-700 text-sm truncate">
+                                {auction.current_leader_name || 'Tidak ada pemenang'}
+                            </p>
+                        </div>
 
-                <div className="text-sm text-gray-600 mb-3">
-                    {isScheduled ? (
-                        <span>Quantity: {auction.quantity}</span>
-                    ) : (
-                        <span>{auction.bid_count} bidders</span>
-                    )}
-                </div>
+                        {/* Final Price */}
+                        <div className="mb-3">
+                            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
+                                Harga Akhir
+                            </p>
+                            <p className="text-xl font-bold text-gray-700">
+                                {formatRupiah(auction.current_price)}
+                            </p>
+                        </div>
 
-                <div
-                    className={`mt-auto flex items-center gap-2 px-3 py-2 rounded-lg font-semibold ${getTimerColor(
-                        timeRemaining
-                    )}`}
-                >
-                    <span className="text-lg">⏱</span>
-                    <span className="font-mono text-lg">{formatTime(timeRemaining)}</span>
-                    <span className="text-xs opacity-80 ml-auto">{isScheduled ? 'mulai' : 'tersisa'}</span>
-                </div>
+                        {/* Bid Stats */}
+                        <div className="text-sm text-gray-600">
+                            <span>Total {auction.bid_count} bidders</span>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        {/* Price */}
+                        <div className="mb-3">
+                            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
+                                {isScheduled ? 'Starting Price' : 'Current Bid'}
+                            </p>
+                            <p className="text-xl font-bold text-teal-600">
+                                {formatRupiah(isScheduled ? auction.starting_price : auction.current_price)}
+                            </p>
+                        </div>
+
+                        {/* Bid Count / Quantity */}
+                        <div className="text-sm text-gray-600 mb-3">
+                            {isScheduled ? (
+                                <span>Quantity: {auction.quantity}</span>
+                            ) : (
+                                <span>{auction.bid_count} bidders</span>
+                            )}
+                        </div>
+
+                        {/* Timer */}
+                        <div
+                            className={`mt-auto flex items-center gap-2 px-3 py-2 rounded-lg font-semibold ${getTimerColor(
+                                timeRemaining
+                            )}`}
+                        >
+                            <span className="font-mono text-lg">{formatTime(timeRemaining)}</span>
+                            <span className="text-xs opacity-80 ml-auto">{isScheduled ? 'mulai' : 'tersisa'}</span>
+                        </div>
+                    </>
+                )}
             </div>
         </Link>
     );
