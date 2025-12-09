@@ -21,6 +21,13 @@ error_log("====================");
 error_log("Parsed URI: $uri");
 error_log("Method: $method");
 
+if ($method === 'GET' && preg_match('#^/api/payment/status/(.+)$#', $uri, $matches)) {
+    error_log("Matched: Payment Status - " . $matches[1]);
+    require $baseDir . '/app/controller/payment/PaymentController.php';
+    exit;
+}
+
+
 switch ($uri) {
         
     // Root redirect
@@ -52,9 +59,6 @@ switch ($uri) {
     
     case '/app/controller/buyer/product.php':
         require __DIR__ . '/app/controller/buyer/Product.php';
-        break;
-    case '/api/payment/topup/create':
-        require $baseDir . '/app/controller/payment/PaymentController.php';
         break;
 
     // Buyer API routes
