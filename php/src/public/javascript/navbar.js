@@ -276,6 +276,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 <a href="/seller/dashboard" class="navbar-mobile-item">Dashboard</a>
                 <a href="/seller/products" class="navbar-mobile-item">Produk</a>
                 <a href="/seller/orders" class="navbar-mobile-item">Orders</a>
+                <a href="/chat" class="navbar-mobile-item">
+                    Chat
+                    <span class="chat-badge-mobile" id="chat-badge-mobile" style="display:none;">0</span>
+                </a>
                 <span class="navbar-mobile-balance" id="mobileSellerBalance" style="background:#f5f7fa;cursor:default;">
                     Balance: Rp ...
                 </span>

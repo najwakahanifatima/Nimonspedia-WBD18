@@ -39,6 +39,7 @@ function Chat() {
   // Fetch user + rooms
   useEffect(() => {
     const fetchUserAndRooms = async () => {
+      // console.log('[DEBUG] Fetching user and chat rooms');
       try {
         const authRes = await axios.get('/app/controller/checkAuth.php');
         if (!authRes.data.authenticated) {
@@ -49,14 +50,22 @@ function Chat() {
         const userData = authRes.data.user;
         setUser(userData);
 
-        await pushNotificationService.init();
+        // console.log('[DEBUG] User data fetched:', userData);
+
+        // Initialize push notifications in the background
+        pushNotificationService.init().catch(err => {
+          console.warn('Push notification init failed:', err);
+        });
 
         try {
           const flagRes = await axios.get('/api/user/feature/chat_enabled');
           setChatFlagEnabled(flagRes.data.enabled !== false);
+          // console.log('[DEBUG] Feature flag response:', flagRes.data);
         } catch {
           setChatFlagEnabled(true);
         }
+
+        // console.log('[DEBUG] Chat feature flag:', chatFlagEnabled);
 
         const roomsRes = await axios.get('/api/chat/rooms', {
           params: {
@@ -67,6 +76,8 @@ function Chat() {
         });
 
         const rooms = dedupeRooms(roomsRes.data.data || []);
+
+        // console.log('[DEBUG] Fetched chat rooms:', rooms);
         setChatRooms(rooms);
 
         // Check if theres a pending notification to open
@@ -89,11 +100,14 @@ function Chat() {
           }
         }
 
+        // console.log('[DEBUG] User and rooms fetched successfully');
+
         // Check if there's a pending item preview
         const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
         if (pendingItemPreview) {
           console.log('Pending item preview detected,auto-select room after socket connects');
         }
+        // console.log("[DEBUG] done fetching user and rooms");
       } catch (err) {
         console.error('Error fetching user/rooms:', err);
       } finally {
