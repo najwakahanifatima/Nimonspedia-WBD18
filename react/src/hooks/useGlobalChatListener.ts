@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { io, Socket } from 'socket.io-client';
 import axios from 'axios';
-import { pushNotificationService } from '../utils/PushNotificationService';
+import { pushNotificationService } from '../services/pushNotificationService';
 
  // Global chat listener hook (establishes WebSocket connection and shows notifications across all pages)
 export function useGlobalChatListener() {

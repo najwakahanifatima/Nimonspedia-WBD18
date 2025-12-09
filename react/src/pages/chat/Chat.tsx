@@ -3,7 +3,7 @@ import ChatSidebar from '../../components/chat/ChatSidebar';
 import ChatPanel from '../../components/chat/ChatPanel';
 import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
-import { pushNotificationService } from '../../utils/PushNotificationService';
+import { pushNotificationService } from '../../services/pushNotificationService';
 import { ChatRoom, User } from '../../types/chat';
 
 // Remove Duplicate Rooms
