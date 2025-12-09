@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . '/../../model/Database.php';
+require_once __DIR__ . '/../../helper/PushNotificationHelper.php';
 
 header('Content-Type: application/json');
 
@@ -82,7 +83,10 @@ class BuyerAuctionController {
     
             // Create order for winner (approved, tapi belum transfer uang)
             $this->createOrderForWinner($auction, $winner);
-    
+
+            // Send win notification to winner
+            $this->sendWinNotification($winner['bidder_id'], $auction, $winner['bid_amount']);
+
             $this->pdo->commit();
             $this->emitAuctionEnded($auctionId, $auction['product_id'], $winner['bidder_id'] ?? null);
             error_log("Auction $auctionId auto-ended with winner");
@@ -545,6 +549,9 @@ class BuyerAuctionController {
                     ':amount' => (int)$highestBid['bid_amount'],
                     ':user_id' => $highestBid['bidder_id']
                 ]);
+
+                // Send outbid notification to previous highest bidder
+                $this->sendOutbidNotification($highestBid['bidder_id'], $auction, $bidAmount);
             }
 
             // If user had previous bid, only deduct the difference
@@ -617,11 +624,11 @@ class BuyerAuctionController {
             $stmt = $this->pdo->prepare('SELECT name FROM "user" WHERE user_id = :user_id');
             $stmt->execute([':user_id' => $bidderId]);
             $bidderName = $stmt->fetchColumn();
-    
+
             $countStmt = $this->pdo->prepare('SELECT COUNT(*) FROM auction_bids WHERE auction_id = :auction_id');
             $countStmt->execute([':auction_id' => $auctionId]);
             $bidCount = (int)$countStmt->fetchColumn();
-    
+
             // Send to Node.js Socket.IO server
             $data = json_encode([
                 'auction_id' => $auctionId,
@@ -630,7 +637,7 @@ class BuyerAuctionController {
                 'bid_count' => $bidCount,
                 'seconds_remaining' => 15
             ]);
-    
+
             $ch = curl_init('http://nodejs:3000/api/auctions/emit-bid');
             curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
             curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
@@ -639,12 +646,54 @@ class BuyerAuctionController {
                 'Content-Type: application/json',
                 'Content-Length: ' . strlen($data)
             ]);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 2); 
+            curl_setopt($ch, CURLOPT_TIMEOUT, 2);
             curl_exec($ch);
             curl_close($ch);
         } catch (Exception $e) {
             // Log error but don't fail the bid
             error_log('Failed to emit socket event: ' . $e->getMessage());
+        }
+    }
+
+    private function sendOutbidNotification(int $userId, array $auction, int $newBidAmount): void {
+        try {
+            $pushHelper = new PushNotificationHelper();
+
+            // Get product name
+            $stmt = $this->pdo->prepare('SELECT product_name FROM product WHERE product_id = ?');
+            $stmt->execute([$auction['product_id']]);
+            $productName = $stmt->fetchColumn() ?: 'Unknown Product';
+
+            $payload = PushNotificationHelper::createOutbidNotification(
+                $productName,
+                $newBidAmount,
+                $auction['auction_id']
+            );
+
+            $pushHelper->sendToUser($userId, $payload, 'auction');
+        } catch (Exception $e) {
+            error_log('Failed to send outbid notification: ' . $e->getMessage());
+        }
+    }
+
+    private function sendWinNotification(int $userId, array $auction, int $winAmount): void {
+        try {
+            $pushHelper = new PushNotificationHelper();
+
+            // Get product name
+            $stmt = $this->pdo->prepare('SELECT product_name FROM product WHERE product_id = ?');
+            $stmt->execute([$auction['product_id']]);
+            $productName = $stmt->fetchColumn() ?: 'Unknown Product';
+
+            $payload = PushNotificationHelper::createAuctionWinNotification(
+                $productName,
+                $winAmount,
+                $auction['auction_id']
+            );
+
+            $pushHelper->sendToUser($userId, $payload, 'auction');
+        } catch (Exception $e) {
+            error_log('Failed to send win notification: ' . $e->getMessage());
         }
     }
 
