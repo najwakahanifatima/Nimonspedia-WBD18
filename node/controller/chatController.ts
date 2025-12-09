@@ -331,7 +331,6 @@ chatController.post('/rooms/:storeId/:buyerId/upload', async (c) => {
     }
 
     // TODO: Implement actual file upload to storage
-    // For now, return a placeholder URL
     const fileUrl = `/uploads/chat/${storeId}_${buyerId}_${Date.now()}_${file.name}`;
 
     return c.json({
