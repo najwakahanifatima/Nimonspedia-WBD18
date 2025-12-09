@@ -167,9 +167,9 @@ class SellerAuctionController {
      */
     public function cancelAuction(int $auctionId): void {
         try {
-            error_log("=== CANCEL AUCTION ===");
-            error_log("Auction ID: $auctionId");
-            
+            // error_log("=== CANCEL AUCTION ===");
+            // error_log("Auction ID: $auctionId");
+
             $auth = $this->checkSellerAuth();
             if (!$auth) return;
 
@@ -379,13 +379,13 @@ try {
     // Remove /api/seller/auctions prefix
     $path = preg_replace('#^/(api/seller/auctions|app/controller/seller/SellerAuctionController\.php)#', '', $path);
     $pathParts = array_values(array_filter(explode('/', $path)));
-    
+
     // Debug logging
-    error_log("=== SELLER AUCTION ROUTING ===");
-    error_log("Method: $method");
-    error_log("Original URI: $uri");
-    error_log("Parsed path: $path");
-    error_log("Path parts: " . json_encode($pathParts));
+    // error_log("=== SELLER AUCTION ROUTING ===");
+    // error_log("Method: $method");
+    // error_log("Original URI: $uri");
+    // error_log("Parsed path: $path");
+    // error_log("Path parts: " . json_encode($pathParts));
     
     // Parse auction_id and action
     $auctionId = null;
@@ -400,10 +400,10 @@ try {
             $action = $pathParts[1];
         }
     }
-    
-    error_log("Auction ID: " . ($auctionId ?? 'NULL'));
-    error_log("Action: " . ($action ?? 'NULL'));
-    
+
+    // error_log("Auction ID: " . ($auctionId ?? 'NULL'));
+    // error_log("Action: " . ($action ?? 'NULL'));
+
     // Route to appropriate method
     switch ($method) {
         case 'POST':
