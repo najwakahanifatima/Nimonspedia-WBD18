@@ -355,14 +355,14 @@ paymentController.post('/payment', async (c) => {
             // Update payment_transactions
             const updateTransactionQuery = `
                 UPDATE payment_transactions 
-                SET status = $1,
+                SET status = $1::VARCHAR,
                     payment_type = $2,
                     midtrans_transaction_id = $3,
                     midtrans_transaction_status = $4,
                     midtrans_fraud_status = $5,
                     raw_notification = $6,
                     updated_at = NOW(),
-                    paid_at = CASE WHEN $1 = 'success' THEN NOW() ELSE paid_at END
+                    paid_at = CASE WHEN $1::VARCHAR = 'success' THEN NOW() ELSE paid_at END
                 WHERE order_id = $7
             `;
             await client.query(updateTransactionQuery, [
