@@ -1,7 +1,4 @@
 <?php
-// NO WHITESPACE BEFORE THIS!
-
-// Headers FIRST
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-cache, must-revalidate');
 
@@ -50,7 +47,7 @@ class PaymentController {
     
     public function createTopup() {
         try {
-            error_log("🔵 createTopup() called");
+            error_log("createTopup() called");
             error_log("Content-Type: " . ($_SERVER['CONTENT_TYPE'] ?? 'not set'));
             error_log("Content-Length: " . ($_SERVER['CONTENT_LENGTH'] ?? 'not set'));
             
@@ -69,17 +66,17 @@ class PaymentController {
             
             // Check auth
             if (!isset($_SESSION['user_id'])) {
-                error_log("❌ No user_id in session");
+                error_log("No user_id in session");
                 $this->sendJsonError(401, 'Unauthorized - No session');
             }
             
             if ($_SESSION['role'] !== 'BUYER') {
-                error_log("❌ Not a BUYER");
+                error_log("Not a BUYER");
                 $this->sendJsonError(401, 'Unauthorized - Not a buyer');
             }
             
             $userId = $_SESSION['user_id'];
-            error_log("✅ User ID: $userId");
+            error_log("User ID: $userId");
             
             // Get input
             $rawInput = file_get_contents('php://input');
@@ -199,7 +196,7 @@ class PaymentController {
             ]);
             
         } catch (Exception $e) {
-            error_log('❌ Exception: ' . $e->getMessage());
+            error_log('Exception: ' . $e->getMessage());
             $this->sendJsonError(500, 'Server error');
         }
     }
@@ -224,28 +221,26 @@ class PaymentController {
     }
 }
 
-// ===============================================
-// ROUTER
-// ===============================================
+// Router
 $controller = new PaymentController();
 $method = $_SERVER['REQUEST_METHOD'];
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-error_log("🔵 PaymentController Router: $method $uri");
+error_log("PaymentController Router: $method $uri");
 
 // Handle POST create topup
 if ($method === 'POST' && $uri === '/api/payment/topup/create') {
-    error_log("✅ Route matched: create topup");
+    error_log("Route matched: create topup");
     $controller->createTopup();
 } 
 // Handle GET status
 elseif ($method === 'GET' && preg_match('#^/api/payment/status/(.+)$#', $uri, $matches)) {
-    error_log("✅ Route matched: get status");
+    error_log("Route matched: get status");
     $controller->getStatus($matches[1]);
 } 
 // Fallback
 else {
-    error_log("❌ No route match in PaymentController. Method: $method, URI: $uri");
+    error_log("No route match in PaymentController. Method: $method, URI: $uri");
     ob_clean();
     http_response_code(404);
     echo json_encode([

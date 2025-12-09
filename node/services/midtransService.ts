@@ -58,11 +58,6 @@ class MidtransService {
                     first_name: params.customerDetails.firstName,
                     email: params.customerDetails.email,
                     phone: params.customerDetails.phone || ''
-                },
-                callbacks: {
-                    finish: `${process.env.APP_URL || 'http://localhost:8080'}/payment/finish`,
-                    error: `${process.env.APP_URL || 'http://localhost:8080'}/payment/error`,
-                    pending: `${process.env.APP_URL || 'http://localhost:8080'}/payment/pending`
                 }
             };
 
@@ -86,7 +81,7 @@ class MidtransService {
 
     /**
      * Verify webhook notification signature
-     * CRITICAL untuk security!
+     * untuk security
      */
     verifySignature(notification: MidtransNotification): boolean {
         try {

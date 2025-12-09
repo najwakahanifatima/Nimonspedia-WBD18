@@ -13,7 +13,7 @@ export function setSocketIOForPayment(socketIO: SocketIOServer) {
 
 /**
  * POST /api/payment/topup/create
- * Create top-up transaction - CALLED DIRECTLY FROM FRONTEND
+ * Create top-up transaction 
  */
 paymentController.post('/topup/create', async (c) => {
     try {
@@ -75,7 +75,7 @@ paymentController.post('/topup/create', async (c) => {
             [orderId, userId, 'topup', amount, 'pending']
         );
 
-        console.log('📤 Creating Midtrans transaction:', { orderId, amount });
+        console.log('Creating Midtrans transaction:', { orderId, amount });
 
         // Create Midtrans transaction
         const result = await midtransService.createTransaction({
@@ -111,7 +111,7 @@ paymentController.post('/topup/create', async (c) => {
             [result.snapToken, result.redirectUrl, orderId]
         );
 
-        console.log('✅ Topup created:', { orderId, snapToken: result.snapToken?.substring(0, 20) + '...' });
+        console.log('Topup created:', { orderId, snapToken: result.snapToken?.substring(0, 20) + '...' });
 
         return c.json({
             success: true,
@@ -123,7 +123,7 @@ paymentController.post('/topup/create', async (c) => {
         });
 
     } catch (error: any) {
-        console.error('❌ Topup create error:', error);
+        console.error('Topup create error:', error);
         return c.json({
             success: false,
             message: error.message || 'Failed to create topup'
@@ -165,7 +165,7 @@ paymentController.get('/status/:orderId', async (c) => {
         });
 
     } catch (error: any) {
-        console.error('❌ Get status error:', error);
+        console.error('Get status error:', error);
         return c.json({
             success: false,
             message: error.message
@@ -186,7 +186,7 @@ paymentController.post('/create', async (c) => {
             }, 400);
         }
 
-        console.log('📤 Creating Midtrans transaction:', { orderId, amount, transactionType });
+        console.log('Creating Midtrans transaction:', { orderId, amount, transactionType });
 
         // Create transaction via Midtrans
         const result = await midtransService.createTransaction({
@@ -211,7 +211,7 @@ paymentController.post('/create', async (c) => {
         });
 
     } catch (error: any) {
-        console.error('❌ Payment create error:', error);
+        console.error('Payment create error:', error);
         return c.json({
             success: false,
             message: error.message || 'Failed to create payment'
@@ -222,30 +222,30 @@ paymentController.post('/create', async (c) => {
 /**
  * POST /api/webhook/payment
  * Midtrans webhook notification handler
- * CRITICAL: This is where payment confirmation happens!
+ * This is where payment confirmation happens!
  */
 paymentController.post('/payment', async (c) => {
     try {
         const notification: MidtransNotification = await c.req.json();
         
-        console.log('🔔 Webhook received:', {
+        console.log('Webhook received:', {
             orderId: notification.order_id,
             transactionStatus: notification.transaction_status,
             paymentType: notification.payment_type
         });
 
-        // Verify signature (CRITICAL for security!)
+        // Verify signature 
         const isValid = midtransService.verifySignature(notification);
         
         if (!isValid) {
-            console.error('❌ Invalid signature!', notification);
+            console.error('Invalid signature!', notification);
             return c.json({
                 success: false,
                 message: 'Invalid signature'
             }, 403);
         }
 
-        console.log('✅ Signature verified');
+        console.log('Signature verified');
 
         // Idempotency check - prevent double processing
         const client = await pool.connect();
@@ -309,7 +309,7 @@ paymentController.post('/payment', async (c) => {
             const transactionResult = await client.query(getTransactionQuery, [notification.order_id]);
 
             if (transactionResult.rows.length === 0) {
-                console.error('❌ Transaction not found:', notification.order_id);
+                console.error('Transaction not found:', notification.order_id);
                 await client.query('ROLLBACK');
                 return c.json({
                     success: false,
@@ -346,7 +346,7 @@ paymentController.post('/payment', async (c) => {
                     break;
             }
 
-            console.log('📊 Status mapping:', {
+            console.log('Status mapping:', {
                 midtransStatus: transaction_status,
                 ourStatus: newStatus,
                 shouldProcess: shouldProcessPayment
@@ -414,7 +414,7 @@ paymentController.post('/payment', async (c) => {
                         `;
                         await client.query(updateOrderQuery, [transaction.reference_id]);
 
-                        console.log('📦 Order auto-approved:', transaction.reference_id);
+                        console.log('Order auto-approved:', transaction.reference_id);
 
                         // Send notification
                         if (io) {
@@ -439,7 +439,7 @@ paymentController.post('/payment', async (c) => {
 
             await client.query('COMMIT');
 
-            console.log('✅ Webhook processed successfully');
+            console.log('Webhook processed successfully');
 
             return c.json({
                 success: true,
@@ -454,7 +454,7 @@ paymentController.post('/payment', async (c) => {
         }
 
     } catch (error: any) {
-        console.error('❌ Webhook processing error:', error);
+        console.error('Webhook processing error:', error);
         return c.json({
             success: false,
             message: error.message
