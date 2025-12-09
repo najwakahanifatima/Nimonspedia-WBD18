@@ -189,8 +189,8 @@ function ChatSidebar({
       </div>
 
       {/* Search dan Filter */}
-      <div className="px-4 pt-3 pb-2 border-b border-gray-100 space-y-2">
-        <div className="relative">
+      <div className="px-4 pt-3 pb-2 border-b gap-2 border-gray-100 space-y-2">
+        <div className="relative mb-2">
           <input
             type="text"
             placeholder="Cari percakapan…"

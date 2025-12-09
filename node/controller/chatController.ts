@@ -297,7 +297,7 @@ chatController.get('/rooms/:storeId/:buyerId/messages', async (c) => {
 
     const result = await pool.query(query, params);
 
-    console.log("Messages retrieved: ", result.rows);
+    console.log("Messages retrieved: ", result.rows.length);
 
     return c.json({
       success: true,
