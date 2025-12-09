@@ -195,19 +195,6 @@ switch ($uri) {
         require $baseDir . '/app/view/auth/register-toko.php';
         break;
 
-    // Payment result pages
-    case $uri === '/payment/finish':
-        require $baseDir . '/app/view/payment/finish.php';
-        break;
-    
-    case $uri === '/payment/pending':
-        require $baseDir . '/app/view/payment/pending.php';
-        break;
-    
-    case $uri === '/payment/error':
-        require $baseDir . '/app/view/payment/error.php';
-        break;
-
     // React service worker
     case '/service-worker.js':
         $file = __DIR__ . '/../react/dist/service-worker.js';

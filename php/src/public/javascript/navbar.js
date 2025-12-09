@@ -129,7 +129,6 @@ document.addEventListener('click', function(e) {
             return;
         }
 
-        // Call EXISTING endpoint (navbar.php) with Midtrans integration
         const xhr = new XMLHttpRequest();
         xhr.open('POST', '/app/controller/Layout/navbar.php', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -145,24 +144,26 @@ document.addEventListener('click', function(e) {
                         window.snap.pay(response.snapToken, {
                             onSuccess: function(result) {
                                 console.log('Payment success:', result);
-                                showCustomAlert('success', 'Top-up berhasil!');
-                                GetBalanceAndUpdate('BUYER');
+                                showCustomAlert('success', 'Top-up berhasil! Saldo bertambah.');
                                 
-                                // Redirect to finish page
-                                window.location.href = `/payment/finish?order_id=${response.orderId}`;
+                                // Update balance immediately
+                                GetBalanceAndUpdate('BUYER');
                             },
                             onPending: function(result) {
                                 console.log('Payment pending:', result);
-                                showCustomAlert('info', 'Pembayaran pending.');
-                                window.location.href = `/payment/pending?order_id=${response.orderId}`;
+                                showCustomAlert('info', 'Pembayaran pending. Silakan selesaikan pembayaran.');
                             },
                             onError: function(result) {
                                 console.error('Payment error:', result);
-                                showCustomAlert('error', 'Pembayaran gagal!');
-                                window.location.href = `/payment/error?order_id=${response.orderId}`;
+                                showCustomAlert('error', 'Pembayaran gagal! Silakan coba lagi.');
                             },
                             onClose: function() {
                                 console.log('Payment popup closed');
+                                
+                                // Update balance saat popup ditutup (untuk handle pending/success)
+                                setTimeout(() => {
+                                    GetBalanceAndUpdate('BUYER');
+                                }, 1000);
                             }
                         });
                         
@@ -183,11 +184,11 @@ document.addEventListener('click', function(e) {
         xhr.onerror = function() {
             showCustomAlert('error', 'Network error!');
         };
-        
-        // Send as form data (x-www-form-urlencoded)
+
         xhr.send('amount=' + encodeURIComponent(nominal));
     }
 });
+
 
 document.addEventListener('DOMContentLoaded', function() {
     isAuthenticated(function(isAuth, role, user) {
@@ -375,7 +376,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             return;
                         }
                         
-                        // AJAX POST ke endpoint navbar.php (EXISTING!)
+                        // AJAX POST ke endpoint navbar.php 
                         const xhr = new XMLHttpRequest();
                         xhr.open('POST', '/app/controller/Layout/navbar.php', true);
                         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -391,20 +392,22 @@ document.addEventListener('DOMContentLoaded', function() {
                                     // Open Midtrans Snap
                                     window.snap.pay(response.snapToken, {
                                         onSuccess: function(result) {
-                                            showCustomAlert('success', 'Top-up berhasil!');
+                                            showCustomAlert('success', 'Top-up berhasil! Saldo bertambah.');
                                             GetBalanceAndUpdate('BUYER');
-                                            window.location.href = `/payment/finish?order_id=${response.orderId}`;
                                         },
                                         onPending: function(result) {
-                                            showCustomAlert('info', 'Pembayaran pending.');
-                                            window.location.href = `/payment/pending?order_id=${response.orderId}`;
+                                            showCustomAlert('info', 'Pembayaran pending. Silakan selesaikan pembayaran.');
                                         },
                                         onError: function(result) {
-                                            showCustomAlert('error', 'Pembayaran gagal!');
-                                            window.location.href = `/payment/error?order_id=${response.orderId}`;
+                                            showCustomAlert('error', 'Pembayaran gagal! Silakan coba lagi.');
                                         },
                                         onClose: function() {
                                             console.log('Popup closed');
+                                            
+                                            // Update balance saat popup ditutup
+                                            setTimeout(() => {
+                                                GetBalanceAndUpdate('BUYER');
+                                            }, 1000);
                                         }
                                     });
                                     
