@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
-import axios from 'axios';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
+import { Toast } from '../../components/admin/Toast';
 
 const AuctionPage: React.FC = () => {
+    const navigate = useNavigate();
     const [auctions, setAuctions] = useState<Auction[]>([]);
     const [activeTab, setActiveTab] = useState<'active' | 'scheduled' | 'ended'>('active');
     const [loading, setLoading] = useState<boolean>(true);
@@ -15,10 +16,10 @@ const AuctionPage: React.FC = () => {
     const [pagination, setPagination] = useState<Pagination | null>(null);
     const [socket, setSocket] = useState<Socket | null>(null);
     const [timers, setTimers] = useState<Record<number, number>>({});
+    const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
     const ITEMS_PER_PAGE = 12;
 
-    // Initialize WebSocket
     useEffect(() => {
         const socketConnection = io(window.location.origin, {
             path: '/socket.io/',
@@ -28,6 +29,29 @@ const AuctionPage: React.FC = () => {
         socketConnection.on('connect', () => {
             console.log('WebSocket connected');
             socketConnection.emit('join-auction-list');
+        });
+
+        socketConnection.on('feature-disabled', (data: { 
+            feature: string; 
+            reason: string | null; 
+            isGlobal: boolean;
+            userId? : string | null;
+            redirectUrl?: string;
+        }) => {
+            console.log('Feature disabled:', data);
+            console.log('User ID affected:', data.userId);
+            setToast({
+                type: 'danger',
+                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
+            });
+            
+            setTimeout(() => {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    navigate('/');
+                }
+            }, 2000);
         });
 
         socketConnection.on('auction-started', (data: { auction_id: number }) => {
@@ -83,9 +107,8 @@ const AuctionPage: React.FC = () => {
         return () => {
             socketConnection.disconnect();
         };
-    }, []);
+    }, [navigate]);
 
-    // Fetch auctions
     const fetchAuctions = useCallback(async () => {
         try {
             setLoading(true);
@@ -104,7 +127,6 @@ const AuctionPage: React.FC = () => {
                 setAuctions(response.data);
                 setPagination(response.pagination);
     
-                // Initialize timers
                 const newTimers: Record<number, number> = {};
                 response.data.forEach((auction: Auction) => {
                     newTimers[auction.auction_id] = auction.seconds_remaining || 0;
@@ -173,7 +195,6 @@ const AuctionPage: React.FC = () => {
         };
     }, [searchQuery]);
 
-    // Format helpers
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -192,14 +213,14 @@ const AuctionPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
+            
             <div className="max-w-7xl mx-auto">
-                {/* Header */}
                 <header className="text-center mb-8">
                     <h1 className="text-4xl font-bold text-teal-600 mb-2">Lelang Produk</h1>
                     <p className="text-gray-600 text-lg">Dapatkan produk dengan harga terbaik melalui lelang</p>
                 </header>
 
-                {/* Search Bar */}
                 <div className="max-w-2xl mx-auto mb-8">
                     <input
                         type="text"
@@ -257,7 +278,6 @@ const AuctionPage: React.FC = () => {
                     </button>
                 </div>
 
-                {/* Loading State */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-16">
                         <div className="w-16 h-16 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
@@ -283,7 +303,6 @@ const AuctionPage: React.FC = () => {
                     </div>
                 ) : (
                     <>
-                        {/* Auction Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                             {auctions.map((auction) => (
                                 <AuctionCard
@@ -298,7 +317,6 @@ const AuctionPage: React.FC = () => {
                             ))}
                         </div>
 
-                        {/* Pagination */}
                         {pagination && pagination.total_pages > 1 && (
                             <div className="flex items-center justify-center gap-4">
                                 <button
@@ -326,10 +344,6 @@ const AuctionPage: React.FC = () => {
         </div>
     );
 };
-
-// ===================================
-// AUCTION CARD COMPONENT
-// ===================================
 
 interface AuctionCardProps {
     auction: Auction;
@@ -365,7 +379,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
             to={`/auctions/${auction.auction_id}`}
             className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
         >
-            {/* Image */}
             <div className="relative pt-[75%] overflow-hidden bg-gray-100">
                 <img
                     src={getImageSrc(auction.main_image_path)}
@@ -388,7 +401,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                 )}
             </div>
 
-            {/* Body */}
             <div className="p-4 flex flex-col flex-1">
                 <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2 min-h-[3rem]">
                     {auction.product_name}

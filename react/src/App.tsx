@@ -5,6 +5,7 @@ import AuctionDetailPage from './pages/auction/AuctionDetail'
 import Admin from './pages/admin/Admin'
 import AdminLogin from './pages/admin/AdminLogin'
 import PrivateRoute from './components/PrivateRoute'
+import PrivateAuctionChatRoute from './components/PrivateAuctionChatRoute'
 import { useChatBadgeUpdater } from './hooks/useChatBadgeUpdater'
 import { useGlobalChatListener } from './hooks/useGlobalChatListener'
 import Disabled from './pages/admin/Disabled'
@@ -18,16 +19,36 @@ function App() {
       <div className="App">
         <Routes>
           <Route path="/chat" element={<Chat />} />
-          <Route path="/auctions" element={<Auction />} />
-          <Route path="/auctions/:id" element={<AuctionDetailPage />} />
-              <Route
-                path="/admin"
-                element={
-                  <PrivateRoute requiredRole="ADMIN">
-                    <Admin />
-                  </PrivateRoute>
-                }
-              />
+          
+          {/* Auction list - BUYER only */}
+          <Route
+            path="/auctions"
+            element={
+              <PrivateAuctionChatRoute allowedRoles={['BUYER']}>
+                <Auction />
+              </PrivateAuctionChatRoute>
+            }
+          />
+          
+          {/* Auction detail - BUYER and SELLER */}
+          <Route
+            path="/auctions/:id"
+            element={
+              <PrivateAuctionChatRoute allowedRoles={['BUYER', 'SELLER']}>
+                <AuctionDetailPage />
+              </PrivateAuctionChatRoute>
+            }
+          />
+          
+          <Route
+            path="/admin"
+            element={
+              <PrivateRoute requiredRole="ADMIN">
+                <Admin />
+              </PrivateRoute>
+            }
+          />
+          
           <Route path="/adminlogin" element={<AdminLogin />} />
           <Route path='/disabled' element={<Disabled />} />
           <Route path="*" element={<div>404 Not Found</div>} />

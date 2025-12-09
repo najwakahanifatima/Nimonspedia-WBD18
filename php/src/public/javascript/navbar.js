@@ -191,6 +191,7 @@ document.addEventListener('click', function(e) {
 
 
 document.addEventListener('DOMContentLoaded', function() {
+    updateChatBadge()
     isAuthenticated(function(isAuth, role, user) {
         const center = document.getElementById('navbar-center');
         center.innerHTML = '';
@@ -244,6 +245,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 <a href="/seller/products" class="navbar-link">Produk</a>
                 
                 <a href="/seller/orders" class="navbar-link">Orders</a>
+
+                <a href="/chat" class="chat-icon">
+                    <img src="/public/img/chat.png" alt="Cart" class="cart-img">
+                    <span class="chat-badge" id="chat-badge" style="display:none;">0</span>
+                </a>
                 
                 <span class="navbar-balance" id="seller-balance">
                     Balance: Rp ...
@@ -252,6 +258,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <a href="/app/controller/logout.php" class="navbar-link">Logout</a>
             `;
             GetBalanceAndUpdate('SELLER');
+            updateChatBadge();
         }
     });
 
@@ -262,6 +269,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Mobile hamburger menu toggle & popup topup
 document.addEventListener('DOMContentLoaded', function() {
+    updateChatBadge();
     const hamburgerBtn = document.getElementById('navbarHamburgerBtn');
     const mobileMenu = document.getElementById('navbarMobileMenu');
     let mobileMenuHtml = '';

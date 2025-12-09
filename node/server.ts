@@ -10,6 +10,7 @@ import auctionController from './controller/auctionController.js';
 import chatController from './controller/chatController.js';
 import { setupSocketHandlers } from './controller/socketController.js';
 import { setSocketIO } from './controller/auctionController.js';
+import { setSocketIO as setAdminSocketIO } from './controller/adminController.js';
 import { setSocketIOForChat } from './controller/chatController.js';
 import paymentController, { setSocketIOForPayment } from './controller/paymentController.js';
 
@@ -34,7 +35,7 @@ serve({
   port: honoPort,
 });
 
-console.log(`🚀 Hono HTTP server running on port ${honoPort}`);
+console.log(`Hono HTTP server running on port ${honoPort}`);
 
 // Create separate HTTP server for Socket.IO on port 3001
 const socketPort = 3001;
@@ -54,12 +55,13 @@ const io = new SocketIOServer(httpServer, {
 // Initialize WebSocket handlers (includes both auction and chat)
 setupSocketHandlers(io);
 setSocketIO(io);
+setAdminSocketIO(io);
 setSocketIOForChat(io);
 setSocketIOForPayment(io);
 
 httpServer.listen(socketPort, () => {
-  console.log(`🔌 Socket.IO server running on port ${socketPort}`);
-  console.log(`📡 Allowed origins: ${process.env.ALLOWED_ORIGINS || 'localhost:8080, localhost:5173'}`);
+  console.log(`Socket.IO server running on port ${socketPort}`);
+  console.log(`Allowed origins: ${process.env.ALLOWED_ORIGINS || 'localhost:8080, localhost:5173'}`);
 });
 
 export default app;

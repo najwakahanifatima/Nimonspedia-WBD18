@@ -313,7 +313,7 @@ class ChatController {
     }
 }
 
-// ROUTING =======================
+// ROUTING
 try {
     $method = $_SERVER['REQUEST_METHOD'];
     $controller = new ChatController();
@@ -336,11 +336,11 @@ try {
     $buyerId = null;
     $action = null;
 
-    // Check for /rooms/{storeId}/{buyerId}/messages pattern
-    if (count($pathParts) >= 4 && $pathParts[0] === 'rooms' && is_numeric($pathParts[1]) && is_numeric($pathParts[2])) {
+    // Check for /rooms/{storeId}/{buyerId}
+    if (count($pathParts) >= 3 && $pathParts[0] === 'rooms' && is_numeric($pathParts[1]) && is_numeric($pathParts[2])) {
         $storeId = (int)$pathParts[1];
         $buyerId = (int)$pathParts[2];
-        $action = $pathParts[3] ?? null; // "messages" or "upload"
+        $action = $pathParts[3] ?? null; // "messages" or "upload" (opsional)
     }
 
     error_log("Parsed Store ID: " . ($storeId ?? 'NULL'));

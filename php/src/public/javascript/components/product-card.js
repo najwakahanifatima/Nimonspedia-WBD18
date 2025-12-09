@@ -44,9 +44,9 @@ export function createProductCard(product) {
     const price = card.querySelector(".product-price");
     let image_path = product.main_image_path;
     if (!image_path) image_path = 'image_placeholder.png';
-    image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
-    ? product.main_image_path 
-    : `/public/uploads/products/${product.main_image_path}`;
+      image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
+      ? product.main_image_path 
+      : `/public/uploads/products/${product.main_image_path}`;
 
     link.href = `/product?id=${product.product_id}`;
     img.src = image_path;

@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
 import type { AuctionDetail, Bid, WsBidUpdate } from '../../types/auction';
+import { Toast } from '../../components/admin/Toast';
 import axios from 'axios';
 
 const AuctionDetailPage: React.FC = () => {
@@ -19,6 +20,7 @@ const AuctionDetailPage: React.FC = () => {
     const [bidSuccess, setBidSuccess] = useState<string | null>(null);
     const [timeRemaining, setTimeRemaining] = useState<number>(0);
     const [socket, setSocket] = useState<Socket | null>(null);
+    const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
     
     const isFetchingRef = useRef(false);
     const fetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -168,7 +170,6 @@ const AuctionDetailPage: React.FC = () => {
         }
     }, [auction?.current_price, auction?.min_increment, auction?.starting_price, auction?.status]);
 
-    // Place bid handler
     const handlePlaceBid = async () => {
         if (!auction || !bidAmount) return;
 
@@ -233,7 +234,46 @@ const AuctionDetailPage: React.FC = () => {
         }
     };
 
-    // Format helpers
+    const handleCancelAuction = async () => {
+        try {
+            const response = await fetch(`/api/seller/auctions/${auctionId}/cancel`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                setToast({ type: 'success', message: 'Lelang berhasil dibatalkan!' });
+                setTimeout(() => navigate('/seller/products'), 2000);
+            } else {
+                setToast({ type: 'danger', message: 'Error: ' + data.message });
+            }
+        } catch (err) {
+            console.error(err);
+            setToast({ type: 'danger', message: 'Gagal membatalkan lelang' });
+        }
+    };
+
+    const handleStopAuction = async () => {
+        try {
+            const response = await fetch(`/api/seller/auctions/${auctionId}/stop`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                setToast({ type: 'success', message: 'Lelang dihentikan! Order dibuat untuk pemenang.' });
+                fetchAuction();
+            } else {
+                setToast({ type: 'danger', message: 'Error: ' + data.message });
+            }
+        } catch (err) {
+            console.error(err);
+            setToast({ type: 'danger', message: 'Gagal menghentikan lelang' });
+        }
+    };
+
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -320,10 +360,12 @@ const AuctionDetailPage: React.FC = () => {
     }
 
     const minBid = Math.max(auction.current_price + auction.min_increment, auction.starting_price);
-    const canBid = auction.status === 'active' && auction.user_balance !== null;
+    const canBid = auction.status === 'active' && auction.user_balance !== null && !auction.is_seller;
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
+            
             <div className="max-w-6xl mx-auto">
                 <button 
                     onClick={() => navigate(backUrl)}
@@ -412,7 +454,7 @@ const AuctionDetailPage: React.FC = () => {
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Total Bidders</span>
-                                    <span className="text-lg font-medium">👥 {auction.total_bidders}</span>
+                                    <span className="text-lg font-medium">{auction.total_bidders}</span>
                                 </div>
                             </div>
 
@@ -474,7 +516,6 @@ const AuctionDetailPage: React.FC = () => {
                                         />
                                     </div>
 
-                                    {/* Quick Bid Buttons */}
                                     <div className="flex gap-2 flex-wrap">
                                         {[1, 2, 5, 10].map((multiplier) => {
                                             const quickBid = minBid + (auction.min_increment * (multiplier - 1));
@@ -603,7 +644,6 @@ const AuctionDetailPage: React.FC = () => {
                             )}
                         </div>
 
-                        {/* Bid History */}
                         <div className="bg-white rounded-xl shadow-md p-6">
                             <h3 className="text-lg font-bold mb-4">Riwayat Bid ({auction.bid_count})</h3>
 
@@ -624,6 +664,11 @@ const AuctionDetailPage: React.FC = () => {
                                                     {index === 0 && (
                                                         <span className="ml-2 text-xs bg-teal-500 text-white px-2 py-0.5 rounded-full">
                                                             Tertinggi
+                                                        </span>
+                                                    )}
+                                                    {bid.is_you && (
+                                                        <span className="ml-2 text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full">
+                                                            Anda
                                                         </span>
                                                     )}
                                                 </p>
