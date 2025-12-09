@@ -12,6 +12,7 @@ import { setupSocketHandlers } from './controller/socketController.js';
 import { setSocketIO } from './controller/auctionController.js';
 import { setSocketIO as setAdminSocketIO } from './controller/adminController.js';
 import { setSocketIOForChat } from './controller/chatController.js';
+import paymentController, { setSocketIOForPayment } from './controller/paymentController.js';
 
 const app = new Hono();
 
@@ -19,6 +20,8 @@ const app = new Hono();
 app.route('/api/node', adminController);
 app.route('/api/auctions', auctionController);
 app.route('/api/chat', chatController);
+app.route('/api/payment', paymentController);
+app.route('/api/webhook', paymentController);
 
 // Health check
 app.get('/health', (c) => {
@@ -54,6 +57,7 @@ setupSocketHandlers(io);
 setSocketIO(io);
 setAdminSocketIO(io);
 setSocketIOForChat(io);
+setSocketIOForPayment(io);
 
 httpServer.listen(socketPort, () => {
   console.log(`Socket.IO server running on port ${socketPort}`);

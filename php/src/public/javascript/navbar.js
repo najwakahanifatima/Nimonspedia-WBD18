@@ -113,46 +113,82 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// Handler tombol Confirm (desktop)
+/// Handler tombol Confirm (desktop)
 document.addEventListener('click', function(e) {
     if (e.target.classList.contains('topup-confirm-btn')) {
         const input = e.target.closest('.topup-dropdown').querySelector('.topup-input');
         const nominal = parseInt(input.value, 10);
-        if (isNaN(nominal) || nominal < 1) {
-            showCustomAlert('error', 'Masukkan nominal topup yang valid!');
+        
+        if (isNaN(nominal) || nominal < 10000) {
+            showCustomAlert('error', 'Minimal top-up Rp 10.000!');
+            return;
+        }
+        
+        if (nominal > 100000000) {
+            showCustomAlert('error', 'Maksimal top-up Rp 100.000.000!');
             return;
         }
 
-        // POST endpoint navbar.php
         const xhr = new XMLHttpRequest();
         xhr.open('POST', '/app/controller/Layout/navbar.php', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
         xhr.withCredentials = true;
+        
         xhr.onload = function() {
-            try {
-                const response = JSON.parse(xhr.responseText);
-                if (response.success) {
-                    // Update balance di navbar
-                    var balanceElem = document.getElementById('buyer-balance');
-                    if (balanceElem) {
-                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+            if (xhr.status === 200) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    
+                    if (response.success && response.snapToken) {
+                        // Open Midtrans Snap popup
+                        window.snap.pay(response.snapToken, {
+                            onSuccess: function(result) {
+                                console.log('Payment success:', result);
+                                showCustomAlert('success', 'Top-up berhasil! Saldo bertambah.');
+                                
+                                // Update balance immediately
+                                GetBalanceAndUpdate('BUYER');
+                            },
+                            onPending: function(result) {
+                                console.log('Payment pending:', result);
+                                showCustomAlert('info', 'Pembayaran pending. Silakan selesaikan pembayaran.');
+                            },
+                            onError: function(result) {
+                                console.error('Payment error:', result);
+                                showCustomAlert('error', 'Pembayaran gagal! Silakan coba lagi.');
+                            },
+                            onClose: function() {
+                                console.log('Payment popup closed');
+                                
+                                // Update balance saat popup ditutup (untuk handle pending/success)
+                                setTimeout(() => {
+                                    GetBalanceAndUpdate('BUYER');
+                                }, 1000);
+                            }
+                        });
+                        
+                        input.value = '';
+                        e.target.closest('.topup-dropdown').style.display = 'none';
+                    } else {
+                        showCustomAlert('error', response.message || 'Gagal membuat pembayaran!');
                     }
-                    showCustomAlert('success', 'Topup berhasil!');
-                } else {
-                    showCustomAlert('error', response.message || 'Topup gagal!');
+                } catch (err) {
+                    console.error('Error:', err);
+                    showCustomAlert('error', 'Terjadi kesalahan!');
                 }
-            } catch (err) {
-                showCustomAlert('error', 'Topup gagal!');
+            } else {
+                showCustomAlert('error', 'HTTP Error: ' + xhr.status);
             }
-            input.value = '';
-            e.target.closest('.topup-dropdown').style.display = 'none';
         };
+        
         xhr.onerror = function() {
             showCustomAlert('error', 'Network error!');
         };
+
         xhr.send('amount=' + encodeURIComponent(nominal));
     }
 });
+
 
 document.addEventListener('DOMContentLoaded', function() {
     updateChatBadge()
@@ -337,37 +373,67 @@ document.addEventListener('DOMContentLoaded', function() {
                     document.getElementById('topupPopupConfirmBtn').onclick = function() {
                         const input = document.getElementById('topupPopupInput');
                         const nominal = parseInt(input.value, 10);
-                        if (isNaN(nominal) || nominal < 1) {
-                            showCustomAlert('error', 'Masukkan nominal topup yang valid!');
+                        
+                        if (isNaN(nominal) || nominal < 10000) {
+                            showCustomAlert('error', 'Minimal top-up Rp 10.000!');
                             return;
                         }
-                        // AJAX POST ke endpoint navbar.php
+                        
+                        if (nominal > 100000000) {
+                            showCustomAlert('error', 'Maksimal top-up Rp 100.000.000!');
+                            return;
+                        }
+                        
+                        // AJAX POST ke endpoint navbar.php 
                         const xhr = new XMLHttpRequest();
                         xhr.open('POST', '/app/controller/Layout/navbar.php', true);
                         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                         xhr.withCredentials = true;
+                        
                         xhr.onload = function() {
                             try {
                                 const response = JSON.parse(xhr.responseText);
-                                if (response.success) {
-                                    // Update balance di mobile setelah topup
-                                    var balanceElem = document.getElementById('mobileBalanceBtn');
-                                    if (balanceElem) {
-                                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
-                                    }
-                                    showCustomAlert('success', 'Topup berhasil!');
+                                
+                                if (response.success && response.snapToken) {
+                                    overlay.classList.remove('active');
+                                    
+                                    // Open Midtrans Snap
+                                    window.snap.pay(response.snapToken, {
+                                        onSuccess: function(result) {
+                                            showCustomAlert('success', 'Top-up berhasil! Saldo bertambah.');
+                                            GetBalanceAndUpdate('BUYER');
+                                        },
+                                        onPending: function(result) {
+                                            showCustomAlert('info', 'Pembayaran pending. Silakan selesaikan pembayaran.');
+                                        },
+                                        onError: function(result) {
+                                            showCustomAlert('error', 'Pembayaran gagal! Silakan coba lagi.');
+                                        },
+                                        onClose: function() {
+                                            console.log('Popup closed');
+                                            
+                                            // Update balance saat popup ditutup
+                                            setTimeout(() => {
+                                                GetBalanceAndUpdate('BUYER');
+                                            }, 1000);
+                                        }
+                                    });
+                                    
                                 } else {
                                     showCustomAlert('error', response.message || 'Topup gagal!');
                                 }
                             } catch (err) {
-                                showCustomAlert('error', 'Topup gagal!');
+                                console.error('Error:', err);
+                                showCustomAlert('error', 'Terjadi kesalahan!');
                             }
+                            
                             input.value = '';
-                            overlay.classList.remove('active');
                         };
+                        
                         xhr.onerror = function() {
                             showCustomAlert('error', 'Network error!');
                         };
+                        
                         xhr.send('amount=' + encodeURIComponent(nominal));
                     };
                 };
