@@ -1,7 +1,7 @@
 <?php
 return [
-    'client_key' => 'SB-Mid-client-JMwA9odkRhZMZsWj',
-    'server_key' => 'SB-Mid-server-XtDRcPdKEMJ5O7Bju46JWSeU',
+    'client_key' => 'Mid-client-uQiKBu2BoCqkWK5c',
+    'server_key' => 'Mid-server-2IzGGOZvxdkK2JBWsuhUooBI',
     'is_production' => false,
     'snap_url' => 'https://app.sandbox.midtrans.com/snap/snap.js'
 ];
