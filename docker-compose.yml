@@ -35,7 +35,9 @@ services:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_PORT=${DB_PORT}
+      - MIDTRANS_SERVER_KEY=${MIDTRANS_SERVER_KEY}
       - MIDTRANS_CLIENT_KEY=${MIDTRANS_CLIENT_KEY}
+      - MIDTRANS_IS_PRODUCTION=false
 
   nodejs:
     build:
@@ -60,7 +62,6 @@ services:
       - NODE_ENV=${NODE_ENV}
       - MIDTRANS_SERVER_KEY=${MIDTRANS_SERVER_KEY}
       - MIDTRANS_CLIENT_KEY=${MIDTRANS_CLIENT_KEY}
-      - MIDTRANS_MERCHANT_ID=${MIDTRANS_MERCHANT_ID}
       - MIDTRANS_IS_PRODUCTION=false
     env_file:
       - .env

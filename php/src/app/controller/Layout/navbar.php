@@ -4,12 +4,19 @@ require_once __DIR__ . '/../../model/database.php';
 
 header('Content-Type: application/json');
 
+$db = new Database();
+$pdo = $db->connect();
+
+// ⚠️ CRITICAL: Read raw input ONCE at the start!
+$rawInput = file_get_contents('php://input');
+
 // DEBUG LOGGING
 error_log("========== NAVBAR.PHP DEBUG ==========");
 error_log("REQUEST_METHOD: " . $_SERVER['REQUEST_METHOD']);
 error_log("CONTENT_TYPE: " . ($_SERVER['CONTENT_TYPE'] ?? 'not set'));
 error_log("POST data: " . json_encode($_POST));
-error_log("RAW input: " . file_get_contents('php://input'));
+error_log("RAW input: " . $rawInput);
+error_log("RAW input length: " . strlen($rawInput));
 error_log("======================================");
 
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
@@ -19,9 +26,6 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
 
 $user_id = $_SESSION['user_id'];
 $role = $_SESSION['role'];
-
-$db = new Database();
-$pdo = $db->connect();
 
 // ============================================================
 // POST REQUEST - TOP-UP WITH MIDTRANS
@@ -35,17 +39,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     
-    // Get amount from POST data
+    // Get amount from POST data OR raw input
     $amount = intval($_POST['amount'] ?? 0);
     
-    error_log("Amount from POST: $amount");
+    error_log("Amount from \$_POST: $amount");
     
-    // If POST is empty, try to get from raw input (for debugging)
-    if ($amount === 0) {
-        $rawInput = file_get_contents('php://input');
-        error_log("⚠️  POST amount is 0, checking raw input: $rawInput");
+    // If $_POST is empty, parse raw input
+    if ($amount === 0 && !empty($rawInput)) {
+        error_log("⚠️  \$_POST is empty, parsing raw input");
         
-        // Try to parse URL-encoded data manually
+        // Try to parse URL-encoded data
         parse_str($rawInput, $parsedData);
         $amount = intval($parsedData['amount'] ?? 0);
         error_log("Amount from raw input: $amount");
@@ -188,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'orderId' => $orderId,
             'message' => 'Payment gateway ready'
         ]);
-        exit;
+        exit; // ⚠️ CRITICAL: exit setelah response!
         
     } catch (Exception $e) {
         error_log('❌ Topup error: ' . $e->getMessage());
