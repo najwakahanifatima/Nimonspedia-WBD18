@@ -176,6 +176,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
         const chatButton = document.getElementById("btn-chat");
         const addCartButton = document.getElementById("btn-add-cart");
+        const auctionBtn = document.getElementById('btn-auction');
 
         if (!window.isAuthFlag) {
             addCartButton.textContent = "Login untuk Tambah ke Keranjang";
@@ -203,6 +204,63 @@ window.addEventListener("DOMContentLoaded", () => {
 
         if (window.isAuthFlag && window.user.role === "BUYER") {
             chatButton.style.display = "flex";
+        }
+
+        if (product.auction) {
+            const auction = product.auction;
+            
+            // Show auction button
+            auctionBtn.style.display = 'flex';
+            
+            // Update button text & style based on status
+            if (auction.status === 'active') {
+                auctionBtn.innerHTML = 'Ikut Lelang Sekarang!';
+                
+                // Add "Lelang Berlangsung" badge
+                const existingBadge = document.querySelector('.auction-badge');
+                if (!existingBadge) {
+                    const badge = document.createElement('div');
+                    badge.className = 'auction-badge active';
+                    badge.innerHTML = 'Lelang Sedang Berlangsung!';
+                    auctionBtn.parentElement.insertBefore(badge, auctionBtn);
+                }
+            } else if (auction.status === 'scheduled') {
+                const startTime = new Date(auction.start_time);
+                const formattedDate = startTime.toLocaleDateString('id-ID', { 
+                    day: 'numeric', 
+                    month: 'short', 
+                    year: 'numeric' 
+                });
+                const formattedTime = startTime.toLocaleTimeString('id-ID', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                
+                auctionBtn.innerHTML = `Lihat Lelang`;
+                
+                // Add "Lelang Dimulai" badge
+                const existingBadge = document.querySelector('.auction-badge');
+                if (!existingBadge) {
+                    const badge = document.createElement('div');
+                    badge.className = 'auction-badge scheduled';
+                    badge.innerHTML = `Lelang Dimulai ${formattedDate} ${formattedTime}`;
+                    auctionBtn.parentElement.insertBefore(badge, auctionBtn);
+                }
+            }
+            
+            // Click handler - redirect to auction detail
+            auctionBtn.addEventListener('click', () => {
+                window.location.href = `/auctions/${auction.auction_id}`;
+            });
+            
+        } else {
+            // No auction - hide button & badge
+            auctionBtn.style.display = 'none';
+            
+            const existingBadge = document.querySelector('.auction-badge');
+            if (existingBadge) {
+                existingBadge.remove();
+            }
         }
 
     }

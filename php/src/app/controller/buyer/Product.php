@@ -140,6 +140,26 @@ try {
                 $product = $stmt->fetch(PDO::FETCH_ASSOC);
                 
                 if ($product) {
+                    $auctionStmt = $pdo->prepare('
+                    SELECT 
+                        auction_id,
+                        status,
+                        start_time,
+                        starting_price,
+                        current_price
+                    FROM auctions
+                    WHERE product_id = :product_id 
+                    AND status IN (\'active\', \'scheduled\')
+                    ORDER BY start_time DESC
+                    LIMIT 1
+                ');
+                $auctionStmt->bindParam(':product_id', $id, PDO::PARAM_INT);
+                $auctionStmt->execute();
+                $auction = $auctionStmt->fetch(PDO::FETCH_ASSOC);
+                
+                // Attach auction data (null if no auction)
+                $product['auction'] = $auction ?: null;
+
                     echo json_encode([
                         'success' => true,
                         'message' => 'Retrieved Product Information',
