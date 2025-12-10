@@ -210,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
                     <span class="cart-badge" id="cart-badge">0</span>
                 </a>
+                <a href="/auctions" class="navbar-link">Auctions</a>
                 <a href="/chat" class="chat-icon">
                     <img src="/public/img/chat.png" alt="Cart" class="cart-img">
                     <span class="chat-badge" id="chat-badge" style="display:none;">0</span>
@@ -296,6 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     Cart
                     <span class="cart-badge-mobile" id="cart-badge-mobile">0</span>
                 </a>
+                <a href="/auctions" class="navbar-mobile-item">Auctions</a>
                 <a href="/chat" class="navbar-mobile-item">
                     Chat
                     <span class="chat-badge-mobile" id="chat-badge-mobile" style="display:none;">0</span>
