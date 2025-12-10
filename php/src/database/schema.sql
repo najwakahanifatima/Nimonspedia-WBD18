@@ -12,6 +12,8 @@ DROP TABLE IF EXISTS "store";
 DROP TABLE IF EXISTS "push_subscriptions";
 DROP TABLE IF EXISTS "push_preferences";
 DROP TABLE IF EXISTS "user_feature_access";
+DROP TABLE IF EXISTS "payment_transactions";
+DROP TABLE IF EXISTS "webhook_logs";
 DROP TABLE IF EXISTS "user";
 DROP TABLE IF EXISTS "migrations";
 DROP TYPE IF EXISTS order_status;
@@ -222,28 +224,32 @@ INSERT
     OR
 UPDATE ON "product" FOR EACH ROW EXECUTE FUNCTION product_search_vector_update();
 CREATE INDEX product_search_vector_idx ON "product" USING GIN (search_vector);
-
 -- Payment transactions table
 CREATE TABLE IF NOT EXISTS payment_transactions (
     transaction_id SERIAL PRIMARY KEY,
-    order_id VARCHAR(100) UNIQUE NOT NULL, -- Midtrans order_id
+    order_id VARCHAR(100) UNIQUE NOT NULL,
+    -- Midtrans order_id
     user_id INTEGER REFERENCES "user"(user_id) ON DELETE CASCADE,
-    transaction_type VARCHAR(20) NOT NULL, -- 'topup' or 'order'
-    reference_id INTEGER, -- order_id atau NULL untuk topup
+    transaction_type VARCHAR(20) NOT NULL,
+    -- 'topup' or 'order'
+    reference_id INTEGER,
+    -- order_id atau NULL untuk topup
     amount INTEGER NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'pending', -- pending, success, failed, expired
-    payment_type VARCHAR(50), -- credit_card, gopay, bank_transfer, dll
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    -- pending, success, failed, expired
+    payment_type VARCHAR(50),
+    -- credit_card, gopay, bank_transfer, dll
     snap_token TEXT,
     snap_redirect_url TEXT,
     midtrans_transaction_id VARCHAR(255),
     midtrans_transaction_status VARCHAR(50),
     midtrans_fraud_status VARCHAR(50),
-    raw_notification TEXT, -- Store raw webhook data
+    raw_notification TEXT,
+    -- Store raw webhook data
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     paid_at TIMESTAMP
 );
-
 -- Webhook logs for debugging & idempotency
 CREATE TABLE IF NOT EXISTS webhook_logs (
     log_id SERIAL PRIMARY KEY,
@@ -254,11 +260,9 @@ CREATE TABLE IF NOT EXISTS webhook_logs (
     raw_data TEXT,
     is_processed BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
     -- Prevent double processing
     UNIQUE(order_id, signature_key)
 );
-
 -- Indexes for performance
 CREATE INDEX idx_payment_transactions_user_id ON payment_transactions(user_id);
 CREATE INDEX idx_payment_transactions_order_id ON payment_transactions(order_id);
