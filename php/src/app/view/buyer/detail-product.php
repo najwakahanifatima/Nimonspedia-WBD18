@@ -162,6 +162,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
 
                 <button class="btn btn-cart" id="btn-add-cart">+ Keranjang</button>
                 <button class="btn btn-chat" id="btn-chat">Chat Toko tentang Produk</button>
+                <button class="btn btn-auction" id="btn-auction" style="display: none;">Pergi ke Lelang</button>
             </div>
         </section>
   </main>

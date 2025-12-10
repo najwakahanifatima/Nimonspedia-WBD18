@@ -4,9 +4,25 @@ $baseDir = __DIR__; // Selalu php/src/
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 
-// DEBUG
-error_log("Parsed URI: $uri");
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Debug logging
+error_log("===== INDEX.PHP =====");
+error_log("URI: $uri");
 error_log("Method: $method");
+error_log("Session ID: " . session_id());
+error_log("User ID: " . ($_SESSION['user_id'] ?? 'not set'));
+error_log("====================");
+
+
+if ($method === 'GET' && preg_match('#^/api/payment/status/(.+)$#', $uri, $matches)) {
+    error_log("Matched: Payment Status - " . $matches[1]);
+    require $baseDir . '/app/controller/payment/PaymentController.php';
+    exit;
+}
+
 
 switch ($uri) {
         
@@ -138,6 +154,7 @@ switch ($uri) {
             echo "React build not found. Run: cd react && npm run build";
         }
         break;
+    
     case '/product':
         require $baseDir . '/app/view/buyer/detail-product.php';
         break;

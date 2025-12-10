@@ -113,46 +113,82 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// Handler tombol Confirm (desktop)
+/// Handler tombol Confirm (desktop)
 document.addEventListener('click', function(e) {
     if (e.target.classList.contains('topup-confirm-btn')) {
         const input = e.target.closest('.topup-dropdown').querySelector('.topup-input');
         const nominal = parseInt(input.value, 10);
-        if (isNaN(nominal) || nominal < 1) {
-            showCustomAlert('error', 'Masukkan nominal topup yang valid!');
+        
+        if (isNaN(nominal) || nominal < 10000) {
+            showCustomAlert('error', 'Minimal top-up Rp 10.000!');
+            return;
+        }
+        
+        if (nominal > 100000000) {
+            showCustomAlert('error', 'Maksimal top-up Rp 100.000.000!');
             return;
         }
 
-        // POST endpoint navbar.php
         const xhr = new XMLHttpRequest();
         xhr.open('POST', '/app/controller/Layout/navbar.php', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
         xhr.withCredentials = true;
+        
         xhr.onload = function() {
-            try {
-                const response = JSON.parse(xhr.responseText);
-                if (response.success) {
-                    // Update balance di navbar
-                    var balanceElem = document.getElementById('buyer-balance');
-                    if (balanceElem) {
-                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
+            if (xhr.status === 200) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    
+                    if (response.success && response.snapToken) {
+                        // Open Midtrans Snap popup
+                        window.snap.pay(response.snapToken, {
+                            onSuccess: function(result) {
+                                console.log('Payment success:', result);
+                                showCustomAlert('success', 'Top-up berhasil! Saldo bertambah.');
+                                
+                                // Update balance immediately
+                                GetBalanceAndUpdate('BUYER');
+                            },
+                            onPending: function(result) {
+                                console.log('Payment pending:', result);
+                                showCustomAlert('info', 'Pembayaran pending. Silakan selesaikan pembayaran.');
+                            },
+                            onError: function(result) {
+                                console.error('Payment error:', result);
+                                showCustomAlert('error', 'Pembayaran gagal! Silakan coba lagi.');
+                            },
+                            onClose: function() {
+                                console.log('Payment popup closed');
+                                
+                                // Update balance saat popup ditutup (untuk handle pending/success)
+                                setTimeout(() => {
+                                    GetBalanceAndUpdate('BUYER');
+                                }, 1000);
+                            }
+                        });
+                        
+                        input.value = '';
+                        e.target.closest('.topup-dropdown').style.display = 'none';
+                    } else {
+                        showCustomAlert('error', response.message || 'Gagal membuat pembayaran!');
                     }
-                    showCustomAlert('success', 'Topup berhasil!');
-                } else {
-                    showCustomAlert('error', response.message || 'Topup gagal!');
+                } catch (err) {
+                    console.error('Error:', err);
+                    showCustomAlert('error', 'Terjadi kesalahan!');
                 }
-            } catch (err) {
-                showCustomAlert('error', 'Topup gagal!');
+            } else {
+                showCustomAlert('error', 'HTTP Error: ' + xhr.status);
             }
-            input.value = '';
-            e.target.closest('.topup-dropdown').style.display = 'none';
         };
+        
         xhr.onerror = function() {
             showCustomAlert('error', 'Network error!');
         };
+
         xhr.send('amount=' + encodeURIComponent(nominal));
     }
 });
+
 
 document.addEventListener('DOMContentLoaded', function() {
     updateChatBadge()
@@ -174,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
                     <span class="cart-badge" id="cart-badge">0</span>
                 </a>
+                <a href="/auctions" class="navbar-link">Auctions</a>
                 <a href="/chat" class="chat-icon">
                     <img src="/public/img/chat.png" alt="Cart" class="cart-img">
                     <span class="chat-badge" id="chat-badge" style="display:none;">0</span>
@@ -260,6 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     Cart
                     <span class="cart-badge-mobile" id="cart-badge-mobile">0</span>
                 </a>
+                <a href="/auctions" class="navbar-mobile-item">Auctions</a>
                 <a href="/chat" class="navbar-mobile-item">
                     Chat
                     <span class="chat-badge-mobile" id="chat-badge-mobile" style="display:none;">0</span>
@@ -341,37 +379,67 @@ document.addEventListener('DOMContentLoaded', function() {
                     document.getElementById('topupPopupConfirmBtn').onclick = function() {
                         const input = document.getElementById('topupPopupInput');
                         const nominal = parseInt(input.value, 10);
-                        if (isNaN(nominal) || nominal < 1) {
-                            showCustomAlert('error', 'Masukkan nominal topup yang valid!');
+                        
+                        if (isNaN(nominal) || nominal < 10000) {
+                            showCustomAlert('error', 'Minimal top-up Rp 10.000!');
                             return;
                         }
-                        // AJAX POST ke endpoint navbar.php
+                        
+                        if (nominal > 100000000) {
+                            showCustomAlert('error', 'Maksimal top-up Rp 100.000.000!');
+                            return;
+                        }
+                        
+                        // AJAX POST ke endpoint navbar.php 
                         const xhr = new XMLHttpRequest();
                         xhr.open('POST', '/app/controller/Layout/navbar.php', true);
                         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                         xhr.withCredentials = true;
+                        
                         xhr.onload = function() {
                             try {
                                 const response = JSON.parse(xhr.responseText);
-                                if (response.success) {
-                                    // Update balance di mobile setelah topup
-                                    var balanceElem = document.getElementById('mobileBalanceBtn');
-                                    if (balanceElem) {
-                                        balanceElem.textContent = 'Balance: Rp ' + window.formatRupiah(response.balance || 0);
-                                    }
-                                    showCustomAlert('success', 'Topup berhasil!');
+                                
+                                if (response.success && response.snapToken) {
+                                    overlay.classList.remove('active');
+                                    
+                                    // Open Midtrans Snap
+                                    window.snap.pay(response.snapToken, {
+                                        onSuccess: function(result) {
+                                            showCustomAlert('success', 'Top-up berhasil! Saldo bertambah.');
+                                            GetBalanceAndUpdate('BUYER');
+                                        },
+                                        onPending: function(result) {
+                                            showCustomAlert('info', 'Pembayaran pending. Silakan selesaikan pembayaran.');
+                                        },
+                                        onError: function(result) {
+                                            showCustomAlert('error', 'Pembayaran gagal! Silakan coba lagi.');
+                                        },
+                                        onClose: function() {
+                                            console.log('Popup closed');
+                                            
+                                            // Update balance saat popup ditutup
+                                            setTimeout(() => {
+                                                GetBalanceAndUpdate('BUYER');
+                                            }, 1000);
+                                        }
+                                    });
+                                    
                                 } else {
                                     showCustomAlert('error', response.message || 'Topup gagal!');
                                 }
                             } catch (err) {
-                                showCustomAlert('error', 'Topup gagal!');
+                                console.error('Error:', err);
+                                showCustomAlert('error', 'Terjadi kesalahan!');
                             }
+                            
                             input.value = '';
-                            overlay.classList.remove('active');
                         };
+                        
                         xhr.onerror = function() {
                             showCustomAlert('error', 'Network error!');
                         };
+                        
                         xhr.send('amount=' + encodeURIComponent(nominal));
                     };
                 };
@@ -409,38 +477,68 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function updateChatBadge() {
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/api/chat/unread_count', true); 
+    xhr.open('GET', '/app/controller/checkAuth.php', true);
     xhr.withCredentials = true;
-
+    
     xhr.onload = function() {
         if (xhr.status === 200) {
             try {
-                var response = JSON.parse(xhr.responseText);
-                
-                if (response.success) {
-                    const unread = response.unread || 0;
-
-                    console.log(unread)
-
-                    const badgeDesktop = document.getElementById('chat-badge');
-                    const badgeMobile = document.getElementById('chat-badge-mobile');
-
-                    if (badgeDesktop) {
-                        badgeDesktop.textContent = unread > 99 ? '99+' : unread;
-                        badgeDesktop.style.display = unread > 0 ? 'inline-flex' : 'none';
+                var authData = JSON.parse(xhr.responseText);
+                if (authData.authenticated && authData.user) {
+                    const userId = authData.user.user_id;
+                    const role = authData.user.role;
+                    
+                    // Sekarang baru call chat unread dengan parameter lengkap
+                    var chatXhr = new XMLHttpRequest();
+                    var chatUrl = '/api/chat/unread_count?userId=' + userId + '&role=' + role;
+                    if (role === 'SELLER') {
+                        // Untuk seller, cari store_id dari user
+                        chatUrl += '&storeId=' + (authData.user.store_id || '0');
                     }
-
-                    if (badgeMobile) {
-                        badgeMobile.textContent = unread > 99 ? '99+' : unread;
-                        badgeMobile.style.display = unread > 0 ? 'inline-flex' : 'none';
-                    }
+                    
+                    chatXhr.open('GET', chatUrl, true);
+                    chatXhr.withCredentials = true;
+                    
+                    chatXhr.onload = function() {
+                        if (chatXhr.status === 200) {
+                            try {
+                                var response = JSON.parse(chatXhr.responseText);
+                                if (response.success) {
+                                    const unread = response.unread || 0;
+                                    const badgeDesktop = document.getElementById('chat-badge');
+                                    const badgeMobile = document.getElementById('chat-badge-mobile');
+                                    
+                                    if (badgeDesktop) {
+                                        badgeDesktop.textContent = unread > 99 ? '99+' : unread;
+                                        badgeDesktop.style.display = unread > 0 ? 'inline-flex' : 'none';
+                                    }
+                                    if (badgeMobile) {
+                                        badgeMobile.textContent = unread > 99 ? '99+' : unread;
+                                        badgeMobile.style.display = unread > 0 ? 'inline-flex' : 'none';
+                                    }
+                                }
+                            } catch (e) {
+                                console.error('Error parsing chat unread:', e);
+                            }
+                        }
+                    };
+                    
+                    chatXhr.onerror = function() {
+                        console.error('Network error on chat unread');
+                    };
+                    
+                    chatXhr.send();
                 }
             } catch (e) {
-                console.error('Error parsing chat unread response:', e);
+                console.error('Error getting auth data:', e);
             }
         }
     };
-
+    
+    xhr.onerror = function() {
+        console.error('Network error getting auth');
+    };
+    
     xhr.send();
 }
 

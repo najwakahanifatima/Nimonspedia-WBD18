@@ -9,9 +9,93 @@ const selectAllEl = document.getElementById("select-all");
 const deleteSelectedBtn = document.getElementById("delete-selected");
 
 let selectedItems = new Set();
+let checkoutEnabled = true;
+let currentUserId = null;
+
+function getCurrentUser() {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/app/controller/checkAuth.php', true);
+    xhr.withCredentials = true;
+    
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        try {
+          const response = JSON.parse(xhr.responseText);
+          if (response.authenticated && response.user) {
+            currentUserId = response.user.user_id;
+            resolve(response.user);
+          } else {
+            resolve(null);
+          }
+        } catch (e) {
+          console.error('Error parsing user data:', e);
+          resolve(null);
+        }
+      } else {
+        resolve(null);
+      }
+    };
+    
+    xhr.onerror = function() {
+      console.error('Network error getting user data');
+      resolve(null);
+    };
+    
+    xhr.send();
+  });
+}
+
+async function checkCheckoutFeature() {
+  try {
+    const user = await getCurrentUser();
+    
+    if (!user || !user.user_id) {
+      console.warn('User not authenticated, checkout disabled');
+      checkoutEnabled = false;
+      return;
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", `/api/node/admin/feature-access/user/${user.user_id}/feature/CHECKOUT`, true);
+
+    return new Promise((resolve) => {
+      xhr.onload = function() {
+        if (xhr.status === 200) {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            checkoutEnabled = data.isEnabled !== false;
+            console.log('Checkout feature status:', checkoutEnabled);
+          } catch (err) {
+            console.error('Error parsing feature check response:', err);
+            checkoutEnabled = true;
+          }
+        } else {
+          console.error('Failed to check checkout feature:', xhr.status);
+          checkoutEnabled = true;
+        }
+        resolve();
+      };
+
+      xhr.onerror = function() {
+        console.error('Network error checking checkout feature');
+        checkoutEnabled = true;
+        resolve();
+      };
+
+      xhr.send();
+    });
+  } catch (error) {
+    console.error('Error in checkCheckoutFeature:', error);
+    checkoutEnabled = true;
+  }
+}
 
 export async function loadCart() {
   showLoading(true);
+  
+  await checkCheckoutFeature();
+  
   const xhr = new XMLHttpRequest();
   xhr.open("GET", `/app/controller/buyer/cart.php?action=get`, true);
 
@@ -48,7 +132,6 @@ function renderCart(cart) {
     const shop = document.createElement("div");
     shop.classList.add("cart-shop");
 
-    // Header toko + checkbox toko
     const shopHeader = document.createElement("div");
     shopHeader.classList.add("shop-header");
     shopHeader.innerHTML = `
@@ -94,7 +177,6 @@ function renderCart(cart) {
         </div>
       `;
 
-    // Event listener qty
     row.querySelector(".increase").onclick = () => {
         updateQty(item.cart_item_id, item.quantity + 1);
         console.log("detected incrase on cart_item_id: ", item.cart_item_id);
@@ -107,7 +189,6 @@ function renderCart(cart) {
         console.log("removing cart_item_id ", item.cart_item_id)
     }
 
-      // Checkbox item
       const itemCheckbox = row.querySelector(".item-checkbox");
       itemCheckbox.addEventListener("change", (e) => {
         if (e.target.checked) selectedItems.add(item.cart_item_id);
@@ -122,23 +203,19 @@ function renderCart(cart) {
   }
 
   grandTotalEl.textContent = "Rp" + grandTotal.toLocaleString();
-  checkoutBtn.disabled = totalItems === 0;
-  checkoutBtn.textContent = `Beli (${totalItems})`;
   badgeEl.textContent = totalItems;
 
   setupCheckboxLogic();
   updateSummarySelection();
+  updateCheckoutButton();
 }
 
-// CheckBox
 function setupCheckboxLogic() {
-    // Checkbox toko
     document.querySelectorAll(".shop-checkbox").forEach((shopCb) => {
     shopCb.addEventListener("change", (e) => {
         const shopEl = e.target.closest(".cart-shop");
         const storeName = e.target.dataset.store;
 
-        // hanya checkbox item di toko ini
         const items = shopEl.querySelectorAll("input.item-checkbox");
 
         items.forEach((cb) => {
@@ -155,8 +232,6 @@ function setupCheckboxLogic() {
     });
     });
 
-
-  // Checkbox "Pilih Semua"
   selectAllEl.addEventListener("change", (e) => {
     const allItemCheckboxes = document.querySelectorAll(".item-checkbox");
     const allShopCheckboxes = document.querySelectorAll(".shop-checkbox");
@@ -175,7 +250,6 @@ function setupCheckboxLogic() {
     updateSummarySelection();
   });
 
-  // Hapus terpilih
   deleteSelectedBtn.addEventListener("click", async () => {
     if (selectedItems.size === 0) return showCustomAlert('error', "Tidak ada item yang dipilih.");
   
@@ -211,7 +285,6 @@ function setupCheckboxLogic() {
   });
 }
 
-// Confirm hapus item dari keranjang
 function openConfirmDeleteItemFromCart() {
   return new Promise((resolve) => {
     const modal = document.createElement('div');
@@ -251,10 +324,8 @@ function updateSummarySelection() {
   let grandTotal = 0;
   let totalQty = 0;
 
-  // Reset semua subtotal toko
   document.querySelectorAll(".store-summary").forEach((s) => s.remove());
 
-  // Loop tiap toko
   document.querySelectorAll(".cart-shop").forEach((shop) => {
     const storeName = shop.querySelector(".shop-header label").textContent.trim();
     const storeItems = shop.querySelectorAll(".item-checkbox:checked");
@@ -272,7 +343,6 @@ function updateSummarySelection() {
       totalQty += qty;
     });
 
-    // Kalau toko ini punya item terpilih, tampilkan subtotal toko
     if (storeItems.length > 0) {
       const storeSummary = document.createElement("div");
       storeSummary.classList.add("store-summary");
@@ -284,16 +354,45 @@ function updateSummarySelection() {
     }
   });
 
-  // Update grand total dan badge
   grandTotalEl.textContent = "Rp" + grandTotal.toLocaleString();
   badgeEl.textContent = totalQty;
 
-  // Update tombol checkout
-  checkoutBtn.disabled = checkedCount === 0;
-  checkoutBtn.textContent = checkedCount > 0 ? `Beli (${totalQty})` : "Beli (0)";
+  updateCheckoutButton(checkedCount, totalQty);
 }
 
-// Kerangjang Kosong
+function updateCheckoutButton(checkedCount, totalQty) {
+  if (checkedCount === undefined) {
+    const checkedItems = document.querySelectorAll(".item-checkbox:checked");
+    checkedCount = checkedItems.length;
+    
+    totalQty = 0;
+    checkedItems.forEach((cb) => {
+      const row = cb.closest(".cart-item");
+      const qty = parseInt(row.querySelector(".qty-control span").textContent);
+      totalQty += qty;
+    });
+  }
+
+  const hasSelectedItems = checkedCount > 0;
+  
+  if (!checkoutEnabled) {
+    checkoutBtn.disabled = true;
+    checkoutBtn.textContent = 'Fitur Checkout Dinonaktifkan';
+    checkoutBtn.style.cursor = 'not-allowed';
+    checkoutBtn.style.opacity = '0.5';
+  } else if (!hasSelectedItems) {
+    checkoutBtn.disabled = true;
+    checkoutBtn.textContent = 'Beli (0)';
+    checkoutBtn.style.cursor = 'not-allowed';
+    checkoutBtn.style.opacity = '0.5';
+  } else {
+    checkoutBtn.disabled = false;
+    checkoutBtn.textContent = `Beli (${totalQty})`;
+    checkoutBtn.style.cursor = 'pointer';
+    checkoutBtn.style.opacity = '1';
+  }
+}
+
 function renderEmpty() {
   cartListEl.innerHTML = "";
   const empty = emptyTemplate.cloneNode(true);
@@ -304,6 +403,7 @@ function renderEmpty() {
   grandTotalEl.textContent = "Rp0";
   checkoutBtn.disabled = true;
   badgeEl.textContent = "0";
+  updateCheckoutButton();
 }
 
 async function updateQty(cart_id, newQty) {
@@ -359,33 +459,34 @@ async function removeItem(cart_id) {
   xhr.send(JSON.stringify({ cart_id }));
 }
 
-// Loading
 function showLoading(state) {
   loadingOverlay.classList.toggle("hidden", !state);
 }
 
-// Event Listener Checkout Button
 checkoutBtn.addEventListener('click', () => {
-  const selectedItems = [];
+  if (!checkoutEnabled) {
+    showCustomAlert('error', 'Fitur checkout sedang dinonaktifkan oleh admin.');
+    return;
+  }
+
+  const selectedItemsArray = [];
 
   document.querySelectorAll('.item-checkbox:checked').forEach(cb => {
-    const itemRow = cb.closest('.cart-item'); // pastikan container class cart-item
+    const itemRow = cb.closest('.cart-item');
     const quantity = parseInt(itemRow.querySelector('.qty-control span').textContent, 10);
 
-    selectedItems.push({
+    selectedItemsArray.push({
       cart_item_id: parseInt(cb.dataset.id),
       quantity: quantity
     });
   });
 
-  if(selectedItems.length === 0){
+  if(selectedItemsArray.length === 0){
     showCustomAlert('error', 'Pilih minimal 1 item untuk checkout!');
     return;
   }
 
-  // Simpan sementara di sessionStorage
-  sessionStorage.setItem('checkout_selected_items', JSON.stringify(selectedItems));
+  sessionStorage.setItem('checkout_selected_items', JSON.stringify(selectedItemsArray));
 
-  // Redirect ke halaman checkout
   window.location.href = '/checkout';
 });

@@ -1,4 +1,3 @@
-// GlobalFeatureFlags.tsx
 import { FeatureToggle } from './FeatureToggle';
 
 interface GlobalFeatures {
@@ -31,7 +30,6 @@ export const GlobalFeatureFlags = ({
   globalLoading,
   features,
   reasons,
-  showReasons,
   onToggle,
   onReasonChange,
   onSave,
@@ -56,7 +54,7 @@ export const GlobalFeatureFlags = ({
               name="auction"
               label="Auction"
               isEnabled={features.auction}
-              showReason={showReasons.auction}
+              showReason={!features.auction}
               reason={reasons.auction}
               minChars={20}
               onToggle={() => onToggle('auction')}
@@ -68,7 +66,7 @@ export const GlobalFeatureFlags = ({
               name="chat"
               label="Chat"
               isEnabled={features.chat}
-              showReason={showReasons.chat}
+              showReason={!features.chat}
               reason={reasons.chat}
               minChars={20}
               onToggle={() => onToggle('chat')}
@@ -80,7 +78,7 @@ export const GlobalFeatureFlags = ({
               name="checkout"
               label="Checkout"
               isEnabled={features.checkout}
-              showReason={showReasons.checkout}
+              showReason={!features.checkout}
               reason={reasons.checkout}
               minChars={20}
               onToggle={() => onToggle('checkout')}

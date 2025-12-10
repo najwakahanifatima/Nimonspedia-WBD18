@@ -1,13 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
-import axios from 'axios';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
+import { Toast } from '../../components/admin/Toast';
 
 const AuctionPage: React.FC = () => {
+    const navigate = useNavigate();
     const [auctions, setAuctions] = useState<Auction[]>([]);
-    const [activeTab, setActiveTab] = useState<'active' | 'scheduled'>('active');
+    const [activeTab, setActiveTab] = useState<'active' | 'scheduled' | 'ended'>('active');
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -15,10 +16,10 @@ const AuctionPage: React.FC = () => {
     const [pagination, setPagination] = useState<Pagination | null>(null);
     const [socket, setSocket] = useState<Socket | null>(null);
     const [timers, setTimers] = useState<Record<number, number>>({});
+    const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
     const ITEMS_PER_PAGE = 12;
 
-    // Initialize WebSocket
     useEffect(() => {
         const socketConnection = io(window.location.origin, {
             path: '/socket.io/',
@@ -28,6 +29,29 @@ const AuctionPage: React.FC = () => {
         socketConnection.on('connect', () => {
             console.log('WebSocket connected');
             socketConnection.emit('join-auction-list');
+        });
+
+        socketConnection.on('feature-disabled', (data: { 
+            feature: string; 
+            reason: string | null; 
+            isGlobal: boolean;
+            userId? : string | null;
+            redirectUrl?: string;
+        }) => {
+            console.log('Feature disabled:', data);
+            console.log('User ID affected:', data.userId);
+            setToast({
+                type: 'danger',
+                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
+            });
+            
+            setTimeout(() => {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    navigate('/');
+                }
+            }, 2000);
         });
 
         socketConnection.on('auction-started', (data: { auction_id: number }) => {
@@ -53,7 +77,6 @@ const AuctionPage: React.FC = () => {
                         : auction
                 )
             );
-            // Reset timer for this auction
             setTimers((prev) => ({
                 ...prev,
                 [data.auction_id]: data.seconds_remaining,
@@ -84,26 +107,26 @@ const AuctionPage: React.FC = () => {
         return () => {
             socketConnection.disconnect();
         };
-    }, []);
+    }, [navigate]);
 
-    // Fetch auctions
     const fetchAuctions = useCallback(async () => {
         try {
             setLoading(true);
             setError('');
     
+            let apiStatus: 'active' | 'scheduled' | 'ended' = activeTab;
+            
             const response = await auctionService.getAuctions({                
-                    status: activeTab === 'active' ? 'active' : 'scheduled',
-                    page: currentPage,
-                    limit: 12,
-                    search: searchQuery,
+                status: apiStatus,
+                page: currentPage,
+                limit: 12,
+                search: searchQuery,
             });
     
             if (response.success) {
                 setAuctions(response.data);
                 setPagination(response.pagination);
     
-                // Initialize timers
                 const newTimers: Record<number, number> = {};
                 response.data.forEach((auction: Auction) => {
                     newTimers[auction.auction_id] = auction.seconds_remaining || 0;
@@ -122,36 +145,56 @@ const AuctionPage: React.FC = () => {
 
     useEffect(() => {
         fetchAuctions();
-    }, [fetchAuctions]);
+    }, [activeTab, currentPage]);
 
-    // Countdown timer (update every second)
     useEffect(() => {
         const interval = setInterval(() => {
             setTimers((prev) => {
                 const newTimers = { ...prev };
+                let needsRefresh = false;
+
                 Object.keys(newTimers).forEach((id) => {
                     const numId = parseInt(id);
                     if (newTimers[numId] > 0) {
                         newTimers[numId] -= 1;
+
+                        if (newTimers[numId] === 0) {
+                            needsRefresh = true;
+                        }
                     }
                 });
+
+                if (needsRefresh) {
+                    console.log('Timer expired, refreshing auctions...');
+                    setTimeout(() => fetchAuctions(), 1000);
+                }
+
                 return newTimers;
             });
         }, 1000);
 
         return () => clearInterval(interval);
-    }, []);
+    }, [fetchAuctions]);
 
-    // Debounced search
+    // Debounced search (800ms delay)
     useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            setCurrentPage(1);
-        }, 500);
+        // Skip debounce on initial load
+        if (searchQuery === '' && currentPage === 1 && activeTab === 'active') {
+            return;
+        }
 
-        return () => clearTimeout(timeoutId);
+        const timeoutId = setTimeout(() => {
+            console.log('Search query:', searchQuery);
+            setCurrentPage(1); // Reset to page 1
+            fetchAuctions();
+        }, 800);
+
+        return () => {
+            console.log('Clearing debounce timer');
+            clearTimeout(timeoutId);
+        };
     }, [searchQuery]);
 
-    // Format helpers
     const formatTime = (seconds: number): string => {
         if (seconds <= 0) return '00:00:00';
         const h = Math.floor(seconds / 3600);
@@ -170,14 +213,14 @@ const AuctionPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
+            
             <div className="max-w-7xl mx-auto">
-                {/* Header */}
                 <header className="text-center mb-8">
                     <h1 className="text-4xl font-bold text-teal-600 mb-2">Lelang Produk</h1>
                     <p className="text-gray-600 text-lg">Dapatkan produk dengan harga terbaik melalui lelang</p>
                 </header>
 
-                {/* Search Bar */}
                 <div className="max-w-2xl mx-auto mb-8">
                     <input
                         type="text"
@@ -188,7 +231,7 @@ const AuctionPage: React.FC = () => {
                     />
                 </div>
 
-                {/* Tabs */}
+                {/* Tabs with 'Berakhir' */}
                 <div className="flex gap-4 mb-8 border-b-2 border-gray-200">
                     <button
                         className={`px-6 py-3 font-semibold transition-all relative ${
@@ -218,9 +261,23 @@ const AuctionPage: React.FC = () => {
                             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
                         )}
                     </button>
+                    {/* Berakhir Tab */}
+                    <button
+                        className={`px-6 py-3 font-semibold transition-all relative ${
+                            activeTab === 'ended' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                        }`}
+                        onClick={() => {
+                            setActiveTab('ended');
+                            setCurrentPage(1);
+                        }}
+                    >
+                        Berakhir
+                        {activeTab === 'ended' && (
+                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
+                        )}
+                    </button>
                 </div>
 
-                {/* Loading State */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-16">
                         <div className="w-16 h-16 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
@@ -239,12 +296,13 @@ const AuctionPage: React.FC = () => {
                 ) : auctions.length === 0 ? (
                     <div className="text-center py-16">
                         <p className="text-gray-500 text-lg">
-                            Tidak ada lelang {activeTab === 'active' ? 'yang sedang berlangsung' : 'yang akan datang'}
+                            {activeTab === 'active' && 'Tidak ada lelang yang sedang berlangsung'}
+                            {activeTab === 'scheduled' && 'Tidak ada lelang yang akan datang'}
+                            {activeTab === 'ended' && 'Belum ada lelang yang berakhir'}
                         </p>
                     </div>
                 ) : (
                     <>
-                        {/* Auction Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                             {auctions.map((auction) => (
                                 <AuctionCard
@@ -254,11 +312,11 @@ const AuctionPage: React.FC = () => {
                                     formatTime={formatTime}
                                     formatRupiah={formatRupiah}
                                     isScheduled={activeTab === 'scheduled'}
+                                    isEnded={activeTab === 'ended'}
                                 />
                             ))}
                         </div>
 
-                        {/* Pagination */}
                         {pagination && pagination.total_pages > 1 && (
                             <div className="flex items-center justify-center gap-4">
                                 <button
@@ -284,11 +342,8 @@ const AuctionPage: React.FC = () => {
                 )}
             </div>
         </div>
-    )};
-
-// ===================================
-// AUCTION CARD COMPONENT
-// ===================================
+    );
+};
 
 interface AuctionCardProps {
     auction: Auction;
@@ -296,6 +351,7 @@ interface AuctionCardProps {
     formatTime: (seconds: number) => string;
     formatRupiah: (amount: number) => string;
     isScheduled: boolean;
+    isEnded: boolean;
 }
 
 const AuctionCard: React.FC<AuctionCardProps> = ({
@@ -304,6 +360,7 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
     formatTime,
     formatRupiah,
     isScheduled,
+    isEnded,
 }) => {
     const getTimerColor = (seconds: number): string => {
         if (seconds <= 15) return 'bg-red-50 text-red-600 animate-pulse';
@@ -322,7 +379,6 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
             to={`/auctions/${auction.auction_id}`}
             className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
         >
-            {/* Image */}
             <div className="relative pt-[75%] overflow-hidden bg-gray-100">
                 <img
                     src={getImageSrc(auction.main_image_path)}
@@ -332,53 +388,86 @@ const AuctionCard: React.FC<AuctionCardProps> = ({
                         (e.target as HTMLImageElement).src = '/public/img/placeholder.jpg';
                     }}
                 />
-                {!isScheduled && (
+                {/* Badge based on status */}
+                {!isScheduled && !isEnded && (
                     <div className="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold uppercase animate-pulse">
                         LIVE
                     </div>
                 )}
+                {isEnded && (
+                    <div className="absolute top-3 right-3 bg-gray-500 text-white px-3 py-1 rounded-full text-xs font-bold uppercase">
+                        SELESAI
+                    </div>
+                )}
             </div>
 
-            {/* Body */}
             <div className="p-4 flex flex-col flex-1">
                 <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2 min-h-[3rem]">
                     {auction.product_name}
                 </h3>
                 <p className="text-sm text-gray-500 mb-3">{auction.store_name}</p>
 
-                {/* Price */}
-                <div className="mb-3">
-                    <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
-                        {isScheduled ? 'Starting Price' : 'Current Bid'}
-                    </p>
-                    <p className="text-xl font-bold text-teal-600">
-                        {formatRupiah(isScheduled ? auction.starting_price : auction.current_price)}
-                    </p>
-                </div>
+                {/* Content based on status */}
+                {isEnded ? (
+                    <>
+                        {/* Winner Info */}
+                        <div className="bg-gradient-to-r from-teal-50 to-green-50 rounded-lg p-3 mb-3">
+                            <p className="text-xs text-gray-600 mb-1">Pemenang:</p>
+                            <p className="font-bold text-teal-700 text-sm truncate">
+                                {auction.current_leader_name || 'Tidak ada pemenang'}
+                            </p>
+                        </div>
 
-                {/* Bid Count / Quantity */}
-                <div className="text-sm text-gray-600 mb-3">
-                    {isScheduled ? (
-                        <span>Quantity: {auction.quantity}</span>
-                    ) : (
-                        <span>{auction.bid_count} bidders</span>
-                    )}
-                </div>
+                        {/* Final Price */}
+                        <div className="mb-3">
+                            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
+                                Harga Akhir
+                            </p>
+                            <p className="text-xl font-bold text-gray-700">
+                                {formatRupiah(auction.current_price)}
+                            </p>
+                        </div>
 
-                {/* Timer */}
-                <div
-                    className={`mt-auto flex items-center gap-2 px-3 py-2 rounded-lg font-semibold ${getTimerColor(
-                        timeRemaining
-                    )}`}
-                >
-                    <span className="text-lg">⏱</span>
-                    <span className="font-mono text-lg">{formatTime(timeRemaining)}</span>
-                    <span className="text-xs opacity-80 ml-auto">{isScheduled ? 'mulai' : 'tersisa'}</span>
-                </div>
+                        {/* Bid Stats */}
+                        <div className="text-sm text-gray-600">
+                            <span>Total {auction.bid_count} bidders</span>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        {/* Price */}
+                        <div className="mb-3">
+                            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">
+                                {isScheduled ? 'Starting Price' : 'Current Bid'}
+                            </p>
+                            <p className="text-xl font-bold text-teal-600">
+                                {formatRupiah(isScheduled ? auction.starting_price : auction.current_price)}
+                            </p>
+                        </div>
+
+                        {/* Bid Count / Quantity */}
+                        <div className="text-sm text-gray-600 mb-3">
+                            {isScheduled ? (
+                                <span>Quantity: {auction.quantity}</span>
+                            ) : (
+                                <span>{auction.bid_count} bidders</span>
+                            )}
+                        </div>
+
+                        {/* Timer */}
+                        <div
+                            className={`mt-auto flex items-center gap-2 px-3 py-2 rounded-lg font-semibold ${getTimerColor(
+                                timeRemaining
+                            )}`}
+                        >
+                            <span className="font-mono text-lg">{formatTime(timeRemaining)}</span>
+                            <span className="text-xs opacity-80 ml-auto">{isScheduled ? 'mulai' : 'tersisa'}</span>
+                        </div>
+                    </>
+                )}
             </div>
         </Link>
     );
 };
 
 export default AuctionPage;
-
