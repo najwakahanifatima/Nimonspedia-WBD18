@@ -471,38 +471,68 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function updateChatBadge() {
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/api/chat/unread_count', true); 
+    xhr.open('GET', '/app/controller/checkAuth.php', true);
     xhr.withCredentials = true;
-
+    
     xhr.onload = function() {
         if (xhr.status === 200) {
             try {
-                var response = JSON.parse(xhr.responseText);
-                
-                if (response.success) {
-                    const unread = response.unread || 0;
-
-                    console.log(unread)
-
-                    const badgeDesktop = document.getElementById('chat-badge');
-                    const badgeMobile = document.getElementById('chat-badge-mobile');
-
-                    if (badgeDesktop) {
-                        badgeDesktop.textContent = unread > 99 ? '99+' : unread;
-                        badgeDesktop.style.display = unread > 0 ? 'inline-flex' : 'none';
+                var authData = JSON.parse(xhr.responseText);
+                if (authData.authenticated && authData.user) {
+                    const userId = authData.user.user_id;
+                    const role = authData.user.role;
+                    
+                    // Sekarang baru call chat unread dengan parameter lengkap
+                    var chatXhr = new XMLHttpRequest();
+                    var chatUrl = '/api/chat/unread_count?userId=' + userId + '&role=' + role;
+                    if (role === 'SELLER') {
+                        // Untuk seller, cari store_id dari user
+                        chatUrl += '&storeId=' + (authData.user.store_id || '0');
                     }
-
-                    if (badgeMobile) {
-                        badgeMobile.textContent = unread > 99 ? '99+' : unread;
-                        badgeMobile.style.display = unread > 0 ? 'inline-flex' : 'none';
-                    }
+                    
+                    chatXhr.open('GET', chatUrl, true);
+                    chatXhr.withCredentials = true;
+                    
+                    chatXhr.onload = function() {
+                        if (chatXhr.status === 200) {
+                            try {
+                                var response = JSON.parse(chatXhr.responseText);
+                                if (response.success) {
+                                    const unread = response.unread || 0;
+                                    const badgeDesktop = document.getElementById('chat-badge');
+                                    const badgeMobile = document.getElementById('chat-badge-mobile');
+                                    
+                                    if (badgeDesktop) {
+                                        badgeDesktop.textContent = unread > 99 ? '99+' : unread;
+                                        badgeDesktop.style.display = unread > 0 ? 'inline-flex' : 'none';
+                                    }
+                                    if (badgeMobile) {
+                                        badgeMobile.textContent = unread > 99 ? '99+' : unread;
+                                        badgeMobile.style.display = unread > 0 ? 'inline-flex' : 'none';
+                                    }
+                                }
+                            } catch (e) {
+                                console.error('Error parsing chat unread:', e);
+                            }
+                        }
+                    };
+                    
+                    chatXhr.onerror = function() {
+                        console.error('Network error on chat unread');
+                    };
+                    
+                    chatXhr.send();
                 }
             } catch (e) {
-                console.error('Error parsing chat unread response:', e);
+                console.error('Error getting auth data:', e);
             }
         }
     };
-
+    
+    xhr.onerror = function() {
+        console.error('Network error getting auth');
+    };
+    
     xhr.send();
 }
 
