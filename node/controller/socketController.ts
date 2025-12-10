@@ -190,6 +190,8 @@ async function sendPushNotificationForChat(recipientUserId: number, senderId: nu
 	} catch (error) {
 		console.error('[PUSH API ERROR]', error);
 	}
+}
+
 export function broadcastFeatureStatus(io: Server, feature: string, userId: string | null, isEnabled: boolean, reason: string | null, isGlobal: boolean) {
   if (!isEnabled) {
     if (isGlobal) {
