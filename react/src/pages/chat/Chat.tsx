@@ -4,6 +4,7 @@ import ChatPanel from '../../components/Chat/ChatPanel';
 import axios from 'axios';
 import { ChatRoom, User } from '../../types/chat';
 import { useSocket } from '../../contexts/SocketContext';
+import { useNavigate } from 'react-router-dom';
 
 // Remove Duplicate Rooms
 const dedupeRooms = (rooms: ChatRoom[]) => {
@@ -26,6 +27,8 @@ function Chat() {
   const [loading, setLoading] = useState(true);
   const [chatFlagEnabled, setChatFlagEnabled] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
+  const navigate = useNavigate();
 
   // Detect mobile
   useEffect(() => {
@@ -33,83 +36,6 @@ function Chat() {
     updateMobile();
     window.addEventListener('resize', updateMobile);
     return () => window.removeEventListener('resize', updateMobile);
-  }, []);
-
-  // Fetch user + rooms
-  useEffect(() => {
-    const fetchUserAndRooms = async () => {
-      // console.log('[DEBUG] Fetching user and chat rooms');
-      try {
-        const authRes = await axios.get('/app/controller/checkAuth.php');
-        if (!authRes.data.authenticated) {
-          window.location.href = '/login';
-          return;
-        }
-
-        const userData = authRes.data.user;
-        setUser(userData);
-
-        // console.log('[DEBUG] User data fetched:', userData);
-
-        try {
-          const flagRes = await axios.get('/api/user/feature/chat_enabled');
-          setChatFlagEnabled(flagRes.data.enabled !== false);
-          // console.log('[DEBUG] Feature flag response:', flagRes.data);
-        } catch {
-          setChatFlagEnabled(true);
-        }
-
-        // console.log('[DEBUG] Chat feature flag:', chatFlagEnabled);
-
-        const roomsRes = await axios.get('/api/chat/rooms', {
-          params: {
-            userId: userData.user_id,
-            role: userData.role,
-            storeId: userData.store_id
-          }
-        });
-
-        const rooms = dedupeRooms(roomsRes.data.data || []);
-
-        // console.log('[DEBUG] Fetched chat rooms:', rooms);
-        setChatRooms(rooms);
-
-        // Check if theres a pending notification to open
-        const pendingNotif = localStorage.getItem('pendingChatNotification');
-        if (pendingNotif) {
-          try {
-            const { storeId, buyerId, timestamp } = JSON.parse(pendingNotif);
-            // Only process if notification is recent (dlm 1 minute)
-            if (Date.now() - timestamp < 60000) {
-              const room = rooms.find((r: ChatRoom) =>
-                r.store_id === storeId && r.buyer_id === buyerId
-              );
-              if (room) {
-                setSelectedRoom(room);
-              }
-            }
-            localStorage.removeItem('pendingChatNotification');
-          } catch (err) {
-            console.error('Error processing pending notification:', err);
-          }
-        }
-
-        // console.log('[DEBUG] User and rooms fetched successfully');
-
-        // Check if there's a pending item preview
-        const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
-        if (pendingItemPreview) {
-          console.log('Pending item preview detected,auto-select room after socket connects');
-        }
-        // console.log("[DEBUG] done fetching user and rooms");
-      } catch (err) {
-        console.error('Error fetching user/rooms:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserAndRooms();
   }, []);
 
   const refreshChatRooms = useCallback(async () => {
@@ -130,32 +56,6 @@ function Chat() {
       console.error('Refresh rooms error:', err);
     }
   }, [user]);
-
-  // Service worker update badge
-  useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      if (event.data && event.data.type === 'UPDATE_CHAT_BADGE') {
-        window.updateChatBadge?.();
-        refreshChatRooms();
-      }
-    };
-
-    navigator.serviceWorker?.addEventListener('message', handler);
-    return () => navigator.serviceWorker?.removeEventListener('message', handler);
-  }, [refreshChatRooms]);
-
-  // Update badge on visibility
-  useEffect(() => {
-    const handler = () => {
-      if (document.visibilityState === 'visible') {
-        window.updateChatBadge?.();
-        refreshChatRooms();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handler);
-    return () => document.removeEventListener('visibilitychange', handler);
-  }, [refreshChatRooms]);
 
   // WebSocket event listeners for chat-specific events
   useEffect(() => {
@@ -202,6 +102,29 @@ function Chat() {
       console.error('[Chat] WS error:', err);
     };
 
+    const handleFeatureDisabled = (data: {
+            feature: string;
+            reason: string | null;
+            isGlobal: boolean;
+            userId? : string | null;
+            redirectUrl?: string;
+        }) => {
+            console.log('Feature disabled:', data);
+            console.log('User ID affected:', data.userId);
+            setToast({
+                type: 'danger',
+                message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
+            });
+
+            setTimeout(() => {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    navigate('/');
+                }
+            }, 2000);
+        };
+
     // If already connected, run connect handler immediately
     if (socket.connected) {
       handleConnect();
@@ -211,6 +134,7 @@ function Chat() {
     socket.on('connect', handleConnect);
     socket.on('new_message', handleNewMessage);
     socket.on('chat_room_updated', handleChatRoomUpdated);
+    socket.on('feature-disabled', handleFeatureDisabled);
     socket.on('error', handleError);
 
     return () => {
@@ -218,9 +142,105 @@ function Chat() {
       socket.off('connect', handleConnect);
       socket.off('new_message', handleNewMessage);
       socket.off('chat_room_updated', handleChatRoomUpdated);
+      socket.off('feature-disabled', handleFeatureDisabled);
       socket.off('error', handleError);
     };
   }, [socket, user, refreshChatRooms]);
+
+  // Fetch user + rooms
+  useEffect(() => {
+    const fetchUserAndRooms = async () => {
+      try {
+        const authRes = await axios.get('/app/controller/checkAuth.php');
+        if (!authRes.data.authenticated) {
+          window.location.href = '/login';
+          return;
+        }
+
+        const userData = authRes.data.user;
+        setUser(userData);
+
+        try {
+          const flagRes = await axios.get('/api/user/feature/chat_enabled');
+          setChatFlagEnabled(flagRes.data.enabled !== false);
+          console.log('[DEBUG] Feature flag response:', flagRes.data);
+        } catch {
+          setChatFlagEnabled(true);
+        }
+
+        const roomsRes = await axios.get('/api/chat/rooms', {
+          params: {
+            userId: userData.user_id,
+            role: userData.role,
+            storeId: userData.store_id
+          }
+        });
+
+        const rooms = dedupeRooms(roomsRes.data.data || []);
+        setChatRooms(rooms);
+
+        // Check if theres a pending notification to open
+        const pendingNotif = localStorage.getItem('pendingChatNotification');
+        if (pendingNotif) {
+          try {
+            const { storeId, buyerId, timestamp } = JSON.parse(pendingNotif);
+            // Only process if notification is recent (dlm 1 minute)
+            if (Date.now() - timestamp < 60000) {
+              const room = rooms.find((r: ChatRoom) =>
+                r.store_id === storeId && r.buyer_id === buyerId
+              );
+              if (room) {
+                setSelectedRoom(room);
+              }
+            }
+            localStorage.removeItem('pendingChatNotification');
+          } catch (err) {
+            console.error('Error processing pending notification:', err);
+          }
+        }
+
+        // Check if there's a pending item preview
+        const pendingItemPreview = sessionStorage.getItem('pendingItemPreview');
+        if (pendingItemPreview) {
+          console.log('Pending item preview detected,auto-select room after socket connects');
+        }
+        // console.log("[DEBUG] done fetching user and rooms");
+      } catch (err) {
+        console.error('Error fetching user/rooms:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserAndRooms();
+  }, []);
+
+
+  // Service worker update badge
+  useEffect(() => {
+    const handler = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'UPDATE_CHAT_BADGE') {
+        window.updateChatBadge?.();
+        refreshChatRooms();
+      }
+    };
+
+    navigator.serviceWorker?.addEventListener('message', handler);
+    return () => navigator.serviceWorker?.removeEventListener('message', handler);
+  }, [refreshChatRooms]);
+
+  // Update badge on visibility
+  useEffect(() => {
+    const handler = () => {
+      if (document.visibilityState === 'visible') {
+        window.updateChatBadge?.();
+        refreshChatRooms();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handler);
+    return () => document.removeEventListener('visibilitychange', handler);
+  }, [refreshChatRooms]);
 
   // Auto-select room after socket connects and rooms are loaded
   useEffect(() => {
