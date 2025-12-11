@@ -262,7 +262,7 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
               <a href={isCheckoutEnabled ? "/cart" : `/disabled?feature=CHECKOUT&userId=${user.user_id}`} className="relative p-4 hover:text-teal-600 transition-colors">
                 <img src="/public/img/cart.svg" alt="Cart" className="w-6 h-6" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-green-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow">
+                  <span className="absolute top-0 right-0 bg-green-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow">
                     {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}
