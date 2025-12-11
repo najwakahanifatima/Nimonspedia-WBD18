@@ -28,11 +28,13 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
   const [topupAmount, setTopupAmount] = useState<string>('');
   const [isLoadingPayment, setIsLoadingPayment] = useState<boolean>(false);
   const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
+  const [isCheckoutEnabled, setIsCheckoutEnabled] = useState<boolean>(true);
 
   // Fetch data on mount and user change
   useEffect(() => {
     if (isAuthenticated && user) {
       fetchBalance();
+      fetchCheckoutStatus();
       const balanceInterval = setInterval(fetchBalance, 30000); // Refresh balance every 30s
 
       if (user.role === 'BUYER') {
@@ -94,6 +96,24 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
       }
     } catch (error) {
       console.error('Error fetching chat unread:', error);
+    }
+  };
+
+  // Fetch checkout feature status
+  const fetchCheckoutStatus = async () => {
+    if (!user) return;
+    try {
+      const response = await axios.get(
+        `/api/node/admin/feature-access/user/${user.user_id}/feature/CHECKOUT`,
+        { withCredentials: true }
+      );
+      if (response.data && response.data.isEnabled !== undefined) {
+        setIsCheckoutEnabled(response.data.isEnabled);
+        console.log('Checkout status:', response.data.isEnabled);
+      }
+    } catch (error) {
+      console.error('Error fetching checkout status:', error);
+      setIsCheckoutEnabled(true); // Default to enabled on error
     }
   };
 
@@ -238,8 +258,8 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
             </>
           ) : user?.role === 'BUYER' ? (
             <>
-              {/* Cart link with badge */}
-              <a href="/cart" className="relative p-4 hover:text-teal-600 transition-colors">
+              {/* Cart link with badge - redirects to disabled page if checkout is not enabled */}
+              <a href={isCheckoutEnabled ? "/cart" : `/disabled?feature=CHECKOUT&userId=${user.user_id}`} className="relative p-4 hover:text-teal-600 transition-colors">
                 <img src="/public/img/cart.svg" alt="Cart" className="w-6 h-6" />
                 {cartCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-green-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow">
@@ -397,8 +417,8 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
               </>
             ) : user?.role === 'BUYER' ? (
               <>
-                {/* Cart link with badge */}
-                <a href="/cart" className="px-6 py-3 border-b border-gray-100 text-gray-900 font-medium hover:bg-gray-50 transition-colors flex items-center justify-between">
+                {/* Cart link with badge - redirects to disabled page if checkout is not enabled */}
+                <a href={isCheckoutEnabled ? "/cart" : `/disabled?feature=CHECKOUT&userId=${user.user_id}`} className="px-6 py-3 border-b border-gray-100 text-gray-900 font-medium hover:bg-gray-50 transition-colors flex items-center justify-between">
                   Cart
                   {cartCount > 0 && (
                     <span className="bg-green-500 text-white text-xs font-bold px-2 py-1 rounded-full">
