@@ -19,7 +19,11 @@ function App() {
     <BrowserRouter>
       <div className="App">
         <Routes>
-          <Route path="/chat" element={<Chat />} />
+          <Route path="/chat" element={
+            <PrivateAuctionChatRoute allowedRoles={['BUYER', 'SELLER']}>
+              <Chat />
+            </PrivateAuctionChatRoute>
+          } />
 
           {/* Auction list - BUYER only */}
           <Route
