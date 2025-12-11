@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
 import { Toast } from '../../components/admin/Toast';
+import { useSocket } from '../../contexts/SocketContext';
 
 const AuctionPage: React.FC = () => {
     const navigate = useNavigate();
+    const { socket } = useSocket();
     const [auctions, setAuctions] = useState<Auction[]>([]);
     const [activeTab, setActiveTab] = useState<'active' | 'scheduled' | 'ended'>('active');
     const [loading, setLoading] = useState<boolean>(true);
@@ -14,26 +15,57 @@ const AuctionPage: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [pagination, setPagination] = useState<Pagination | null>(null);
-    const [socket, setSocket] = useState<Socket | null>(null);
     const [timers, setTimers] = useState<Record<number, number>>({});
     const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
     const ITEMS_PER_PAGE = 12;
 
+    const fetchAuctions = useCallback(async () => {
+        try {
+            setLoading(true);
+            setError('');
+
+            let apiStatus: 'active' | 'scheduled' | 'ended' = activeTab;
+
+            const response = await auctionService.getAuctions({
+                status: apiStatus,
+                page: currentPage,
+                limit: 12,
+                search: searchQuery,
+            });
+
+            if (response.success) {
+                setAuctions(response.data);
+                setPagination(response.pagination);
+
+                const newTimers: Record<number, number> = {};
+                response.data.forEach((auction: Auction) => {
+                    newTimers[auction.auction_id] = auction.seconds_remaining || 0;
+                });
+                setTimers(newTimers);
+            } else {
+                setError(response.message || 'Failed to load auctions');
+            }
+        } catch (err) {
+            console.error('Error fetching auctions:', err);
+            setError('Failed to load auctions. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    }, [activeTab, currentPage, searchQuery]);
+
+    // WebSocket event listeners for auction-specific events
     useEffect(() => {
-        const socketConnection = io(window.location.origin, {
-            path: '/socket.io/',
-            withCredentials: true,
-        });
+        if (!socket) return;
 
-        socketConnection.on('connect', () => {
-            console.log('WebSocket connected');
-            socketConnection.emit('join-auction-list');
-        });
+        const handleConnect = () => {
+            console.log('[Auction] Using global WebSocket connection');
+            socket.emit('join-auction-list');
+        };
 
-        socketConnection.on('feature-disabled', (data: { 
-            feature: string; 
-            reason: string | null; 
+        const handleFeatureDisabled = (data: {
+            feature: string;
+            reason: string | null;
             isGlobal: boolean;
             userId? : string | null;
             redirectUrl?: string;
@@ -44,7 +76,7 @@ const AuctionPage: React.FC = () => {
                 type: 'danger',
                 message: `Fitur auction telah dinonaktifkan${data.isGlobal ? ' secara global' : ''}.${data.reason ? '\nAlasan: ' + data.reason : ''}`
             });
-            
+
             setTimeout(() => {
                 if (data.redirectUrl) {
                     window.location.href = data.redirectUrl;
@@ -52,19 +84,19 @@ const AuctionPage: React.FC = () => {
                     navigate('/');
                 }
             }, 2000);
-        });
+        };
 
-        socketConnection.on('auction-started', (data: { auction_id: number }) => {
+        const handleAuctionStarted = (data: { auction_id: number }) => {
             console.log('Auction started:', data);
             fetchAuctions();
-        });
+        };
 
-        socketConnection.on('auction-ended', (data: { auction_id: number }) => {
+        const handleAuctionEnded = (data: { auction_id: number }) => {
             console.log('Auction ended:', data);
             fetchAuctions();
-        });
+        };
 
-        socketConnection.on('bid-update', (data: WsBidUpdate) => {
+        const handleBidUpdate = (data: WsBidUpdate) => {
             console.log('New bid:', data);
             setAuctions((prev) =>
                 prev.map((auction) =>
@@ -81,9 +113,9 @@ const AuctionPage: React.FC = () => {
                 ...prev,
                 [data.auction_id]: data.seconds_remaining,
             }));
-        });
+        };
 
-        socketConnection.on('auction-price-update', (data: any) => {
+        const handleAuctionPriceUpdate = (data: any) => {
             console.log('Price update:', data);
             setAuctions((prev) =>
                 prev.map((auction) =>
@@ -96,52 +128,31 @@ const AuctionPage: React.FC = () => {
                         : auction
                 )
             );
-        });
+        };
 
-        socketConnection.on('disconnect', () => {
-            console.log('WebSocket disconnected');
-        });
+        // If already connected, join auction list immediately
+        if (socket.connected) {
+            handleConnect();
+        }
 
-        setSocket(socketConnection);
+        // Add event listeners
+        socket.on('connect', handleConnect);
+        socket.on('feature-disabled', handleFeatureDisabled);
+        socket.on('auction-started', handleAuctionStarted);
+        socket.on('auction-ended', handleAuctionEnded);
+        socket.on('bid-update', handleBidUpdate);
+        socket.on('auction-price-update', handleAuctionPriceUpdate);
 
         return () => {
-            socketConnection.disconnect();
+            // Clean up event listeners
+            socket.off('connect', handleConnect);
+            socket.off('feature-disabled', handleFeatureDisabled);
+            socket.off('auction-started', handleAuctionStarted);
+            socket.off('auction-ended', handleAuctionEnded);
+            socket.off('bid-update', handleBidUpdate);
+            socket.off('auction-price-update', handleAuctionPriceUpdate);
         };
-    }, [navigate]);
-
-    const fetchAuctions = useCallback(async () => {
-        try {
-            setLoading(true);
-            setError('');
-    
-            let apiStatus: 'active' | 'scheduled' | 'ended' = activeTab;
-            
-            const response = await auctionService.getAuctions({                
-                status: apiStatus,
-                page: currentPage,
-                limit: 12,
-                search: searchQuery,
-            });
-    
-            if (response.success) {
-                setAuctions(response.data);
-                setPagination(response.pagination);
-    
-                const newTimers: Record<number, number> = {};
-                response.data.forEach((auction: Auction) => {
-                    newTimers[auction.auction_id] = auction.seconds_remaining || 0;
-                });
-                setTimers(newTimers);
-            } else {
-                setError(response.message || 'Failed to load auctions');
-            }
-        } catch (err) {
-            console.error('Error fetching auctions:', err);
-            setError('Failed to load auctions. Please try again.');
-        } finally {
-            setLoading(false);
-        }
-    }, [activeTab, currentPage, searchQuery]);
+    }, [socket, navigate, fetchAuctions]);
 
     useEffect(() => {
         fetchAuctions();

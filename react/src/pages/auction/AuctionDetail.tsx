@@ -1,16 +1,17 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { io, Socket } from 'socket.io-client';
 import auctionService from '../../services/auctionService';
 import type { AuctionDetail, Bid, WsBidUpdate } from '../../types/auction';
 import { Toast } from '../../components/admin/Toast';
 import axios from 'axios';
+import { useSocket } from '../../contexts/SocketContext';
 
 const AuctionDetailPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const { socket } = useSocket();
     const auctionId = parseInt(id || '0');
-    
+
     const [auction, setAuction] = useState<AuctionDetail | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -19,7 +20,6 @@ const AuctionDetailPage: React.FC = () => {
     const [bidError, setBidError] = useState<string | null>(null);
     const [bidSuccess, setBidSuccess] = useState<string | null>(null);
     const [timeRemaining, setTimeRemaining] = useState<number>(0);
-    const [socket, setSocket] = useState<Socket | null>(null);
     const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
     
     const isFetchingRef = useRef(false);
@@ -52,24 +52,19 @@ const AuctionDetailPage: React.FC = () => {
         }
     }, [auctionId]);
 
-    // Initialize WebSocket
+    // WebSocket event listeners for auction detail
     useEffect(() => {
-        if (!auctionId) return;
-        
-        const socketConnection = io(window.location.origin, {
-            path: '/socket.io/',
-            withCredentials: true,
-        });
+        if (!socket || !auctionId) return;
 
-        socketConnection.on('connect', () => {
-            console.log('WebSocket connected');
-            socketConnection.emit('join-auction', { auction_id: auctionId });
-        });
+        const handleConnect = () => {
+            console.log('[AuctionDetail] Using global WebSocket connection');
+            socket.emit('join-auction', { auction_id: auctionId });
+        };
 
-        socketConnection.on('bid-update', (data: WsBidUpdate) => {
+        const handleBidUpdate = (data: WsBidUpdate) => {
             if (data.auction_id === auctionId) {
                 console.log('Bid update:', data.bid_amount);
-                
+
                 setAuction((prev) => {
                     if (!prev) return prev;
                     return {
@@ -79,7 +74,7 @@ const AuctionDetailPage: React.FC = () => {
                     };
                 });
                 setTimeRemaining(data.seconds_remaining);
-                
+
                 // Debounced fetch for bid history
                 if (fetchTimeoutRef.current) {
                     clearTimeout(fetchTimeoutRef.current);
@@ -88,29 +83,44 @@ const AuctionDetailPage: React.FC = () => {
                     fetchAuction();
                 }, 500);
             }
-        });
+        };
 
-        socketConnection.on('auction-ended', (data: { auction_id: number }) => {
+        const handleAuctionEnded = (data: { auction_id: number }) => {
             if (data.auction_id === auctionId) {
                 console.log('Auction ended');
                 fetchAuction();
             }
-        });
+        };
 
-        socketConnection.on('auction-started', (data: { auction_id: number }) => {
+        const handleAuctionStarted = (data: { auction_id: number }) => {
             if (data.auction_id === auctionId) {
                 console.log('Auction started');
                 fetchAuction();
             }
-        });
+        };
 
-        setSocket(socketConnection);
+        // If already connected, join auction immediately
+        if (socket.connected) {
+            handleConnect();
+        }
+
+        // Add event listeners
+        socket.on('connect', handleConnect);
+        socket.on('bid-update', handleBidUpdate);
+        socket.on('auction-ended', handleAuctionEnded);
+        socket.on('auction-started', handleAuctionStarted);
 
         return () => {
-            socketConnection.emit('leave-auction', { auction_id: auctionId });
-            socketConnection.disconnect();
+            // Leave auction room
+            socket.emit('leave-auction', { auction_id: auctionId });
+
+            // Clean up event listeners
+            socket.off('connect', handleConnect);
+            socket.off('bid-update', handleBidUpdate);
+            socket.off('auction-ended', handleAuctionEnded);
+            socket.off('auction-started', handleAuctionStarted);
         };
-    }, [auctionId, fetchAuction]);
+    }, [socket, auctionId, fetchAuction]);
 
     // Initial load
     useEffect(() => {
