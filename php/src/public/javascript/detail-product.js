@@ -1,4 +1,35 @@
 // Custom confirmation modal
+function fetchCheckoutStatus(userId, callback) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/node/admin/feature-access/user/${userId}/feature/CHECKOUT`, true);
+    xhr.withCredentials = true;
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                console.log('Checkout status response:', response); // Debug log
+                if (response.isEnabled !== undefined) {
+                    callback(response.isEnabled);
+                } else {
+                    console.error('Unexpected response structure:', response);
+                    callback(false);
+                }
+            } catch (e) {
+                console.error('Error parsing checkout status:', e);
+                callback(false);
+            }
+        } else {
+            console.error('HTTP error fetching checkout status:', xhr.status);
+            callback(false);
+        }
+    };
+    xhr.onerror = function() {
+        console.error('Network error fetching checkout status');
+        callback(false);
+    };
+    xhr.send();
+}
+
 function showConfirmationModal(title, message) {
     return new Promise((resolve) => {
         const overlay = document.createElement('div');
@@ -342,9 +373,18 @@ window.addEventListener("DOMContentLoaded", () => {
             showCustomAlert('error', "Silakan logout dan login dengan akun BUYER untuk memasukkan item ke keranjang.");
             return;
         }
-        const quantityEl = document.getElementById('quantity');
-        const qty = quantityEl.value;
-        addToCart(qty);
+
+        // Check checkout feature status
+        fetchCheckoutStatus(window.user.user_id, function(enabled) {
+            if (!enabled) {
+                window.location.href = `/disabled?feature=CHECKOUT&userId=${window.user.user_id}`;
+                return;
+            }
+
+            const quantityEl = document.getElementById('quantity');
+            const qty = quantityEl.value;
+            addToCart(qty);
+        });
     });
 
     // Add to Cart
@@ -482,4 +522,16 @@ window.addEventListener("DOMContentLoaded", () => {
             chatBtn.textContent = 'Chat Toko tentang Produk';
         }
     });
-});
+    });
+
+    if (window.isAuthFlag && window.user.role === 'BUYER') {
+        fetchCheckoutStatus(window.user.user_id, function(enabled) {
+            const btn = document.getElementById('btn-add-cart');
+            if (!enabled) {
+                btn.disabled = true;
+                btn.textContent = 'Checkout Dimatikan';
+                btn.style.opacity = '0.5';
+                btn.style.cursor = 'not-allowed';
+            }
+        });
+    }

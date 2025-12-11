@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/../../model/database.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
+
+header('Content-Type: application/json');
+
 $user = AuthMiddleware::getUser();
 
 if (!$user) {
@@ -19,7 +22,6 @@ try {
     switch ($action) {
 
         case 'count':
-        
             $stmt = $pdo->prepare('SELECT COUNT(*) FROM cart_item WHERE buyer_id = ?');
             $stmt->execute([$buyer_id]);
             $count = $stmt->fetchColumn();
@@ -60,7 +62,7 @@ try {
                         'store_name' => $r['store_name'],
                         'items' => []
                     ];
-                };
+                }
                 $cart[$store]['items'][] = $r;
             }
 
@@ -72,150 +74,183 @@ try {
             break;
 
         case 'add':
-            $input = json_decode(file_get_contents("php://input"), true);
-            $product_id = $input['product_id'] ?? null;
-            $quantity = $input['quantity'] ?? 1;
+            try {
+                // Cek status fitur checkout via curl
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, "http://nginx/api/node/admin/feature-access/user/{$buyer_id}/feature/CHECKOUT");
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+                curl_setopt($ch, CURLOPT_FAILONERROR, false);
+                
+                $response = @curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $curlError = curl_error($ch);
+                curl_close($ch);
+                
+                if ($response === false || $httpCode !== 200) {
+                    // Jika API call gagal, skip check dan lanjut proses
+                    error_log("API call failed: HTTP $httpCode, Error: $curlError, Response: $response");
+                } else {
+                    $featureData = json_decode($response, true);
+                    
+                    if ($featureData === null) {
+                        error_log("Invalid JSON from API: $response");
+                    } elseif (!$featureData['isEnabled']) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Fitur checkout sedang dinonaktifkan oleh admin.' . ($featureData['reason'] ? ' Alasan: ' . $featureData['reason'] : '')
+                        ]);
+                        break;
+                    }
+                }
 
-            if (!$buyer_id || !$product_id) {
-                echo json_encode(['success' => false, 'message' => 'Missing buyer_id or product_id']);
-                break;
-            }
+                $input = json_decode(file_get_contents("php://input"), true);
+                $product_id = $input['product_id'] ?? null;
+                $quantity = $input['quantity'] ?? 1;
 
-            $checkStmt = $pdo->prepare("
-                SELECT cart_item_id, quantity 
-                FROM cart_item 
-                WHERE buyer_id = :buyer_id AND product_id = :product_id
-            ");
-            $checkStmt->execute([':buyer_id' => $buyer_id, ':product_id' => $product_id]);
-            $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$buyer_id || !$product_id) {
+                    echo json_encode(['success' => false, 'message' => 'Missing buyer_id or product_id']);
+                    break;
+                }
 
-            if ($existing) {
-                $newQty = $existing['quantity'] + $quantity;
-                $updateStmt = $pdo->prepare("
-                    UPDATE cart_item
-                    SET quantity = :quantity, updated_at = NOW()
-                    WHERE cart_item_id = :id
+                $checkStmt = $pdo->prepare("
+                    SELECT cart_item_id, quantity 
+                    FROM cart_item 
+                    WHERE buyer_id = :buyer_id AND product_id = :product_id
                 ");
-                $updateStmt->execute([':quantity' => $newQty, ':id' => $existing['cart_item_id']]);
-                echo json_encode(['success' => true, 'message' => 'Quantity updated', 'quantity' => $newQty]);
-            } else {
-                $insertStmt = $pdo->prepare("
-                    INSERT INTO cart_item (buyer_id, product_id, quantity, created_at, updated_at)
-                    VALUES (:buyer_id, :product_id, :quantity, NOW(), NOW())
-                ");
-                $insertStmt->execute([
-                    ':buyer_id' => $buyer_id,
-                    ':product_id' => $product_id,
-                    ':quantity' => $quantity
-                ]);
-                echo json_encode(['success' => true, 'message' => 'Item added']);
+                $checkStmt->execute([':buyer_id' => $buyer_id, ':product_id' => $product_id]);
+                $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
+
+                if ($existing) {
+                    $newQty = $existing['quantity'] + $quantity;
+                    $updateStmt = $pdo->prepare("
+                        UPDATE cart_item
+                        SET quantity = :quantity, updated_at = NOW()
+                        WHERE cart_item_id = :id
+                    ");
+                    $updateStmt->execute([':quantity' => $newQty, ':id' => $existing['cart_item_id']]);
+                    echo json_encode(['success' => true, 'message' => 'Quantity updated', 'quantity' => $newQty]);
+                } else {
+                    $insertStmt = $pdo->prepare("
+                        INSERT INTO cart_item (buyer_id, product_id, quantity, created_at, updated_at)
+                        VALUES (:buyer_id, :product_id, :quantity, NOW(), NOW())
+                    ");
+                    $insertStmt->execute([
+                        ':buyer_id' => $buyer_id,
+                        ':product_id' => $product_id,
+                        ':quantity' => $quantity
+                    ]);
+                    echo json_encode(['success' => true, 'message' => 'Item added']);
+                }
+            } catch (Exception $e) {
+                echo json_encode(['success' => false, 'message' => 'Database Error: ' . $e->getMessage()]);
             }
             break;
 
         case 'delete':
-            $input = json_decode(file_get_contents("php://input"), true);
-            $cart_id = $input['cart_id'] ?? null;
+            try {
+                $input = json_decode(file_get_contents("php://input"), true);
+                $cart_id = $input['cart_id'] ?? null;
 
-            if (!$cart_id) {
-                echo json_encode(['success' => false, 'message' => 'Missing cart_id']);
-                break;
+                if (!$cart_id) {
+                    echo json_encode(['success' => false, 'message' => 'Missing cart_id']);
+                    break;
+                }
+
+                $stmt = $pdo->prepare("
+                    DELETE FROM cart_item
+                    WHERE cart_item_id = :cart_id AND buyer_id = :buyer_id
+                ");
+                $stmt->execute([
+                    ':cart_id' => $cart_id,
+                    ':buyer_id' => $buyer_id
+                ]);
+
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Item removed from cart'
+                ]);
+            } catch (Exception $e) {
+                echo json_encode(['success' => false, 'message' => 'Database Error: ' . $e->getMessage()]);
             }
-
-            $stmt = $pdo->prepare("
-                DELETE FROM cart_item
-                WHERE cart_item_id = :cart_id AND buyer_id = :buyer_id
-            ");
-            $stmt->execute([
-                ':cart_id' => $cart_id,
-                ':buyer_id' => $buyer_id
-            ]);
-
-            echo json_encode([
-                'success' => true,
-                'message' => 'Item removed from cart'
-            ]);
             break;
 
         case 'update':
-            $input = json_decode(file_get_contents("php://input"), true);
-            $cart_id = $input['cart_id'] ?? null;
-            $quantity = $input['quantity'] ?? null;
+            try {
+                $input = json_decode(file_get_contents("php://input"), true);
+                $cart_id = $input['cart_id'] ?? null;
+                $quantity = $input['quantity'] ?? null;
 
-            if (!$cart_id || !$quantity || $quantity < 1) {
-                echo json_encode(['success' => false, 'message' => 'Invalid cart_id or quantity']);
-                break;
+                if (!$cart_id || !$quantity || $quantity < 1) {
+                    echo json_encode(['success' => false, 'message' => 'Invalid cart_id or quantity']);
+                    break;
+                }
+
+                $stmt = $pdo->prepare("
+                    UPDATE cart_item
+                    SET quantity = :quantity, updated_at = NOW()
+                    WHERE cart_item_id = :cart_id AND buyer_id = :buyer_id
+                ");
+                $stmt->execute([
+                    ':quantity' => $quantity,
+                    ':cart_id' => $cart_id,
+                    ':buyer_id' => $buyer_id
+                ]);
+
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Cart item updated',
+                    'cart_id' => $cart_id,
+                    'new_quantity' => $quantity
+                ]);
+            } catch (Exception $e) {
+                echo json_encode(['success' => false, 'message' => 'Database Error: ' . $e->getMessage()]);
             }
-
-            $stmt = $pdo->prepare("
-                UPDATE cart_item
-                SET quantity = :quantity, updated_at = NOW()
-                WHERE cart_item_id = :cart_id AND buyer_id = :buyer_id
-            ");
-            $stmt->execute([
-                ':quantity' => $quantity,
-                ':cart_id' => $cart_id,
-                ':buyer_id' => $buyer_id
-            ]);
-
-            echo json_encode([
-                'success' => true,
-                'message' => 'Cart item updated',
-                'cart_id' => $cart_id,
-                'new_quantity' => $quantity
-            ]);
             break;
 
         case 'checkout':
-            $stmt = $pdo->prepare("
-                SELECT is_enabled, reason FROM user_feature_access 
-                WHERE (user_id = ? OR user_id IS NULL) 
-                AND feature_name = 'checkout_enabled'
-            ");
-            $stmt->execute([$buyer_id]);
-            $features = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            try {
+                // Cek status fitur checkout
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, "http://nginx/api/node/admin/feature-access/user/{$buyer_id}/feature/CHECKOUT");
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+                curl_setopt($ch, CURLOPT_FAILONERROR, false);
+                
+                $response = @curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                
+                if ($response !== false && $httpCode === 200) {
+                    $featureData = json_decode($response, true);
+                    
+                    if ($featureData && !$featureData['isEnabled']) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Fitur checkout sedang dinonaktifkan oleh admin.' . ($featureData['reason'] ? ' Alasan: ' . $featureData['reason'] : '')
+                        ]);
+                        break;
+                    }
+                }
+
+                $input = json_decode(file_get_contents("php://input"), true);
+                $cartItems = $input['cart'] ?? [];
+                $totalFromFrontend = $input['total'] ?? 0; 
+                $userId = $buyer_id;
+                $address = $input['shippingAddress'] ?? '';
             
-            $checkoutEnabled = true;
-            $disableReason = null;
-            
-            foreach ($features as $feature) {
-                if (!$feature['is_enabled']) {
-                    $checkoutEnabled = false;
-                    $disableReason = $feature['reason'];
+                if (empty($cartItems)) {
+                    echo json_encode(['success' => false, 'message' => 'Cart is empty']);
                     break;
                 }
-            }
             
-            if (!$checkoutEnabled) {
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Fitur checkout sedang dinonaktifkan oleh admin.' . ($disableReason ? ' Alasan: ' . $disableReason : '')
-                ]);
-                break;
-            }
-
-            $input = json_decode(file_get_contents("php://input"), true);
-            $cartItems = $input['cart'] ?? [];
-            $totalFromFrontend = $input['total'] ?? 0; 
-            $userId = $buyer_id;
-            $address = $input['shippingAddress'] ?? '';
-        
-            if (empty($cartItems)) {
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Cart is empty'
-                ]);
-                break;
-            }
-        
-            if (empty($address)) {
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Shipping address is required'
-                ]);
-                break;
-            }
-        
-            try {
+                if (empty($address)) {
+                    echo json_encode(['success' => false, 'message' => 'Shipping address is required']);
+                    break;
+                }
+            
                 $pdo->beginTransaction();
         
                 # Validasi semua products & hitung total dari database
@@ -354,10 +389,7 @@ try {
         
             } catch (Exception $e) {
                 $pdo->rollBack();
-                echo json_encode([
-                    'success' => false, 
-                    'message' => 'Checkout gagal: ' . $e->getMessage()
-                ]);
+                echo json_encode(['success' => false, 'message' => 'Checkout gagal: ' . $e->getMessage()]);
             }
             break;
 
