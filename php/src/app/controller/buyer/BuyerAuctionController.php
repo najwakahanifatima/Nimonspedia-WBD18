@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__ . '/../../model/Database.php';
 require_once __DIR__ . '/../../helper/PushNotificationHelper.php';
 
