@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__ . '/../middleware/authMiddleware.php';
 require_once __DIR__ . '/../model/Database.php';
 require_once __DIR__ . '/../helper/PushNotificationHelper.php';
@@ -7,10 +9,11 @@ require_once __DIR__ . '/../helper/PushNotificationHelper.php';
 header('Content-Type: application/json');
 
 $method = $_SERVER['REQUEST_METHOD'];
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// Use PATH_INFO if set by router, otherwise parse REQUEST_URI
+$path = $_SERVER['PATH_INFO'] ?? parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
 // Skip auth check for send-chat, send-auction, send-order endpoints (internal call from Node)
-$skipAuthPaths = ['/api/push/send-chat', '/api/push/send-auction', '/api/push/send-order'];
+$skipAuthPaths = ['/send-chat', '/send-auction', '/send-order'];
 if (!in_array($path, $skipAuthPaths)) {
     AuthMiddleware::check();
     $user = AuthMiddleware::getUser();
@@ -22,7 +25,7 @@ try {
     $pdo = $db->connect();
 
     // POST /api/push/subscribe - subscribe to push notifications
-    if ($method === 'POST' && $path === '/api/push/subscribe') {
+    if ($method === 'POST' && $path === '/subscribe') {
         $body = json_decode(file_get_contents('php://input'), true);
 
         if (!isset($body['subscription']) || !isset($body['subscription']['endpoint'])) {
@@ -69,7 +72,7 @@ try {
     }
 
     // POST /api/push/unsubscribe - unsubscribe from push notifications
-    if ($method === 'POST' && $path === '/api/push/unsubscribe') {
+    if ($method === 'POST' && $path === '/unsubscribe') {
         $body = json_decode(file_get_contents('php://input'), true);
 
         if (!isset($body['endpoint'])) {
@@ -90,7 +93,7 @@ try {
     }
 
     // POST /api/push/preferences - update push notification preferences
-    if ($method === 'POST' && $path === '/api/push/preferences') {
+    if ($method === 'POST' && $path === '/preferences') {
         $body = json_decode(file_get_contents('php://input'), true);
 
         $chatEnabled = isset($body['chat_enabled']) ? (bool)$body['chat_enabled'] : true;
@@ -135,7 +138,7 @@ try {
     }
 
     // GET /api/push/preferences - get push notification preferences
-    if ($method === 'GET' && $path === '/api/push/preferences') {
+    if ($method === 'GET' && $path === '/preferences') {
         $query = "SELECT chat_enabled, auction_enabled, order_enabled FROM push_preferences WHERE user_id = ?";
         $stmt = $pdo->prepare($query);
         $stmt->execute([$userId]);
@@ -157,7 +160,7 @@ try {
     }
 
     // POST /api/push/send-chat - Send chat notification (internal endpoint from Node.js)
-    if ($method === 'POST' && $path === '/api/push/send-chat') {
+    if ($method === 'POST' && $path === '/send-chat') {
         $body = json_decode(file_get_contents('php://input'), true);
 
         $recipientUserId = $body['recipientUserId'] ?? null;
@@ -184,7 +187,7 @@ try {
     }
 
     // POST /api/push/send-auction - Send auction notification (internal endpoint)
-    if ($method === 'POST' && $path === '/api/push/send-auction') {
+    if ($method === 'POST' && $path === '/send-auction') {
         $body = json_decode(file_get_contents('php://input'), true);
 
         $recipientUserId = $body['recipientUserId'] ?? null;
@@ -227,7 +230,7 @@ try {
     }
 
     // POST /api/push/send-order - Send order notification (internal endpoint)
-    if ($method === 'POST' && $path === '/api/push/send-order') {
+    if ($method === 'POST' && $path === '/send-order') {
         $body = json_decode(file_get_contents('php://input'), true);
 
         $recipientUserId = $body['recipientUserId'] ?? null;

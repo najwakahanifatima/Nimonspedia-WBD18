@@ -162,7 +162,7 @@ class PushNotificationHelper {
             'icon' => '/icon.png',
             'badge' => '/badge.png',
             'data' => [
-                'url' => "/auction/$auctionId",
+                'url' => "/auction/$auctionId", # TO DO: adjust URL
                 'auctionId' => $auctionId
             ]
         ];
@@ -177,7 +177,7 @@ class PushNotificationHelper {
             'icon' => '/icon.png',
             'badge' => '/badge.png',
             'data' => [
-                'url' => "/auction/$auctionId",
+                'url' => "/auction/$auctionId", # TO DO: adjust URL
                 'auctionId' => $auctionId
             ]
         ];
@@ -192,7 +192,7 @@ class PushNotificationHelper {
             'icon' => '/icon.png',
             'badge' => '/badge.png',
             'data' => [
-                'url' => "/auction/$auctionId",
+                'url' => "/auction/$auctionId", # TO DO: adjust URL
                 'auctionId' => $auctionId
             ]
         ];
@@ -231,7 +231,7 @@ class PushNotificationHelper {
             'icon' => '/icon.png',
             'badge' => '/badge.png',
             'data' => [
-                'url' => "/orders/$orderId",
+                'url' => "/orders/$orderId", # TO DO: adjust url
                 'orderId' => $orderId,
                 'status' => $status
             ]

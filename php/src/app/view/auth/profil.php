@@ -192,6 +192,10 @@ require_once __DIR__ . '/../../../bootstrap.php';
         };
 
         function urlBase64ToUint8Array(base64String) {
+            if (!base64String || base64String.trim() === '') {
+                throw new Error('VAPID key is empty');
+            }
+
             const padding = '='.repeat((4 - base64String.length % 4) % 4);
             const base64 = (base64String + padding)
                 .replace(/-/g, '+')
@@ -203,6 +207,8 @@ require_once __DIR__ . '/../../../bootstrap.php';
             for (let i = 0; i < rawData.length; ++i) {
                 outputArray[i] = rawData.charCodeAt(i);
             }
+
+            console.log('[DEBUG] Uint8Array length:', outputArray.length);
             return outputArray;
         }
 
@@ -246,8 +252,10 @@ require_once __DIR__ . '/../../../bootstrap.php';
                 document.getElementById('btnSubscribe').disabled = true;
                 document.getElementById('btnSubscribe').textContent = 'Memproses...';
 
+                console.log("[DEBUG] Step 1: Requesting notification permission...");
                 // Request permission
                 const permission = await Notification.requestPermission();
+                console.log("[DEBUG] Permission result:", permission);
                 if (permission !== 'granted') {
                     alert('Izin notifikasi ditolak');
                     document.getElementById('btnSubscribe').disabled = false;
@@ -255,14 +263,16 @@ require_once __DIR__ . '/../../../bootstrap.php';
                     return;
                 }
 
+                console.log("[DEBUG] Step 2: Registering service worker...");
                 // Register service worker
                 const registration = await navigator.serviceWorker.register('/service-worker.js');
                 await navigator.serviceWorker.ready;
 
+                console.log("[DEBUG] VAPID PUBLIC KEY: ", VAPID_PUBLIC_KEY);
                 // Subscribe to push
                 const convertedVapidKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
-                console.log("[DEBUG] VAPID PUBLIC KEY: ", VAPID_PUBLIC_KEY);
-                console.log("[DEBUG] Converted: ", convertedVapidKey)
+                console.log("[DEBUG] Converted key length: ", convertedVapidKey.length);
+
                 const subscription = await registration.pushManager.subscribe({
                     userVisibleOnly: true,
                     applicationServerKey: convertedVapidKey,
@@ -289,8 +299,8 @@ require_once __DIR__ . '/../../../bootstrap.php';
                     alert('Gagal berlangganan: ' + result.message);
                 }
             } catch (error) {
-                console.error('Subscribe error:', error);
-                alert('Gagal berlangganan notifikasi push');
+                console.error('[ERROR] Subscribe error:', error);
+                alert('Gagal berlangganan notifikasi push: ' + error.message);
             } finally {
                 document.getElementById('btnSubscribe').disabled = false;
                 document.getElementById('btnSubscribe').textContent = 'Aktifkan Notifikasi';
