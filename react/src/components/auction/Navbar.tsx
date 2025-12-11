@@ -104,15 +104,16 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
     if (!user) return;
     try {
       const response = await axios.get(
-        `/api/admin/feature-access?userId=${user.user_id}&feature=checkout`,
+        `/api/node/admin/feature-access/user/${user.user_id}/feature/CHECKOUT`,
         { withCredentials: true }
       );
-      if (response.data.success) {
-        setIsCheckoutEnabled(response.data.enabled);
+      if (response.data && response.data.isEnabled !== undefined) {
+        setIsCheckoutEnabled(response.data.isEnabled);
+        console.log('Checkout status:', response.data.isEnabled);
       }
     } catch (error) {
       console.error('Error fetching checkout status:', error);
-      setIsCheckoutEnabled(false); // Default to disabled on error
+      setIsCheckoutEnabled(true); // Default to enabled on error
     }
   };
 
