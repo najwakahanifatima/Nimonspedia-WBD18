@@ -8,6 +8,7 @@ import PrivateRoute from './components/PrivateRoute'
 import PrivateAuctionChatRoute from './components/PrivateAuctionChatRoute'
 import { useChatBadgeUpdater } from './hooks/useChatBadgeUpdater'
 import { useGlobalChatListener } from './hooks/useGlobalChatListener'
+import { SocketProvider } from './contexts/SocketContext'
 import Disabled from './pages/admin/Disabled'
 import './App.css'
 
@@ -18,8 +19,12 @@ function App() {
     <BrowserRouter>
       <div className="App">
         <Routes>
-          <Route path="/chat" element={<Chat />} />
-          
+          <Route path="/chat" element={
+            <PrivateAuctionChatRoute allowedRoles={['BUYER', 'SELLER']}>
+              <Chat />
+            </PrivateAuctionChatRoute>
+          } />
+
           {/* Auction list - BUYER only */}
           <Route
             path="/auctions"
@@ -29,7 +34,7 @@ function App() {
               </PrivateAuctionChatRoute>
             }
           />
-          
+
           {/* Auction detail - BUYER and SELLER */}
           <Route
             path="/auctions/:id"
@@ -39,7 +44,7 @@ function App() {
               </PrivateAuctionChatRoute>
             }
           />
-          
+
           <Route
             path="/admin"
             element={
@@ -48,7 +53,7 @@ function App() {
               </PrivateRoute>
             }
           />
-          
+
           <Route path="/adminlogin" element={<AdminLogin />} />
           <Route path='/disabled' element={<Disabled />} />
           <Route path="*" element={<div>404 Not Found</div>} />
@@ -58,4 +63,12 @@ function App() {
   )
 }
 
-export default App
+function AppWithProviders() {
+  return (
+    <SocketProvider>
+      <App />
+    </SocketProvider>
+  )
+}
+
+export default AppWithProviders

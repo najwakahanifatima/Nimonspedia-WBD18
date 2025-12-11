@@ -9,6 +9,7 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d
       - ./php:/var/www/html
       - ./react/dist:/var/www/react
+      - ./.env:/var/www/.env
     depends_on:
       - php
       - nodejs
@@ -24,6 +25,7 @@ services:
       - "80"
     volumes:
       - ./php:/var/www/html
+      - ./.env:/var/www/.env
     depends_on:
       db:
         condition: service_healthy
@@ -35,6 +37,9 @@ services:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_PORT=${DB_PORT}
+      - VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      - VAPID_SUBJECT=${VAPID_SUBJECT}
       - MIDTRANS_SERVER_KEY=${MIDTRANS_SERVER_KEY}
       - MIDTRANS_CLIENT_KEY=${MIDTRANS_CLIENT_KEY}
       - MIDTRANS_IS_PRODUCTION=false

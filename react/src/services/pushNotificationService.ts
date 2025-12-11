@@ -22,8 +22,13 @@ class PushNotificationService {
         return false;
       }
 
-      // Get service worker registration
-      this.swRegistration = await navigator.serviceWorker.ready;
+      // Get service worker registration with timeout
+      this.swRegistration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<ServiceWorkerRegistration>((_, reject) =>
+          setTimeout(() => reject(new Error('Service worker ready timeout')), 5000)
+        )
+      ]);
 
       // Request notification permission if not already granted
       if (Notification.permission === 'default') {

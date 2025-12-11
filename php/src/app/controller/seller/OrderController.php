@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../middleware/authMiddleware.php';
 require_once __DIR__ . '/../../model/Database.php';
+require_once __DIR__ . '/../../helper/PushNotificationHelper.php';
 
 header('Content-Type: application/json');
 
@@ -178,7 +179,19 @@ class OrderController {
             ');
             $stmt->execute(['approved', $orderId]);
 
+            // Get buyer_id for notification
+            $buyerStmt = $this->pdo->prepare('SELECT buyer_id FROM "order" WHERE order_id = ?');
+            $buyerStmt->execute([$orderId]);
+            $buyerRow = $buyerStmt->fetch(PDO::FETCH_ASSOC);
+
             $this->pdo->commit();
+
+            // Send push notification to buyer
+            if ($buyerRow) {
+                $pushHelper = new PushNotificationHelper();
+                $payload = PushNotificationHelper::createOrderNotification('approved', $orderId);
+                $pushHelper->sendToUser($buyerRow['buyer_id'], $payload, 'order');
+            }
 
             echo json_encode([
                 'success' => true,
@@ -246,9 +259,14 @@ class OrderController {
                 AND oi.order_id = ?
             ');
             $restoreStockStmt->execute([$orderId]);
-    
+
             $this->pdo->commit();
-    
+
+            // Send push notification to buyer
+            $pushHelper = new PushNotificationHelper();
+            $payload = PushNotificationHelper::createOrderNotification('rejected', $orderId, $reason);
+            $pushHelper->sendToUser($order['buyer_id'], $payload, 'order');
+
             echo json_encode([
                 'success' => true,
                 'message' => 'Order rejected and buyer refunded successfully. Total refund: Rp ' . number_format($order['total_price'], 0, ',', '.')
@@ -299,7 +317,19 @@ class OrderController {
             ');
             $stmt->execute(['on_delivery', $deliveryTime, $orderId]);
 
+            // Get buyer_id for notification
+            $buyerStmt = $this->pdo->prepare('SELECT buyer_id FROM "order" WHERE order_id = ?');
+            $buyerStmt->execute([$orderId]);
+            $buyerRow = $buyerStmt->fetch(PDO::FETCH_ASSOC);
+
             $this->pdo->commit();
+
+            // Send push notification to buyer
+            if ($buyerRow) {
+                $pushHelper = new PushNotificationHelper();
+                $payload = PushNotificationHelper::createOrderNotification('on_delivery', $orderId, $deliveryTime);
+                $pushHelper->sendToUser($buyerRow['buyer_id'], $payload, 'order');
+            }
 
             echo json_encode([
                 'success' => true,
@@ -356,7 +386,19 @@ class OrderController {
             ');
             $stmt->execute([$order['total_price'], $order['seller_user_id']]);
 
+            // Get buyer_id for notification
+            $buyerStmt = $this->pdo->prepare('SELECT buyer_id FROM "order" WHERE order_id = ?');
+            $buyerStmt->execute([$orderId]);
+            $buyerRow = $buyerStmt->fetch(PDO::FETCH_ASSOC);
+
             $this->pdo->commit();
+
+            // Send push notification to buyer
+            if ($buyerRow) {
+                $pushHelper = new PushNotificationHelper();
+                $payload = PushNotificationHelper::createOrderNotification('received', $orderId);
+                $pushHelper->sendToUser($buyerRow['buyer_id'], $payload, 'order');
+            }
 
             echo json_encode([
                 'success' => true,

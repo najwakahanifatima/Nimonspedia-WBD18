@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
-import { pushNotificationService } from '../../utils/PushNotificationService';
+import { pushNotificationService } from '../../services/pushNotificationService';
 import { Message, ChatPanelProps } from '../../types/chat';
 import ProductModal from './ProductModal';
 

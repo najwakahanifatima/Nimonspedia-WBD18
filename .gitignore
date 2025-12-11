@@ -10,6 +10,7 @@ react/node_modules/
 # Build outputs
 react/dist/
 php/vendor/
+**/vendor/
 
 # Logs
 *.log

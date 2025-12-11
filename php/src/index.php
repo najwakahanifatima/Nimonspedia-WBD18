@@ -103,6 +103,7 @@ switch ($uri) {
     case (preg_match('/^\/api\/push/', $uri) ? true : false):
         $_SERVER['PATH_INFO'] = str_replace('/api/push', '', $uri);
         require __DIR__ . '/app/controller/PushNotificationController.php';
+        break;
     case (preg_match('/^\/api\/seller\/auctions/', $uri) ? true : false):
         $_SERVER['PATH_INFO'] = str_replace('/api/seller/auctions', '', $uri);
         require __DIR__ . '/app/controller/seller/SellerAuctionController.php';
