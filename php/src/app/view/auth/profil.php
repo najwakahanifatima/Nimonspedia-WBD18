@@ -252,7 +252,6 @@ require_once __DIR__ . '/../../../bootstrap.php';
                 document.getElementById('btnSubscribe').disabled = true;
                 document.getElementById('btnSubscribe').textContent = 'Memproses...';
 
-                console.log("[DEBUG] Step 1: Requesting notification permission...");
                 // Request permission
                 const permission = await Notification.requestPermission();
                 console.log("[DEBUG] Permission result:", permission);
@@ -263,7 +262,6 @@ require_once __DIR__ . '/../../../bootstrap.php';
                     return;
                 }
 
-                console.log("[DEBUG] Step 2: Registering service worker...");
                 // Register service worker
                 const registration = await navigator.serviceWorker.register('/service-worker.js');
                 await navigator.serviceWorker.ready;
