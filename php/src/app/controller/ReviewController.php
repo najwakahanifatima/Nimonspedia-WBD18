@@ -208,8 +208,40 @@ class ReviewController {
 
     private function jsonResponse($code, $success, $message, $data = null) {
         http_response_code($code);
+        header('Content-Type: application/json');
         echo json_encode(['success' => $success, 'message' => $message, 'data' => $data]);
         exit;
     }
+}
+
+// ROUTING
+header('Content-Type: application/json');
+try {
+    $action = $_POST['action'] ?? $_GET['action'] ?? 'create';
+    $controller = new ReviewController();
+    
+    switch ($action) {
+        case 'create':
+            $controller->create();
+            break;
+        case 'get_reviews':
+            $productId = $_GET['product_id'] ?? null;
+            if ($productId) {
+                $controller->getReviews($productId);
+            } else {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Missing product_id']);
+            }
+            break;
+        case 'reply':
+            $controller->replySeller();
+            break;
+        default:
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid action']);
+    }
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 }
 ?>
