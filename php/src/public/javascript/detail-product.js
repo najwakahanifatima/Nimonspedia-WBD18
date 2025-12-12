@@ -125,6 +125,77 @@ window.addEventListener("DOMContentLoaded", () => {
     let productData = null;
     console.log('id: ', id);
 
+    let currentPage = 1;
+    
+    async function loadReviews() {
+        if (!id) return;
+        try {
+            const res = await fetch(`/api/reviews/list?product_id=${id}&page=${currentPage}`);
+            const data = await res.json();
+            
+            if (data.success) {
+                // Update stats header (hanya page 1)
+                if (currentPage === 1) {
+                    const sum = data.data.summary;
+                    document.getElementById('review-stats').innerHTML = `
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-size:2rem; font-weight:bold; color:#ffc107;">★ ${sum.average_rating || '0.0'}</span>
+                            <span style="color:#666;">(${sum.review_count || 0} Ulasan)</span>
+                        </div>
+                    `;
+                }
+
+                const container = document.getElementById('reviews-container');
+                if (currentPage === 1 && data.data.reviews.length === 0) {
+                    container.innerHTML = '<p style="color:#888; font-style:italic;">Belum ada ulasan untuk produk ini.</p>';
+                    return;
+                }
+
+                data.data.reviews.forEach(review => {
+                    // Images
+                    let imgsHTML = '';
+                    if(review.images && review.images.length > 0) {
+                        imgsHTML = `<div class="review-imgs" style="margin-top:5px;">
+                            ${review.images.map(src => `<img src="${src}" style="width:50px; height:50px; object-fit:cover;">`).join('')}
+                        </div>`;
+                    }
+                    
+                    // Responses
+                    let respHTML = '';
+                    if(review.responses && review.responses.length > 0) {
+                        review.responses.forEach(resp => {
+                            respHTML += `<div class="seller-reply">
+                                <strong>${resp.role} (${resp.responder_name}):</strong> ${resp.comment}
+                            </div>`;
+                        });
+                    }
+
+                    const html = `
+                    <div class="review-card">
+                        <div class="review-header">
+                            <strong>${review.buyer_name}</strong>
+                            <span style="color:#999; font-size:0.8em;">${new Date(review.created_at).toLocaleDateString()}</span>
+                        </div>
+                        <div class="stars">${'★'.repeat(review.rating)}<span style="color:#ddd;">${'★'.repeat(5-review.rating)}</span></div>
+                        <p style="margin:5px 0;">${review.comment}</p>
+                        ${imgsHTML}
+                        ${respHTML}
+                    </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+
+                // Load More Button
+                const btn = document.getElementById('load-more-reviews');
+                if (data.data.reviews.length < 5) {
+                    btn.style.display = 'none';
+                } else {
+                    btn.style.display = 'block';
+                    btn.onclick = () => { currentPage++; loadReviews(); };
+                }
+            }
+        } catch(err) { console.error("Review load error", err); }
+    }
+
     function showSkeleton() {
         const skeleton = document.querySelector('.product-skeleton');
         const detail = document.querySelector('.product-detail');
@@ -167,6 +238,7 @@ window.addEventListener("DOMContentLoaded", () => {
                         productData = data.data;
                         renderProduct(data.data);
                         hideSkeleton();
+                        loadReviews();
                     } else {
                         document.body.innerHTML = "<h2>Product not found</h2>";
                     }

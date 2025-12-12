@@ -18,8 +18,8 @@ const statusMap = {
 
 function createOrderItem(order) {
   const statusClass = statusMap[order.status] || '';
-
-  // Cek apakah order on_delivery sudah lewat deliveryTime
+  
+  // Logic button konfirmasi (existing)
   let confirmButton = '';
   if (order.status === 'on_delivery' && new Date(order.deliveryTime) <= new Date()) {
     confirmButton = `<button class="btn btn-success btn-confirm" data-id="${order.id}">Konfirmasi Diterima</button>`;
@@ -28,50 +28,35 @@ function createOrderItem(order) {
   return `
     <div class="order-item">
       <div class="order-header">
-        <div class="order-info">
-          <div class="order-type">
-            <span>🛍️</span>
-            <span class="order-store">${order.storeName}</span>
-            <span class="order-date">${order.date}</span>
-          </div>
-          <span class="order-status ${statusClass}">${order.statusText}</span>
-          <div class="order-id">ID: ${order.id}</div>
         </div>
-      </div>
 
       <div class="order-body">
         <div class="product-list">
           ${order.products.map(product => {
-            const image_path = product.image && product.image.includes('/public/uploads/products/') 
-              ? product.image 
-              : `/public/uploads/products/${product.image || 'placeholder.jpg'}`;
-              
+            const image_path = product.image && product.image.includes('/public/') ? product.image : `/public/uploads/products/${product.image || 'placeholder.jpg'}`;
+            
+            // --- TOMBOL REVIEW LOGIC ---
+            let reviewBtn = '';
+            if (order.status === 'received') {
+                // Kita pakai onclick inline untuk memanggil fungsi global
+                reviewBtn = `<button onclick="window.openReviewModal(${order.id}, ${product.product_id || product.id})" 
+                style="margin-top:5px; padding:5px 10px; font-size:0.8rem; background:#fff; border:1px solid #ddd; cursor:pointer;">
+                ⭐ Beri Ulasan</button>`;
+            }
+            // ---------------------------
+
             return `
               <div class="product-item">
-                <img src="${image_path}" 
-                     alt="${product.name}" 
-                     class="product-image"
-                >
+                <img src="${image_path}" class="product-image">
                 <div class="product-details">
                   <div class="product-name">${product.name}</div>
                   <div class="product-quantity">${product.quantity} barang x Rp${formatRupiah(product.price)}</div>
-                </div>
+                  ${reviewBtn} </div>
               </div>
             `;
           }).join('')}
         </div>
-
-        <div class="order-actions">
-          <div class="order-total">
-            <div class="total-label">Total Belanja</div>
-            <div class="total-amount">Rp ${formatRupiah(order.total)}</div>
-          </div>
-          <div class="action-buttons">
-            <button class="btn btn-detail" data-id="${order.id}">Lihat Detail Transaksi</button>
-            ${confirmButton}
-          </div>
         </div>
-      </div>
     </div>
   `;
 }
@@ -317,3 +302,68 @@ export async function fetchOrders() {
     xhr.send();
   });
 }
+
+// ==========================================
+// LOGIKA TAMBAHAN UNTUK FITUR REVIEW
+// ==========================================
+
+// 1. Fungsi untuk Membuka Modal Review
+// (Harus di-assign ke window agar bisa dipanggil dari onclick HTML)
+window.openReviewModal = function(orderId, productId) {
+  const modal = document.getElementById('reviewModal');
+  const inputOrderId = document.getElementById('rev_order_id');
+  const inputProductId = document.getElementById('rev_product_id');
+
+  if (modal && inputOrderId && inputProductId) {
+      inputOrderId.value = orderId;
+      inputProductId.value = productId;
+      modal.style.display = 'flex'; // Atau 'block', sesuaikan css modalmu
+  } else {
+      console.error("Elemen modal review tidak ditemukan di DOM");
+  }
+}
+
+// 2. Event Listener untuk Submit Form Review
+// Kita tambahkan ini agar berjalan setelah DOM siap
+document.addEventListener('DOMContentLoaded', () => {
+  const reviewForm = document.getElementById('reviewForm');
+  
+  if (reviewForm) {
+      reviewForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const formData = new FormData(e.target);
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+          
+          // Disable button biar ga double submit
+          if(submitBtn) {
+              submitBtn.disabled = true;
+              submitBtn.textContent = 'Mengirim...';
+          }
+
+          try {
+              const res = await fetch('/api/reviews/create', { 
+                  method: 'POST', 
+                  body: formData 
+              });
+              const result = await res.json();
+              
+              if (result.success) {
+                  showCustomAlert('success', 'Ulasan berhasil dikirim!');
+                  document.getElementById('reviewModal').style.display = 'none';
+                  e.target.reset(); // Reset form
+                  // Opsional: Reload order list untuk menghilangkan tombol review jika perlu
+              } else {
+                  showCustomAlert('error', result.message || 'Gagal mengirim ulasan');
+              }
+          } catch(err) {
+              console.error(err);
+              showCustomAlert('error', 'Terjadi kesalahan jaringan');
+          } finally {
+              if(submitBtn) {
+                  submitBtn.disabled = false;
+                  submitBtn.textContent = 'Kirim Ulasan';
+              }
+          }
+      });
+  }
+});

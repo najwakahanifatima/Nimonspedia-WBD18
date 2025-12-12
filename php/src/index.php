@@ -191,6 +191,19 @@ switch ($uri) {
     case '/register-toko':
         require $baseDir . '/app/view/auth/register-toko.php';
         break;
+    case '/api/reviews/create':
+        require __DIR__ . '/app/controller/ReviewController.php';
+        (new ReviewController())->create();
+        break;
+    case '/api/reviews/list':
+        require __DIR__ . '/app/controller/ReviewController.php';
+        $productId = $_GET['product_id'] ?? 0;
+        (new ReviewController())->getReviews($productId);
+        break;
+    case '/api/reviews/reply':
+        require __DIR__ . '/app/controller/ReviewController.php';
+        (new ReviewController())->replySeller();
+        break;
 
     // React service worker
     case '/service-worker.js':
