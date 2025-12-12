@@ -265,7 +265,7 @@ paymentController.post('/payment', async (c) => {
             ]);
 
             if (checkResult.rows.length > 0 && checkResult.rows[0].is_processed) {
-                console.log('⚠️  Webhook already processed, skipping...');
+                console.log(' Webhook already processed, skipping...');
                 await client.query('COMMIT');
                 return c.json({
                     success: true,
@@ -293,7 +293,7 @@ paymentController.post('/payment', async (c) => {
 
             // If INSERT returned nothing, another process is handling it
             if (logResult.rows.length === 0) {
-                console.log('⚠️  Concurrent webhook detected, skipping...');
+                console.log('Concurrent webhook detected, skipping...');
                 await client.query('COMMIT');
                 return c.json({
                     success: true,

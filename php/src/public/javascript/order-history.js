@@ -33,7 +33,7 @@ function createOrderItem(order) {
   else if (order.status === 'received') {
     // Pastikan backend mengirim field 'is_reviewed' (true/false atau 1/0)
     if (order.is_reviewed == 1 || order.is_reviewed === true) {
-        actionButtonsHtml = `<span style="color:green; font-weight:bold; padding: 8px;">✅ Sudah Diulas</span>`;
+        actionButtonsHtml = `<span style="color:green; font-weight:bold; padding: 8px;">Sudah Diulas</span>`;
     } else {
         actionButtonsHtml = `<button class="btn btn-warning btn-review" data-id="${order.id}" style="background-color: #ffc107; color: #000;">⭐ Beri Ulasan</button>`;
     }
