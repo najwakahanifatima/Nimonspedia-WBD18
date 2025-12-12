@@ -45,6 +45,15 @@ self.addEventListener('push', (event) => {
       ];
       break;
 
+    case 'auction_started':
+      tag = 'auction-started';
+      requireInteraction = true;
+      actions = [
+        { action: 'open', title: 'Lihat Lelang' },
+        { action: 'close', title: 'Tutup' }
+      ];
+      break;
+
     case 'order':
       tag = 'order-notification';
       requireInteraction = false;

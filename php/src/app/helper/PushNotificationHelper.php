@@ -188,7 +188,22 @@ class PushNotificationHelper {
         return [
             'type' => 'auction_ending_soon',
             'title' => 'Lelang akan segera berakhir!',
-            'body' => "Lelang \"$productName\" akan berakhir dalam $minutesLeft menit!",
+            'body' => "Lelang \"$productName\" akan berakhir dalam kurang dari $minutesLeft menit!",
+            'icon' => '/icon.png',
+            'badge' => '/badge.png',
+            'data' => [
+                'url' => "/auctions",
+                'auctionId' => $auctionId
+            ]
+        ];
+    }
+
+    // Create auction started notification payload
+    public static function createAuctionStartedNotification(string $productName, int $auctionId): array {
+        return [
+            'type' => 'auction_started',
+            'title' => 'Lelang Dimulai!',
+            'body' => "Lelang \"$productName\" baru saja dimulai. Ayo ikut menawar!",
             'icon' => '/icon.png',
             'badge' => '/badge.png',
             'data' => [
@@ -231,7 +246,7 @@ class PushNotificationHelper {
             'icon' => '/icon.png',
             'badge' => '/badge.png',
             'data' => [
-                'url' => "/orders/$orderId", # TO DO: adjust url
+                'url' => "/order-history",
                 'orderId' => $orderId,
                 'status' => $status
             ]
