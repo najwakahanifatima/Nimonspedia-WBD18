@@ -270,7 +270,7 @@ const Navbar: React.FC<NavbarProps> = ({ isAuthenticated, user }) => {
 
               {/* Auctions link */}
               <a href="/auctions" className="px-4 py-2 text-gray-900 font-medium hover:text-teal-600 transition-colors">
-                Auctions
+                <img src="/public/img/auctions-logo.svg" alt="Cart" className="w-6 h-6" />
               </a>
 
               {/* Chat link with badge */}
