@@ -1,4 +1,34 @@
-// Custom confirmation modal
+function fetchCheckoutStatus(userId, callback) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/node/admin/feature-access/user/${userId}/feature/CHECKOUT`, true);
+    xhr.withCredentials = true;
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                console.log('Checkout status response:', response);
+                if (response.isEnabled !== undefined) {
+                    callback(response.isEnabled);
+                } else {
+                    console.error('Unexpected response structure:', response);
+                    callback(false);
+                }
+            } catch (e) {
+                console.error('Error parsing checkout status:', e);
+                callback(false);
+            }
+        } else {
+            console.error('HTTP error fetching checkout status:', xhr.status);
+            callback(false);
+        }
+    };
+    xhr.onerror = function() {
+        console.error('Network error fetching checkout status');
+        callback(false);
+    };
+    xhr.send();
+}
+
 function showConfirmationModal(title, message) {
     return new Promise((resolve) => {
         const overlay = document.createElement('div');
@@ -74,7 +104,6 @@ function showConfirmationModal(title, message) {
             confirmBtn.style.background = '#10b981';
         });
 
-        // Handle close
         const closeModal = (result) => {
             document.body.removeChild(overlay);
             resolve(result);
@@ -93,6 +122,73 @@ window.addEventListener("DOMContentLoaded", () => {
     const id = params.get("id");
     let productData = null;
     console.log('id: ', id);
+
+    let currentPage = 1;
+    
+    async function loadReviews() {
+        if (!id) return;
+        try {
+            const res = await fetch(`/app/controller/ReviewController.php?action=get_reviews&product_id=${id}&page=${currentPage}`);
+            const data = await res.json();
+            
+            if (data.success) {
+                if (currentPage === 1) {
+                    const sum = data.data.summary;
+                    document.getElementById('review-stats').innerHTML = `
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-size:2rem; font-weight:bold; color:#ffc107;">★ ${sum.average_rating || '0.0'}</span>
+                            <span style="color:#666;">(${sum.review_count || 0} Ulasan)</span>
+                        </div>
+                    `;
+                }
+
+                const container = document.getElementById('reviews-container');
+                if (currentPage === 1 && data.data.reviews.length === 0) {
+                    container.innerHTML = '<p style="color:#888; font-style:italic;">Belum ada ulasan untuk produk ini.</p>';
+                    return;
+                }
+
+                data.data.reviews.forEach(review => {
+                    let imgsHTML = '';
+                    if(review.images && review.images.length > 0) {
+                        imgsHTML = `<div class="review-imgs" style="margin-top:5px;">
+                            ${review.images.map(src => `<img src="${src}" style="width:50px; height:50px; object-fit:cover;">`).join('')}
+                        </div>`;
+                    }
+                    
+                    let respHTML = '';
+                    if(review.responses && review.responses.length > 0) {
+                        review.responses.forEach(resp => {
+                            respHTML += `<div class="seller-reply">
+                                <strong>${resp.role} (${resp.responder_name}):</strong> ${resp.comment}
+                            </div>`;
+                        });
+                    }
+
+                    const html = `
+                    <div class="review-card">
+                        <div class="review-header">
+                            <strong>${review.buyer_name}</strong>
+                            <span style="color:#999; font-size:0.8em;">${new Date(review.created_at).toLocaleDateString()}</span>
+                        </div>
+                        <div class="stars">${'★'.repeat(review.rating)}<span style="color:#ddd;">${'★'.repeat(5-review.rating)}</span></div>
+                        <p style="margin:5px 0;">${review.comment}</p>
+                        ${imgsHTML}
+                        ${respHTML}
+                    </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+
+                const btn = document.getElementById('load-more-reviews');
+                if (data.data.reviews.length < 5) {
+                    btn.style.display = 'none';
+                } else {
+                    btn.style.display = 'block';
+                    btn.onclick = () => { currentPage++; loadReviews(); };
+                }
+            }
+        } catch(err) { console.error("Review load error", err); }
+    }
 
     function showSkeleton() {
         const skeleton = document.querySelector('.product-skeleton');
@@ -116,9 +212,7 @@ window.addEventListener("DOMContentLoaded", () => {
         detail.classList.remove('hidden');
     }
 
-
     showSkeleton();
-
 
     if (!id) {
         document.body.innerHTML = "<h2>Product not found</h2>";
@@ -136,6 +230,7 @@ window.addEventListener("DOMContentLoaded", () => {
                         productData = data.data;
                         renderProduct(data.data);
                         hideSkeleton();
+                        loadReviews();
                     } else {
                         document.body.innerHTML = "<h2>Product not found</h2>";
                     }
@@ -148,7 +243,6 @@ window.addEventListener("DOMContentLoaded", () => {
         };
     xhr.send();
 
-    // Render Product
     function renderProduct(product) {
         const image_path = product.main_image_path && product.main_image_path.includes('/public/uploads/products/') 
             ? product.main_image_path 
@@ -167,7 +261,6 @@ window.addEventListener("DOMContentLoaded", () => {
         document.getElementById("shop-logo").src = store_logo_path;
         document.getElementById("shop-name").textContent = product.store_name;
         document.getElementById("product-category").textContent = product.category_name; 
-        // document.getElementById("shop-desc").textContent = product.store_description;
         if (product.store_description && product.store_description.includes('<p>')) {
             document.getElementById("shop-desc").innerHTML = product.store_description;
         } else {
@@ -209,14 +302,11 @@ window.addEventListener("DOMContentLoaded", () => {
         if (product.auction) {
             const auction = product.auction;
             
-            // Show auction button
             auctionBtn.style.display = 'flex';
             
-            // Update button text & style based on status
             if (auction.status === 'active') {
                 auctionBtn.innerHTML = 'Ikut Lelang Sekarang!';
                 
-                // Add "Lelang Berlangsung" badge
                 const existingBadge = document.querySelector('.auction-badge');
                 if (!existingBadge) {
                     const badge = document.createElement('div');
@@ -238,7 +328,6 @@ window.addEventListener("DOMContentLoaded", () => {
                 
                 auctionBtn.innerHTML = `Lihat Lelang`;
                 
-                // Add "Lelang Dimulai" badge
                 const existingBadge = document.querySelector('.auction-badge');
                 if (!existingBadge) {
                     const badge = document.createElement('div');
@@ -248,13 +337,11 @@ window.addEventListener("DOMContentLoaded", () => {
                 }
             }
             
-            // Click handler - redirect to auction detail
             auctionBtn.addEventListener('click', () => {
                 window.location.href = `/auctions/${auction.auction_id}`;
             });
             
         } else {
-            // No auction - hide button & badge
             auctionBtn.style.display = 'none';
             
             const existingBadge = document.querySelector('.auction-badge');
@@ -265,7 +352,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
     }
 
-    // Quantity Controls
     document.getElementById('decrease').addEventListener('click', () => {
         const qtyInput = document.getElementById('quantity');
         const currentQty = parseInt(qtyInput.value);
@@ -295,7 +381,6 @@ window.addEventListener("DOMContentLoaded", () => {
         updateSubtotal();
     });
 
-    // Update subtotal
     function updateSubtotal() {
         if (!productData) return;
         
@@ -313,7 +398,6 @@ window.addEventListener("DOMContentLoaded", () => {
         return 'Rp' + amount.toLocaleString('id-ID');
     }
 
-    // Tab Switching
     document.querySelectorAll('.tab').forEach(tab => {
         tab.addEventListener('click', (e) => {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -342,12 +426,19 @@ window.addEventListener("DOMContentLoaded", () => {
             showCustomAlert('error', "Silakan logout dan login dengan akun BUYER untuk memasukkan item ke keranjang.");
             return;
         }
-        const quantityEl = document.getElementById('quantity');
-        const qty = quantityEl.value;
-        addToCart(qty);
+
+        fetchCheckoutStatus(window.user.user_id, function(enabled) {
+            if (!enabled) {
+                window.location.href = `/disabled?feature=CHECKOUT&userId=${window.user.user_id}`;
+                return;
+            }
+
+            const quantityEl = document.getElementById('quantity');
+            const qty = quantityEl.value;
+            addToCart(qty);
+        });
     });
 
-    // Add to Cart
     function addToCart(quantity) {
         const xhr = new XMLHttpRequest();
         xhr.open('POST', '/app/controller/buyer/cart.php?action=add', true);
@@ -392,7 +483,6 @@ window.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Chat button - Send item preview
     document.getElementById('btn-chat').addEventListener('click', async () => {
         if (!window.isAuthFlag) {
             showCustomAlert('error', "Anda harus login untuk mengirim pesan.");
@@ -412,7 +502,6 @@ window.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Show confirmation modal
         const confirmed = await showConfirmationModal(
             'Kirim Produk ke Chat',
             `Kirim produk "${productData.product_name}" ke chat toko?\n\nAnda akan diarahkan ke halaman chat dan produk akan dikirim sebagai pesan.`
@@ -423,13 +512,11 @@ window.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            // Show loading state
             const chatBtn = document.getElementById('btn-chat');
             const originalText = chatBtn.textContent;
             chatBtn.disabled = true;
             chatBtn.textContent = 'Membuat chat room...';
 
-            // Create or get chat room
             const createRoomResponse = await fetch(
                 `/api/chat/rooms/${productData.store_id}/${window.user.user_id}`,
                 {
@@ -448,7 +535,6 @@ window.addEventListener("DOMContentLoaded", () => {
             const roomData = await createRoomResponse.json();
             console.log('Chat room created/retrieved:', roomData);
 
-            // Prepare item preview data
             const itemPreviewData = {
                 product_id: productData.product_id,
                 product_name: productData.product_name,
@@ -459,7 +545,6 @@ window.addEventListener("DOMContentLoaded", () => {
                 stock: productData.stock,
             };
 
-            // Store item preview in sessionStorage
             sessionStorage.setItem('pendingItemPreview', JSON.stringify({
                 storeId: productData.store_id,
                 buyerId: window.user.user_id,
@@ -469,17 +554,27 @@ window.addEventListener("DOMContentLoaded", () => {
             chatBtn.textContent = 'Mengarahkan ke chat...';
             await new Promise(resolve => setTimeout(resolve, 300));
 
-            // Redirect to chat page
             window.location.href = '/chat';
 
         } catch (error) {
             console.error('Error sending item preview:', error);
             showCustomAlert('error', 'Gagal mengirim produk ke chat. Silakan coba lagi.');
 
-            // Reset button state
             const chatBtn = document.getElementById('btn-chat');
             chatBtn.disabled = false;
             chatBtn.textContent = 'Chat Toko tentang Produk';
         }
     });
 });
+
+if (window.isAuthFlag && window.user.role === 'BUYER') {
+    fetchCheckoutStatus(window.user.user_id, function(enabled) {
+        const btn = document.getElementById('btn-add-cart');
+        if (!enabled) {
+            btn.disabled = true;
+            btn.textContent = 'Checkout Dimatikan';
+            btn.style.opacity = '0.5';
+            btn.style.cursor = 'not-allowed';
+        }
+    });
+}

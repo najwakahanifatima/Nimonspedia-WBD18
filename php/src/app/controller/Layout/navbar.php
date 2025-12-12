@@ -9,7 +9,6 @@ $pdo = $db->connect();
 
 $rawInput = file_get_contents('php://input');
 
-// DEBUG LOGGING
 error_log("========== NAVBAR.PHP ==========");
 error_log("REQUEST_METHOD: " . $_SERVER['REQUEST_METHOD']);
 error_log("CONTENT_TYPE: " . ($_SERVER['CONTENT_TYPE'] ?? 'not set'));
@@ -26,34 +25,37 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
 $user_id = $_SESSION['user_id'];
 $role = $_SESSION['role'];
 
-// ============================================================
-// POST REQUEST - TOP-UP WITH MIDTRANS
-// ============================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     error_log("POST request detected!");
     
-    // Topup balance hanya untuk Buyer
     if ($role !== 'BUYER') {
         echo json_encode(['success' => false, 'message' => 'Top-up hanya untuk buyer']);
         exit;
     }
     
-    // Get amount from POST data OR raw input
-    $amount = intval($_POST['amount'] ?? 0);
+    $amount = 0;
     
-    error_log("Amount from \$_POST: $amount");
-    
-    // If $_POST is empty, parse raw input
-    if ($amount === 0 && !empty($rawInput)) {
-        error_log("⚠️  \$_POST is empty, parsing raw input");
-        
-        // Try to parse URL-encoded data
-        parse_str($rawInput, $parsedData);
-        $amount = intval($parsedData['amount'] ?? 0);
-        error_log("Amount from raw input: $amount");
+    if (!empty($rawInput)) {
+        $jsonData = json_decode($rawInput, true);
+        if ($jsonData && isset($jsonData['amount'])) {
+            $amount = intval($jsonData['amount']);
+            error_log("Amount from JSON: $amount");
+        }
     }
     
-    // Validation
+    if ($amount === 0 && isset($_POST['amount'])) {
+        $amount = intval($_POST['amount']);
+        error_log("Amount from POST: $amount");
+    }
+    
+    if ($amount === 0 && !empty($rawInput)) {
+        parse_str($rawInput, $parsedData);
+        $amount = intval($parsedData['amount'] ?? 0);
+        error_log("Amount from URL-encoded: $amount");
+    }
+    
+    error_log("Final amount value: $amount");
+    
     if ($amount < 10000) {
         error_log("Amount too small: $amount");
         echo json_encode(['success' => false, 'message' => 'Minimal top-up Rp 10.000']);
@@ -69,7 +71,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     error_log("Amount validation passed: $amount");
     
     try {
-        // Get user info
         $userStmt = $pdo->prepare('SELECT user_id, name, email FROM "user" WHERE user_id = ?');
         $userStmt->execute([$user_id]);
         $user = $userStmt->fetch(PDO::FETCH_ASSOC);
@@ -82,11 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         error_log("User found: " . $user['name']);
         
-        // Generate order ID
         $orderId = 'TOPUP-' . $user_id . '-' . time() . '-' . rand(1000, 9999);
         error_log("Order ID generated: $orderId");
         
-        // Save to payment_transactions
         $stmt = $pdo->prepare('
             INSERT INTO payment_transactions (order_id, user_id, transaction_type, amount, status)
             VALUES (?, ?, ?, ?, ?)
@@ -94,7 +93,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$orderId, $user_id, 'topup', $amount, 'pending']);
         error_log("Transaction saved to DB");
         
-        // Call Node.js to create Midtrans transaction
         $nodeApiUrl = 'http://nodejs:3000/api/payment/create';
         $payload = json_encode([
             'orderId' => $orderId,
@@ -139,7 +137,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         
         if ($httpCode !== 200) {
-            // Rollback
             $pdo->prepare('DELETE FROM payment_transactions WHERE order_id = ?')->execute([$orderId]);
             
             echo json_encode([
@@ -158,7 +155,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = json_decode($response, true);
         
         if (!$result || !$result['success']) {
-            // Rollback
             $pdo->prepare('DELETE FROM payment_transactions WHERE order_id = ?')->execute([$orderId]);
             
             error_log("Node.js returned error: " . ($result['message'] ?? 'unknown'));
@@ -169,7 +165,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         
-        // Update with snap token
         $pdo->prepare('
             UPDATE payment_transactions 
             SET snap_token = ?, snap_redirect_url = ?, updated_at = NOW()
@@ -182,7 +177,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         error_log("SUCCESS! Snap token: " . substr($result['snapToken'] ?? 'null', 0, 20));
         
-        //  Return Snap Token
         echo json_encode([
             'success' => true,
             'snapToken' => $result['snapToken'] ?? null,
@@ -199,10 +193,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ============================================================
-// GET REQUEST - GET BALANCE (EXISTING LOGIC)
-// ============================================================
-error_log("ℹProcessing as GET request (default)");
+error_log("Processing as GET request (default)");
 
 if ($role === 'BUYER') {
     $stmt = $pdo->prepare('SELECT balance FROM "user" WHERE user_id = ?');
@@ -224,7 +215,6 @@ if ($role === 'BUYER') {
     
     $storeId = $store['store_id'];
     
-    // Hitung total revenue
     $revenueStmt = $pdo->prepare('SELECT COALESCE(SUM(total_price), 0) FROM "order" WHERE store_id = ? AND status = ?');
     $revenueStmt->execute([$storeId, 'received']);
     $totalRevenue = $revenueStmt->fetchColumn();

@@ -1,13 +1,25 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import Navbar from '../../components/auction/Navbar';
 import auctionService from '../../services/auctionService';
 import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
 import { Toast } from '../../components/admin/Toast';
 import { useSocket } from '../../contexts/SocketContext';
 
+interface User {
+  user_id: number;
+  name: string;
+  email: string;
+  role: 'BUYER' | 'SELLER' | 'ADMIN';
+  address: string;
+}
+
 const AuctionPage: React.FC = () => {
     const navigate = useNavigate();
     const { socket } = useSocket();
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [user, setUser] = useState<User | null>(null);
     const [auctions, setAuctions] = useState<Auction[]>([]);
     const [activeTab, setActiveTab] = useState<'active' | 'scheduled' | 'ended'>('active');
     const [loading, setLoading] = useState<boolean>(true);
@@ -19,6 +31,28 @@ const AuctionPage: React.FC = () => {
     const [toast, setToast] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
     const ITEMS_PER_PAGE = 12;
+
+    // Check authentication on mount
+    useEffect(() => {
+        const checkAuth = async () => {
+            try {
+                const response = await axios.get('http://localhost:8080/app/controller/checkAuth.php', {
+                    withCredentials: true,
+                });
+                if (response.data.authenticated && response.data.user) {
+                    setIsAuthenticated(true);
+                    setUser(response.data.user);
+                } else {
+                    setIsAuthenticated(false);
+                }
+            } catch (error) {
+                console.error('Auth check error:', error);
+                setIsAuthenticated(false);
+            }
+        };
+
+        checkAuth();
+    }, []);
 
     const fetchAuctions = useCallback(async () => {
         try {
@@ -223,136 +257,140 @@ const AuctionPage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
+        <>
+            <Navbar isAuthenticated={isAuthenticated} user={user} />
             
-            <div className="max-w-7xl mx-auto">
-                <header className="text-center mb-8">
-                    <h1 className="text-4xl font-bold text-teal-600 mb-2">Lelang Produk</h1>
-                    <p className="text-gray-600 text-lg">Dapatkan produk dengan harga terbaik melalui lelang</p>
-                </header>
+            <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+                {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
+                
+                <div className="max-w-7xl mx-auto">
+                    <header className="text-center mb-8">
+                        <h1 className="text-4xl font-bold text-teal-600 mb-2">Lelang Produk</h1>
+                        <p className="text-gray-600 text-lg">Dapatkan produk dengan harga terbaik melalui lelang</p>
+                    </header>
 
-                <div className="max-w-2xl mx-auto mb-8">
-                    <input
-                        type="text"
-                        placeholder="Cari produk atau toko..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full px-6 py-3 rounded-full border-2 border-gray-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition-all"
-                    />
-                </div>
-
-                {/* Tabs with 'Berakhir' */}
-                <div className="flex gap-4 mb-8 border-b-2 border-gray-200">
-                    <button
-                        className={`px-6 py-3 font-semibold transition-all relative ${
-                            activeTab === 'active' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
-                        }`}
-                        onClick={() => {
-                            setActiveTab('active');
-                            setCurrentPage(1);
-                        }}
-                    >
-                        Lelang Aktif
-                        {activeTab === 'active' && (
-                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
-                        )}
-                    </button>
-                    <button
-                        className={`px-6 py-3 font-semibold transition-all relative ${
-                            activeTab === 'scheduled' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
-                        }`}
-                        onClick={() => {
-                            setActiveTab('scheduled');
-                            setCurrentPage(1);
-                        }}
-                    >
-                        Akan Datang
-                        {activeTab === 'scheduled' && (
-                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
-                        )}
-                    </button>
-                    {/* Berakhir Tab */}
-                    <button
-                        className={`px-6 py-3 font-semibold transition-all relative ${
-                            activeTab === 'ended' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
-                        }`}
-                        onClick={() => {
-                            setActiveTab('ended');
-                            setCurrentPage(1);
-                        }}
-                    >
-                        Berakhir
-                        {activeTab === 'ended' && (
-                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
-                        )}
-                    </button>
-                </div>
-
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center py-16">
-                        <div className="w-16 h-16 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
-                        <p className="text-gray-600">Memuat lelang...</p>
+                    <div className="max-w-2xl mx-auto mb-8">
+                        <input
+                            type="text"
+                            placeholder="Cari produk atau toko..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full px-6 py-3 rounded-full border-2 border-gray-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition-all"
+                        />
                     </div>
-                ) : error ? (
-                    <div className="text-center py-16">
-                        <p className="text-red-500 text-lg mb-4">{error}</p>
+
+                    {/* Tabs with 'Berakhir' */}
+                    <div className="flex gap-4 mb-8 border-b-2 border-gray-200">
                         <button
-                            onClick={fetchAuctions}
-                            className="px-6 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors"
+                            className={`px-6 py-3 font-semibold transition-all relative ${
+                                activeTab === 'active' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                            }`}
+                            onClick={() => {
+                                setActiveTab('active');
+                                setCurrentPage(1);
+                            }}
                         >
-                            Coba Lagi
+                            Lelang Aktif
+                            {activeTab === 'active' && (
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
+                            )}
+                        </button>
+                        <button
+                            className={`px-6 py-3 font-semibold transition-all relative ${
+                                activeTab === 'scheduled' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                            }`}
+                            onClick={() => {
+                                setActiveTab('scheduled');
+                                setCurrentPage(1);
+                            }}
+                        >
+                            Akan Datang
+                            {activeTab === 'scheduled' && (
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
+                            )}
+                        </button>
+                        {/* Berakhir Tab */}
+                        <button
+                            className={`px-6 py-3 font-semibold transition-all relative ${
+                                activeTab === 'ended' ? 'text-teal-600' : 'text-gray-500 hover:text-teal-600'
+                            }`}
+                            onClick={() => {
+                                setActiveTab('ended');
+                                setCurrentPage(1);
+                            }}
+                        >
+                            Berakhir
+                            {activeTab === 'ended' && (
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-600"></div>
+                            )}
                         </button>
                     </div>
-                ) : auctions.length === 0 ? (
-                    <div className="text-center py-16">
-                        <p className="text-gray-500 text-lg">
-                            {activeTab === 'active' && 'Tidak ada lelang yang sedang berlangsung'}
-                            {activeTab === 'scheduled' && 'Tidak ada lelang yang akan datang'}
-                            {activeTab === 'ended' && 'Belum ada lelang yang berakhir'}
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-                            {auctions.map((auction) => (
-                                <AuctionCard
-                                    key={auction.auction_id}
-                                    auction={auction}
-                                    timeRemaining={timers[auction.auction_id] || 0}
-                                    formatTime={formatTime}
-                                    formatRupiah={formatRupiah}
-                                    isScheduled={activeTab === 'scheduled'}
-                                    isEnded={activeTab === 'ended'}
-                                />
-                            ))}
-                        </div>
 
-                        {pagination && pagination.total_pages > 1 && (
-                            <div className="flex items-center justify-center gap-4">
-                                <button
-                                    disabled={currentPage === 1}
-                                    onClick={() => setCurrentPage((prev) => prev - 1)}
-                                    className="px-6 py-2 bg-teal-600 text-white rounded-lg font-semibold hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    Prev
-                                </button>
-                                <span className="text-gray-600">
-                                    Page {currentPage} of {pagination.total_pages}
-                                </span>
-                                <button
-                                    disabled={currentPage === pagination.total_pages}
-                                    onClick={() => setCurrentPage((prev) => prev + 1)}
-                                    className="px-6 py-2 bg-teal-600 text-white rounded-lg font-semibold hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    Next
-                                </button>
+                    {loading ? (
+                        <div className="flex flex-col items-center justify-center py-16">
+                            <div className="w-16 h-16 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
+                            <p className="text-gray-600">Memuat lelang...</p>
+                        </div>
+                    ) : error ? (
+                        <div className="text-center py-16">
+                            <p className="text-red-500 text-lg mb-4">{error}</p>
+                            <button
+                                onClick={fetchAuctions}
+                                className="px-6 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors"
+                            >
+                                Coba Lagi
+                            </button>
+                        </div>
+                    ) : auctions.length === 0 ? (
+                        <div className="text-center py-16">
+                            <p className="text-gray-500 text-lg">
+                                {activeTab === 'active' && 'Tidak ada lelang yang sedang berlangsung'}
+                                {activeTab === 'scheduled' && 'Tidak ada lelang yang akan datang'}
+                                {activeTab === 'ended' && 'Belum ada lelang yang berakhir'}
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                                {auctions.map((auction) => (
+                                    <AuctionCard
+                                        key={auction.auction_id}
+                                        auction={auction}
+                                        timeRemaining={timers[auction.auction_id] || 0}
+                                        formatTime={formatTime}
+                                        formatRupiah={formatRupiah}
+                                        isScheduled={activeTab === 'scheduled'}
+                                        isEnded={activeTab === 'ended'}
+                                    />
+                                ))}
                             </div>
-                        )}
-                    </>
-                )}
+
+                            {pagination && pagination.total_pages > 1 && (
+                                <div className="flex items-center justify-center gap-4">
+                                    <button
+                                        disabled={currentPage === 1}
+                                        onClick={() => setCurrentPage((prev) => prev - 1)}
+                                        className="px-6 py-2 bg-teal-600 text-white rounded-lg font-semibold hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        Prev
+                                    </button>
+                                    <span className="text-gray-600">
+                                        Page {currentPage} of {pagination.total_pages}
+                                    </span>
+                                    <button
+                                        disabled={currentPage === pagination.total_pages}
+                                        onClick={() => setCurrentPage((prev) => prev + 1)}
+                                        className="px-6 py-2 bg-teal-600 text-white rounded-lg font-semibold hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        Next
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
-        </div>
+        </>
     );
 };
 

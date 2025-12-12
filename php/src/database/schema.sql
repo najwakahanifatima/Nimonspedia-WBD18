@@ -1,3 +1,6 @@
+DROP TABLE IF EXISTS "review_images";
+DROP TABLE IF EXISTS "review_responses";
+DROP TABLE IF EXISTS "reviews";
 DROP TABLE IF EXISTS "auction_bids";
 DROP TABLE IF EXISTS "auctions";
 DROP TABLE IF EXISTS "chat_messages";
@@ -269,3 +272,59 @@ CREATE INDEX idx_payment_transactions_order_id ON payment_transactions(order_id)
 CREATE INDEX idx_payment_transactions_status ON payment_transactions(status);
 CREATE INDEX idx_webhook_logs_order_id ON webhook_logs(order_id);
 CREATE INDEX idx_webhook_logs_created_at ON webhook_logs(created_at);
+
+-- 1. Tabel Reviews
+CREATE TABLE "reviews" (
+    review_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL,
+    user_id INT NOT NULL, -- Buyer
+    order_id INT NOT NULL,
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    comment TEXT, -- Max 500 chars (divalidasi di app level)
+    is_hidden BOOLEAN DEFAULT FALSE, -- Untuk moderasi admin
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (product_id) REFERENCES "product"(product_id),
+    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+    FOREIGN KEY (order_id) REFERENCES "order"(order_id),
+    CONSTRAINT unique_review_per_order_product UNIQUE (order_id, product_id)
+);
+
+-- 2. Tabel Review Images (Max 3 per review)
+CREATE TABLE "review_images" (
+    image_id SERIAL PRIMARY KEY,
+    review_id INT NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+    FOREIGN KEY (review_id) REFERENCES "reviews"(review_id) ON DELETE CASCADE
+);
+
+-- 3. Tabel Review Responses (Balasan Seller/Admin)
+CREATE TABLE "review_responses" (
+    response_id SERIAL PRIMARY KEY,
+    review_id INT NOT NULL,
+    user_id INT NOT NULL, -- Bisa Admin atau Seller
+    comment TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    FOREIGN KEY (review_id) REFERENCES "reviews"(review_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+);
+
+-- 4. Alter Product Table untuk caching performa
+ALTER TABLE "product" ADD COLUMN average_rating DECIMAL(3,2) DEFAULT 0;
+ALTER TABLE "product" ADD COLUMN review_count INT DEFAULT 0;
+
+-- 5. Trigger Function untuk Auto-Update Rating
+CREATE OR REPLACE FUNCTION update_product_rating_stats() RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE "product"
+    SET 
+        average_rating = (SELECT COALESCE(AVG(rating), 0) FROM "reviews" WHERE product_id = NEW.product_id AND is_hidden = FALSE),
+        review_count = (SELECT COUNT(*) FROM "reviews" WHERE product_id = NEW.product_id AND is_hidden = FALSE)
+    WHERE product_id = NEW.product_id;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_update_rating
+AFTER INSERT OR UPDATE OR DELETE ON "reviews"
+FOR EACH ROW EXECUTE FUNCTION update_product_rating_stats();

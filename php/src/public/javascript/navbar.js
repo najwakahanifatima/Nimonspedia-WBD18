@@ -81,6 +81,38 @@ function updateCartBadge() {
 
 window.updateCartBadge = updateCartBadge;
 
+// Function untuk fetch checkout feature status
+function fetchCheckoutStatus(userId, callback) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/node/admin/feature-access/user/${userId}/feature/CHECKOUT`, true);
+    xhr.withCredentials = true;
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var response = JSON.parse(xhr.responseText);
+                console.log('Checkout status response:', response); // Debug log
+                if (response.isEnabled !== undefined) {
+                    callback(response.isEnabled);
+                } else {
+                    console.error('Unexpected response structure:', response);
+                    callback(false);
+                }
+            } catch (e) {
+                console.error('Error parsing checkout status:', e);
+                callback(false);
+            }
+        } else {
+            console.error('HTTP error fetching checkout status:', xhr.status);
+            callback(false);
+        }
+    };
+    xhr.onerror = function() {
+        console.error('Network error fetching checkout status');
+        callback(false);
+    };
+    xhr.send();
+}
+
 // Function untuk set logo URL berdasarkan role
 function setLogoUrls(role) {
     const desktopLogo = document.getElementById('navbarLogo');
@@ -210,7 +242,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <img src="/public/img/cart.svg" alt="Cart" class="cart-img">
                     <span class="cart-badge" id="cart-badge">0</span>
                 </a>
-                <a href="/auctions" class="navbar-link">Auctions</a>
+                <a href="/auctions" class="navbar-icon">
+                    <img src="/public/img/auctions-logo.svg" alt="Auctions" class="auctions-img">
+                </a>
                 <a href="/chat" class="chat-icon">
                     <img src="/public/img/chat.png" alt="Cart" class="cart-img">
                     <span class="chat-badge" id="chat-badge" style="display:none;">0</span>
@@ -239,6 +273,19 @@ document.addEventListener('DOMContentLoaded', function() {
             GetBalanceAndUpdate('BUYER');
             updateCartBadge(); 
             updateChatBadge();
+
+            // Fetch checkout status and update cart href
+            fetchCheckoutStatus(user.user_id, function(enabled) {
+                console.log('Checkout enabled for desktop:', enabled); // Debug log
+                const cartLink = document.querySelector('.navbar-icon[href="/cart"]');
+                if (cartLink) {
+                    const newHref = enabled ? "/cart" : `/disabled?feature=CHECKOUT&userId=${user.user_id}`;
+                    console.log('Setting desktop cart href to:', newHref); // Debug log
+                    cartLink.href = newHref;
+                } else {
+                    console.error('Desktop cart link not found');
+                }
+            });
         } else if (role === 'SELLER') {
             center.innerHTML = `
                 <a href="/seller/dashboard" class="navbar-link">Dashboard</a>
@@ -297,7 +344,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     Cart
                     <span class="cart-badge-mobile" id="cart-badge-mobile">0</span>
                 </a>
-                <a href="/auctions" class="navbar-mobile-item">Auctions</a>
+                <a href="/auctions" class="navbar-icon">
+                    <img src="/public/img/auctions-logo.svg" alt="Auctions" class="auctions-img">
+                </a>
                 <a href="/chat" class="navbar-mobile-item">
                     Chat
                     <span class="chat-badge-mobile" id="chat-badge-mobile" style="display:none;">0</span>
@@ -356,6 +405,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             };
             xhr.send();
+        }
+
+        // Fetch checkout status and update mobile cart href for BUYER
+        if (role === 'BUYER') {
+            fetchCheckoutStatus(user.user_id, function(enabled) {
+                console.log('Checkout enabled for mobile:', enabled); // Debug log
+                const cartLink = document.querySelector('.navbar-mobile-item[href="/cart"]');
+                if (cartLink) {
+                    const newHref = enabled ? "/cart" : `/disabled?feature=CHECKOUT&userId=${user.user_id}`;
+                    console.log('Setting mobile cart href to:', newHref); // Debug log
+                    cartLink.href = newHref;
+                } else {
+                    console.error('Mobile cart link not found');
+                }
+            });
         }
 
         // Popup topup untuk mobile balance (hanya untuk BUYER)

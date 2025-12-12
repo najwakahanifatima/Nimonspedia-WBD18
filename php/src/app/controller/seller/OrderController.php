@@ -1,9 +1,17 @@
 <?php
+
+error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING);
+ini_set('display_errors', '0');
+
+ob_start();
+
 require_once __DIR__ . '/../../middleware/authMiddleware.php';
 require_once __DIR__ . '/../../model/Database.php';
 require_once __DIR__ . '/../../helper/PushNotificationHelper.php';
 
 header('Content-Type: application/json');
+
+ob_end_clean();
 
 class OrderController {
     private $db;
