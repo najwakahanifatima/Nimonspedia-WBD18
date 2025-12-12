@@ -23,6 +23,20 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
   ```bash
     git clone https://github.com/Labpro-22/milestone-1-tugas-besar-if-3110-web-based-development-k01-18.git
   ```
+- Install dependencies:
+  ```bash
+    cd node
+    npm install
+  ```
+  ```bash
+    cd php
+    composer install
+  ```
+- Build react:
+  ```bash
+    cd react
+    npm run build
+  ```
 - Menjalankan Server: masuk ke root directory lalu jalankan docker:
   ```bash
     docker-compose up -d --build
@@ -237,6 +251,46 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
         <div style="display: flex; gap: 8px;">
           <img width="424" height="922" alt="image" src="https://github.com/user-attachments/assets/d98b0a45-87c9-4a88-aa10-bce6dc1f67b3" />
           <img width="428" height="924" alt="image" src="https://github.com/user-attachments/assets/e04d13ac-a92d-4194-b431-c7480d1efe23" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>Chat</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="2877" height="1557" alt="image" src="https://github.com/user-attachments/assets/5005e915-d211-4092-a826-b2f4ef7bf26a" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="399" height="849" alt="image" src="https://github.com/user-attachments/assets/b32935d7-c5b3-413d-9198-67a5ddcd0b5c" />
+            <img width="392" height="848" alt="image" src="https://github.com/user-attachments/assets/05ea3aea-0a8e-4301-8ef4-2e419e258866" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>Auction/Lelang</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="2879" height="1557" alt="image" src="https://github.com/user-attachments/assets/12c1e3b1-4b42-4628-b310-48ca10f64605" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+           <img width="2829" height="1549" alt="image" src="https://github.com/user-attachments/assets/ae09da43-7684-4b30-9937-445cc80bf03f" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>Payment Gateway</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="2860" height="1544" alt="image" src="https://github.com/user-attachments/assets/7d9ae5c2-ab5a-4642-a7b1-325f17f10b02" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+           <img width="413" height="875" alt="image" src="https://github.com/user-attachments/assets/bb0e5eeb-c108-41f6-9aaa-228bc6f09118" />
         </div>
       </td>
     </tr>
