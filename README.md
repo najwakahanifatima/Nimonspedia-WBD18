@@ -689,7 +689,7 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       <td>
         <strong>Server-Side:</strong> Login, Register, Navbar, Footer, Profile, Error handling dan State Indicator, Advanced Search<br>
         <strong>Client-Side:</strong> Login, Register, Navbar, Footer, Profile, Error handling dan State Indicator, Advanced Search<br>
-        <strong>Milestone 2:</strong> Admin, Feature-Flag<br>
+        <strong>Milestone 2:</strong> Fe : admin, review & rating, navbar, Be : Feature access , review & rating, navbar, nginx, docker<br>
       </td>
     </tr>
     <tr>
@@ -717,7 +717,7 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       <td>
         <strong>Server-Side:</strong> Dashboard, Product Management, Add Product, Edit Product, Order Management, Data Export<br>
         <strong>Client-Side:</strong> Dashboard, Product Management, Add Product, Edit Product, Order Management, Data Export<br>
-        <strong>Milestone 2:</strong> Auction, Payment Gateway, Review<br>
+        <strong>Milestone 2:</strong> Server Side: Auction Page, Auction Detail Page, Payment Gateway, Review dan Rating, Websocket, Client Side: Auction Page, Auction Detail Page, Payment Gateway, Review dan Rating, Websocket<br>
       </td>
     </tr>
   </tbody>
