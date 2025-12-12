@@ -49,6 +49,42 @@ $authenticated = AuthMiddleware::isAuthenticated();
     </div>
   </div>
 
+  <div id="reviewModal" class="modal" style="display:none; z-index:9999;">
+    <div class="modal-content" style="max-width:500px;">
+      <span class="close" onclick="document.getElementById('reviewModal').style.display='none'">&times;</span>
+      <h2>Tulis Ulasan</h2>
+      <form id="reviewForm" enctype="multipart/form-data">
+        <input type="hidden" name="order_id" id="rev_order_id">
+        <input type="hidden" name="product_id" id="rev_product_id">
+        
+        <div style="margin-bottom:15px;">
+            <label style="display:block; margin-bottom:5px;">Rating:</label>
+            <div class="star-rating">
+                <select name="rating" id="rev_rating" style="width:100%; padding:8px;">
+                    <option value="5">⭐⭐⭐⭐⭐ (Sangat Puas)</option>
+                    <option value="4">⭐⭐⭐⭐ (Puas)</option>
+                    <option value="3">⭐⭐⭐ (Cukup)</option>
+                    <option value="2">⭐⭐ (Kurang)</option>
+                    <option value="1">⭐ (Kecewa)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div style="margin-bottom:15px;">
+            <label style="display:block; margin-bottom:5px;">Ulasan:</label>
+            <textarea name="comment" maxlength="500" placeholder="Bagaimana kualitas produk ini?" style="width:100%; height:100px; padding:8px;"></textarea>
+        </div>
+        
+        <div style="margin-bottom:15px;">
+            <label style="display:block; margin-bottom:5px;">Foto (Opsional, Max 3):</label>
+            <input type="file" name="images[]" multiple accept="image/*" style="width:100%;">
+        </div>
+        
+        <button type="submit" class="btn" style="width:100%;">Kirim Ulasan</button>
+      </form>
+    </div>
+  </div>
+
   <script type="module" src="/public/javascript/order-history.js"></script>
   <script src="/public/javascript/checkAuth.js"></script>
   <script src="/public/javascript/alert.js"></script>
@@ -69,6 +105,7 @@ $authenticated = AuthMiddleware::isAuthenticated();
       });
 
   </script>
+
 </body>
 <?php include __DIR__ . '/../layout/footer.php'; ?>
 </html>
