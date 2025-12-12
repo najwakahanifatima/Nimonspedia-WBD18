@@ -15,101 +15,13 @@ class BuyerAuctionController {
         $this->pdo = $db->connect();
     }
 
-    private function autoEndExpiredAuctions(): void {
-        try {
-            // Get all active auctions yang sudah expired
-            $stmt = $this->pdo->prepare("
-                SELECT a.auction_id, a.product_id, a.quantity
-                FROM auctions a
-                WHERE a.status = 'active' 
-                  AND a.end_time <= NOW()
-                LIMIT 10
-            ");
-            $stmt->execute();
-            $expiredAuctions = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-            foreach ($expiredAuctions as $auction) {
-                $this->endExpiredAuction($auction['auction_id']);
-            }
-        } catch (Exception $e) {
-            error_log("Auto-end error: " . $e->getMessage());
-        }
-    }
-
-    private function endExpiredAuction(int $auctionId): void {
-        try {
-            $this->pdo->beginTransaction();
-    
-            // Get highest bidder
-            $winnerStmt = $this->pdo->prepare('
-                SELECT bidder_id, bid_amount 
-                FROM auction_bids 
-                WHERE auction_id = :auction_id
-                ORDER BY bid_amount DESC, bid_time ASC
-                LIMIT 1
-            ');
-            $winnerStmt->execute([':auction_id' => $auctionId]);
-            $winner = $winnerStmt->fetch(PDO::FETCH_ASSOC);
-    
-            if (!$winner) {
-                // No bids, just end auction
-                $updateStmt = $this->pdo->prepare("
-                    UPDATE auctions SET status = 'ended', end_time = NOW() 
-                    WHERE auction_id = :auction_id
-                ");
-                $updateStmt->execute([':auction_id' => $auctionId]);
-                $this->pdo->commit();
-                return;
-            }
-    
-            // Get auction details
-            $auctionStmt = $this->pdo->prepare('
-                SELECT a.*, p.store_id 
-                FROM auctions a 
-                JOIN product p ON a.product_id = p.product_id 
-                WHERE a.auction_id = :auction_id
-            ');
-            $auctionStmt->execute([':auction_id' => $auctionId]);
-            $auction = $auctionStmt->fetch(PDO::FETCH_ASSOC);
-    
-            // End auction with winner
-            $updateStmt = $this->pdo->prepare('
-                UPDATE auctions 
-                SET status = \'ended\', winner_id = :winner_id, end_time = NOW()
-                WHERE auction_id = :auction_id
-            ');
-            $updateStmt->execute([
-                ':winner_id' => $winner['bidder_id'],
-                ':auction_id' => $auctionId
-            ]);
-    
-            // Create order for winner (approved, tapi belum transfer uang)
-            $this->createOrderForWinner($auction, $winner);
-
-            // Send win notification to winner
-            $this->sendWinNotification($winner['bidder_id'], $auction, $winner['bid_amount']);
-
-            $this->pdo->commit();
-            $this->emitAuctionEnded($auctionId, $auction['product_id'], $winner['bidder_id'] ?? null);
-            error_log("Auction $auctionId auto-ended with winner");
-    
-        } catch (Exception $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            error_log("End auction error: " . $e->getMessage());
-        }
-    }
-
     private function createOrderForWinner(array $auction, array $winner): void {
-        // Get buyer address
         $buyerStmt = $this->pdo->prepare('SELECT address FROM "user" WHERE user_id = :user_id');
         $buyerStmt->execute([':user_id' => $winner['bidder_id']]);
         $buyer = $buyerStmt->fetch(PDO::FETCH_ASSOC);
     
         $totalPrice = (int)$winner['bid_amount'];
     
-        // Create order dengan status approved (auto-approved untuk auction)
         $orderStmt = $this->pdo->prepare('
             INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at)
             VALUES (:buyer_id, :store_id, :total_price, :address, \'approved\', NOW(), NOW())
@@ -123,7 +35,6 @@ class BuyerAuctionController {
         ]);
         $orderId = $orderStmt->fetchColumn();
     
-        // Create order item
         $itemStmt = $this->pdo->prepare('
             INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
             VALUES (:order_id, :product_id, :quantity, :price, :subtotal)
@@ -136,7 +47,6 @@ class BuyerAuctionController {
             ':subtotal' => $totalPrice
         ]);
     
-        // Update stock
         $stockStmt = $this->pdo->prepare('
             UPDATE product SET stock = stock - :quantity WHERE product_id = :product_id
         ');
@@ -148,28 +58,16 @@ class BuyerAuctionController {
 
     public function listAuctions(): void {
         try {
-            $this->autoEndExpiredAuctions();
-            $updateStmt = $this->pdo->prepare("
-                UPDATE auctions 
-                SET status = 'active', 
-                    end_time = NOW() + INTERVAL '15 seconds'
-                WHERE status = 'scheduled' 
-                AND start_time <= NOW()
-            ");
-            $updateStmt->execute();
-            
             $status = $_GET['status'] ?? 'active';
             $search = trim($_GET['search'] ?? '');
             $page = max(1, (int)($_GET['page'] ?? 1));
             $limit = max(1, min(50, (int)($_GET['limit'] ?? 12)));
             $offset = ($page - 1) * $limit;
 
-            // Validate status
             if (!in_array($status, ['active', 'scheduled', 'ended'])) {
                 $status = 'active';
             }
 
-            // Base query
             $baseQuery = '
                 FROM auctions a
                 JOIN product p ON a.product_id = p.product_id
@@ -179,19 +77,16 @@ class BuyerAuctionController {
 
             $params = [':status' => $status];
 
-            // Search filter
             if (!empty($search)) {
                 $baseQuery .= ' AND (p.product_name ILIKE :search OR s.store_name ILIKE :search)';
                 $params[':search'] = "%$search%";
             }
 
-            // Count total
             $countStmt = $this->pdo->prepare('SELECT COUNT(DISTINCT a.auction_id) ' . $baseQuery);
             $countStmt->execute($params);
             $total = (int)$countStmt->fetchColumn();
             $totalPages = (int)ceil($total / $limit);
 
-            // Get auctions
             $query = '
                 SELECT 
                 a.auction_id,
@@ -242,7 +137,6 @@ class BuyerAuctionController {
             $stmt->execute();
             $auctions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            // Format image paths
             foreach ($auctions as &$auction) {
                 if ($auction['main_image_path'] && !str_starts_with($auction['main_image_path'], '/public/')) {
                     $auction['main_image_path'] = '/public/uploads/products/' . $auction['main_image_path'];
@@ -275,47 +169,8 @@ class BuyerAuctionController {
         }
     }
 
-    /**
-     * GET /api/buyer/auctions/{id}
-     * Get auction detail with bid history
-     */
     public function getAuctionDetail(int $auctionId): void {
         try {
-            $this->autoEndExpiredAuctions();
-
-            $updateStmt = $this->pdo->prepare("
-                UPDATE auctions 
-                SET status = 'active', 
-                    end_time = NOW() + INTERVAL '15 seconds'
-                WHERE auction_id = :auction_id
-                  AND status = 'scheduled' 
-                  AND start_time <= NOW()
-                RETURNING auction_id
-            ");
-            $updateStmt->execute([':auction_id' => $auctionId]);
-            
-            $justStarted = $updateStmt->fetch(PDO::FETCH_ASSOC);
-            if ($justStarted) {
-                error_log("Auction $auctionId just started, emitting event");
-                $this->emitAuctionStarted($auctionId);
-            }
-
-            $checkExpiredStmt = $this->pdo->prepare("
-                SELECT auction_id 
-                FROM auctions 
-                WHERE auction_id = :auction_id 
-                  AND status = 'active' 
-                  AND end_time <= NOW()
-            ");
-            $checkExpiredStmt->execute([':auction_id' => $auctionId]);
-            $isExpired = $checkExpiredStmt->fetch(PDO::FETCH_ASSOC);
-            
-            if ($isExpired) {
-                error_log("Auction $auctionId expired, ending now");
-                $this->endExpiredAuction($auctionId);
-            }
-            
-            // Get auction info
             $stmt = $this->pdo->prepare('
                 SELECT 
                     a.auction_id,
@@ -357,7 +212,6 @@ class BuyerAuctionController {
                 return;
             }
             
-            // Format image paths
             if ($auction['main_image_path'] && !str_starts_with($auction['main_image_path'], '/public/')) {
                 $auction['main_image_path'] = '/public/uploads/products/' . $auction['main_image_path'];
             }
@@ -365,7 +219,6 @@ class BuyerAuctionController {
                 $auction['store_logo_path'] = '/public/uploads/products/' . $auction['store_logo_path'];
             }
             
-            // Convert to integers
             $auction['bid_count'] = (int)$auction['bid_count'];
             $auction['starting_price'] = (int)$auction['starting_price'];
             $auction['current_price'] = (int)$auction['current_price'];
@@ -373,7 +226,6 @@ class BuyerAuctionController {
             $auction['quantity'] = (int)$auction['quantity'];
             $auction['seconds_remaining'] = (int)$auction['seconds_remaining'];
             
-            // Get bid history
             $bidStmt = $this->pdo->prepare('
                 SELECT 
                     ab.bid_id,
@@ -389,26 +241,22 @@ class BuyerAuctionController {
             $bidStmt->execute([':auction_id' => $auctionId]);
             $bids = $bidStmt->fetchAll(PDO::FETCH_ASSOC);
             
-            // Add is_you flag if user is logged in
             $currentUserId = $_SESSION['user_id'] ?? null;
             foreach ($bids as &$bid) {
                 $bid['is_you'] = ($currentUserId && $bid['bidder_id'] == $currentUserId);
                 $bid['bid_amount'] = (int)$bid['bid_amount'];
             }
             
-            // Count total unique bidders
             $totalBidders = count(array_unique(array_column($bids, 'bidder_id')));
             
             $auction['total_bidders'] = $totalBidders;
             $auction['bid_history'] = $bids;
             
-            // Check if current user is the highest bidder
             $auction['is_winning'] = false;
             if ($currentUserId && count($bids) > 0) {
                 $auction['is_winning'] = ($bids[0]['bidder_id'] == $currentUserId);
             }
             
-            // Get current user balance
             $auction['user_balance'] = null;
             if ($currentUserId) {
                 $balanceStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id');
@@ -432,7 +280,7 @@ class BuyerAuctionController {
 
             echo json_encode([
                 'success' => true,
-                'data' => $auction  // ← Single object, bukan array
+                'data' => $auction
             ]);
             
         } catch (Exception $e) {
@@ -444,13 +292,8 @@ class BuyerAuctionController {
         }
     }
 
-    /**
-     * POST /api/buyer/auctions/{id}/bid
-     * Place a bid on an auction
-     */
     public function placeBid(int $auctionId): void {
         try {
-            // Check authentication
             if (!isset($_SESSION['user_id'])) {
                 http_response_code(401);
                 echo json_encode(['success' => false, 'message' => 'Please login to place a bid']);
@@ -460,14 +303,12 @@ class BuyerAuctionController {
             $userId = $_SESSION['user_id'];
             $userRole = $_SESSION['role'] ?? '';
 
-            // Only BUYER can bid
             if ($userRole !== 'BUYER') {
                 http_response_code(403);
                 echo json_encode(['success' => false, 'message' => 'Only buyers can place bids']);
                 return;
             }
 
-            // Get bid amount from request
             $input = json_decode(file_get_contents('php://input'), true);
             $bidAmount = (int)($input['bid_amount'] ?? 0);
 
@@ -479,7 +320,6 @@ class BuyerAuctionController {
 
             $this->pdo->beginTransaction();
 
-            // Get auction info with lock
             $stmt = $this->pdo->prepare('
                 SELECT 
                     a.*,
@@ -501,7 +341,6 @@ class BuyerAuctionController {
                 return;
             }
 
-            // Validate auction status
             if ($auction['status'] !== 'active') {
                 $this->pdo->rollBack();
                 http_response_code(400);
@@ -509,7 +348,6 @@ class BuyerAuctionController {
                 return;
             }
 
-            // Validate bidder is not seller
             if ($auction['seller_id'] == $userId) {
                 $this->pdo->rollBack();
                 http_response_code(400);
@@ -517,7 +355,6 @@ class BuyerAuctionController {
                 return;
             }
 
-            // Calculate minimum bid
             $minBid = max(
                 (int)$auction['current_price'] + (int)$auction['min_increment'],
                 (int)$auction['starting_price']
@@ -533,7 +370,6 @@ class BuyerAuctionController {
                 return;
             }
 
-            // Get user balance with lock
             $userStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id FOR UPDATE');
             $userStmt->execute([':user_id' => $userId]);
             $userBalance = (int)$userStmt->fetchColumn();
@@ -548,7 +384,6 @@ class BuyerAuctionController {
                 return;
             }
 
-            // Check if user already has a bid, refund previous bid
             $prevBidStmt = $this->pdo->prepare('
                 SELECT bid_amount FROM auction_bids 
                 WHERE auction_id = :auction_id AND bidder_id = :bidder_id
@@ -557,7 +392,6 @@ class BuyerAuctionController {
             $prevBidStmt->execute([':auction_id' => $auctionId, ':bidder_id' => $userId]);
             $prevBid = $prevBidStmt->fetch(PDO::FETCH_ASSOC);
 
-            // Refund previous highest bidder (if different user)
             $highestBidStmt = $this->pdo->prepare('
                 SELECT bidder_id, bid_amount FROM auction_bids 
                 WHERE auction_id = :auction_id
@@ -567,7 +401,6 @@ class BuyerAuctionController {
             $highestBid = $highestBidStmt->fetch(PDO::FETCH_ASSOC);
 
             if ($highestBid && $highestBid['bidder_id'] != $userId) {
-                // Refund previous highest bidder
                 $refundStmt = $this->pdo->prepare('
                     UPDATE "user" SET balance = balance + :amount WHERE user_id = :user_id
                 ');
@@ -576,23 +409,19 @@ class BuyerAuctionController {
                     ':user_id' => $highestBid['bidder_id']
                 ]);
 
-                // Send outbid notification to previous highest bidder
                 $this->sendOutbidNotification($highestBid['bidder_id'], $auction, $bidAmount);
             }
 
-            // If user had previous bid, only deduct the difference
             $deductAmount = $bidAmount;
             if ($prevBid) {
                 $deductAmount = $bidAmount - (int)$prevBid['bid_amount'];
             }
 
-            // Deduct balance from bidder
             $deductStmt = $this->pdo->prepare('
                 UPDATE "user" SET balance = balance - :amount WHERE user_id = :user_id
             ');
             $deductStmt->execute([':amount' => $deductAmount, ':user_id' => $userId]);
 
-            // Insert bid
             $insertBidStmt = $this->pdo->prepare('
                 INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time)
                 VALUES (:auction_id, :bidder_id, :bid_amount, NOW())
@@ -603,7 +432,6 @@ class BuyerAuctionController {
                 ':bid_amount' => $bidAmount
             ]);
 
-            // Update auction current_price and reset end_time 
             $updateAuctionStmt = $this->pdo->prepare('
                 UPDATE auctions 
                 SET current_price = :current_price, 
@@ -616,12 +444,12 @@ class BuyerAuctionController {
             ]);
 
             $this->pdo->commit();
-            $this->emitBidUpdate($auctionId, $bidAmount, $userId, $newBalance);
 
-            // Get updated user balance
             $newBalanceStmt = $this->pdo->prepare('SELECT balance FROM "user" WHERE user_id = :user_id');
             $newBalanceStmt->execute([':user_id' => $userId]);
             $newBalance = (int)$newBalanceStmt->fetchColumn();
+
+            $this->emitBidUpdate($auctionId, $bidAmount, $userId);
 
             echo json_encode([
                 'success' => true,
@@ -645,7 +473,7 @@ class BuyerAuctionController {
         }
     }
 
-    private function emitBidUpdate($auctionId, $bidAmount, $bidderId, $newBalance) {
+    private function emitBidUpdate($auctionId, $bidAmount, $bidderId) {
         try {
             $stmt = $this->pdo->prepare('SELECT name FROM "user" WHERE user_id = :user_id');
             $stmt->execute([':user_id' => $bidderId]);
@@ -655,7 +483,6 @@ class BuyerAuctionController {
             $countStmt->execute([':auction_id' => $auctionId]);
             $bidCount = (int)$countStmt->fetchColumn();
 
-            // Send to Node.js Socket.IO server
             $data = json_encode([
                 'auction_id' => $auctionId,
                 'bid_amount' => $bidAmount,
@@ -676,7 +503,6 @@ class BuyerAuctionController {
             curl_exec($ch);
             curl_close($ch);
         } catch (Exception $e) {
-            // Log error but don't fail the bid
             error_log('Failed to emit socket event: ' . $e->getMessage());
         }
     }
@@ -685,7 +511,6 @@ class BuyerAuctionController {
         try {
             $pushHelper = new PushNotificationHelper();
 
-            // Get product name
             $stmt = $this->pdo->prepare('SELECT product_name FROM product WHERE product_id = ?');
             $stmt->execute([$auction['product_id']]);
             $productName = $stmt->fetchColumn() ?: 'Unknown Product';
@@ -706,7 +531,6 @@ class BuyerAuctionController {
         try {
             $pushHelper = new PushNotificationHelper();
 
-            // Get product name
             $stmt = $this->pdo->prepare('SELECT product_name FROM product WHERE product_id = ?');
             $stmt->execute([$auction['product_id']]);
             $productName = $stmt->fetchColumn() ?: 'Unknown Product';
@@ -722,86 +546,22 @@ class BuyerAuctionController {
             error_log('Failed to send win notification: ' . $e->getMessage());
         }
     }
-
-    private function emitAuctionStarted($auctionId) {
-        try {
-            $data = json_encode([
-                'auction_id' => $auctionId
-            ]);
-    
-            $ch = curl_init('http://nodejs:3000/api/auctions/emit-started');
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/json',
-                'Content-Length: ' . strlen($data)
-            ]);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 2);
-            curl_exec($ch);
-            curl_close($ch);
-            
-            error_log("Auction started event emitted for auction $auctionId");
-        } catch (Exception $e) {
-            error_log("Failed to emit auction started: " . $e->getMessage());
-        }
-    }
-
-    private function emitAuctionEnded($auctionId, $productId, $winnerId) {
-        try {
-            $data = json_encode([
-                'auction_id' => $auctionId,
-                'product_id' => $productId,
-                'winner_id' => $winnerId
-            ]);
-    
-            $ch = curl_init('http://nodejs:3000/api/auctions/emit-ended');
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/json',
-                'Content-Length: ' . strlen($data)
-            ]);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 2);
-            curl_exec($ch);
-            curl_close($ch);
-            
-            error_log("Auction ended event emitted for auction $auctionId");
-        } catch (Exception $e) {
-            error_log("Failed to emit auction ended: " . $e->getMessage());
-        }
-    }
 }
 
-// ===============================
-// ROUTING
-// ===============================
 try {
     $method = $_SERVER['REQUEST_METHOD'];
     $controller = new BuyerAuctionController();
 
-    // Parse path: /api/buyer/auctions/{id}/bid atau /api/buyer/auctions/{id} atau /api/buyer/auctions
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    
-    // Remove /api/buyer/auctions prefix
     $cleanPath = preg_replace('#^/api/buyer/auctions#', '', $path);
     $pathParts = array_values(array_filter(explode('/', $cleanPath)));
     
-    error_log("=== BUYER AUCTION ROUTING ===");
-    error_log("Method: $method");
-    error_log("Original Path: $path");
-    error_log("Clean Path: $cleanPath");
-    error_log("Path Parts: " . json_encode($pathParts));
-    
-    // Extract auction_id and action
     $auctionId = null;
     $action = null;
     
     foreach ($pathParts as $i => $part) {
         if (is_numeric($part)) {
             $auctionId = (int)$part;
-            // Check next element for action (bid)
             if (isset($pathParts[$i + 1]) && $pathParts[$i + 1] === 'bid') {
                 $action = 'bid';
             }
@@ -809,16 +569,11 @@ try {
         }
     }
     
-    error_log("Parsed Auction ID: " . ($auctionId ?? 'NULL'));
-    error_log("Parsed Action: " . ($action ?? 'NULL'));
-    
     switch ($method) {
         case 'GET':
             if ($auctionId) {
-                error_log("Calling getAuctionDetail($auctionId)");
                 $controller->getAuctionDetail($auctionId);
             } else {
-                error_log("Calling listAuctions()");
                 $controller->listAuctions();
             }
             break;
@@ -831,16 +586,10 @@ try {
             }
             
             if ($action === 'bid') {
-                error_log("Calling placeBid($auctionId)");
                 $controller->placeBid($auctionId);
-            } elseif ($action === 'finalize') {
-                error_log("Calling finalizeAuction($auctionId)");
-                http_response_code(501);
-                echo json_encode(['success' => false, 'message' => 'Finalize not implemented yet']);
             } else {
-                error_log("Invalid action: " . ($action ?? 'NULL'));
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Invalid action. Use /bid or /finalize']);
+                echo json_encode(['success' => false, 'message' => 'Invalid action. Use /bid']);
             }
             break;
             
@@ -849,7 +598,6 @@ try {
             echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     }
 } catch (Exception $e) {
-    error_log("ROUTING ERROR: " . $e->getMessage());
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Server error: ' . $e->getMessage()]);
 }

@@ -13,6 +13,12 @@ import { setSocketIO } from './controller/auctionController.js';
 import { setSocketIO as setAdminSocketIO } from './controller/adminController.js';
 import { setSocketIOForChat } from './controller/chatController.js';
 import paymentController, { setSocketIOForPayment } from './controller/paymentController.js';
+import { 
+  setIOForScheduler, 
+  startAuctionScheduler, 
+  startAuctionEndScheduler,
+  startAuctionCleanupScheduler 
+} from './scheduler/auctionScheduler.js';
 
 const app = new Hono();
 
@@ -52,16 +58,26 @@ const io = new SocketIOServer(httpServer, {
   path: '/socket.io/',
 });
 
-// Initialize WebSocket handlers (includes both auction and chat)
+// Initialize WebSocket handlers
 setupSocketHandlers(io);
 setSocketIO(io);
 setAdminSocketIO(io);
 setSocketIOForChat(io);
 setSocketIOForPayment(io);
 
+// setup scheduler
+setIOForScheduler(io);
+
 httpServer.listen(socketPort, () => {
   console.log(`Socket.IO server running on port ${socketPort}`);
   console.log(`Allowed origins: ${process.env.ALLOWED_ORIGINS || 'localhost:8080, localhost:5173'}`);
+
+  // Mulai schedulers
+  console.log('Starting auction schedulers...');
+  startAuctionScheduler();          // Start scheduled auctions (every 5 seconds)
+  startAuctionEndScheduler();       // End expired auctions (every 1 second)
+  startAuctionCleanupScheduler();   // Cleanup old auctions (every 1 hour)
+  console.log('All schedulers started successfully!');
 });
 
 export default app;
