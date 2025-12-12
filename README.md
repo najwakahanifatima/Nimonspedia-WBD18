@@ -1,6 +1,6 @@
 <div align="center"> 
     <img width="804" height="133" alt="image" src="/php/src/public/img/nimonspedia.svg" />
-    <h1>Milestone 1 - IF3110 Web Based Development</h1> 
+    <h1>Milestone 2 - IF3110 Web Based Development</h1> 
     <h3>E-Commerce Website: Nimonspedia</h3> 
     <p align="center">
       <img src="https://img.shields.io/badge/Status-Production-green?style=flat-square" alt="Status"/>
