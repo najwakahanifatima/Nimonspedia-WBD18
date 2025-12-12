@@ -164,11 +164,13 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
         <div style="display: flex; gap: 8px;">
           <img width="1869" height="821" alt="image" src="https://github.com/user-attachments/assets/cb4f40be-86ba-4131-af27-71fcb17d6217" />
           <img width="1863" height="582" alt="image" src="https://github.com/user-attachments/assets/54f9b159-7077-4122-892a-957bc8a24d8a" />
+          <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/fc5d229b-d753-4d8e-a6d1-6064aa7b177b" />
         </div>
       </td>
       <td>
         <div style="display: flex; gap: 8px;">
           <img width="429" height="921" alt="image" src="https://github.com/user-attachments/assets/4780e09f-e4e2-45a8-ae7a-1909ecb95602" />
+          <img width="1152" height="1938" alt="image" src="https://github.com/user-attachments/assets/d17dc989-0008-4849-86dd-b4bed141069f" />
         </div>
       </td>
     </tr>
@@ -294,9 +296,23 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
         </div>
       </td>
     </tr>
+    <tr>
+      <td>Review</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/b36264d9-e5be-4dd9-9032-c792beb8ef6e" />
+          <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/034a51b3-0790-45b8-be52-748fdb8cbfc4" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="1150" height="1938" alt="image" src="https://github.com/user-attachments/assets/096f9b66-fc6d-4bcd-ba32-367405adfa97" />
+            <img width="1148" height="1938" alt="image" src="https://github.com/user-attachments/assets/39b4bf33-e24d-4144-beee-59e8d4d8c0cb" />
+        </div>
+      </td>
+    </tr>
   </tbody>
 </table>
-
 
 ## SELLER
 <table>
@@ -364,6 +380,71 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       <td>
         <div style="display: flex; gap: 8px;">
           <img width="425" height="933" alt="image" src="https://github.com/user-attachments/assets/a3f9b5a3-e332-43e8-b873-7aeb8b170268" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>Order</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="1887" height="819" alt="image" src="https://github.com/user-attachments/assets/1a9c05ee-c98c-45ac-af01-3c232bf722ef" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="425" height="933" alt="image" src="https://github.com/user-attachments/assets/a3f9b5a3-e332-43e8-b873-7aeb8b170268" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>Auction/Lelang</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/6a0caee0-d404-4c39-8a1a-988b1aeddb77" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="1120" height="1938" alt="image" src="https://github.com/user-attachments/assets/441501ff-c6be-447b-8f49-70772421d553" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>Detail Auction</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/ff338513-2892-4d03-abac-ee33dcc930c8" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="1150" height="1938" alt="image" src="https://github.com/user-attachments/assets/5e703500-a75d-4c31-b1ae-a8cf63f227d3" />
+        </div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+## ADMIN
+<table>
+  <thead>
+    <tr>
+      <th>Page</th>
+      <th>Desktop</th>
+      <th>Mobile</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Home Page</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/860ed9ee-941e-4b22-9531-a88360cb4eb6" />
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+          <img width="1150" height="1938" alt="image" src="https://github.com/user-attachments/assets/d8f34d38-70c8-4d6f-aef6-74e2e3d2ab21" />
         </div>
       </td>
     </tr>
@@ -551,6 +632,39 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
           Menyesuaikan warna yang kurang kontras dan menambah aria labels untuk buttons pada elemen Quill.
       </td>
     </tr>
+    <tr>
+      <td>Auctions</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/c63840c3-ceae-4eaf-9979-8c6896011a2a" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Auction Detail</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="3600" height="1938" alt="image" src="https://github.com/user-attachments/assets/75a0a286-e288-4501-849d-90e208779384" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
+    <tr>
+      <td>Admin</td>
+      <td>
+        <div style="display: flex; gap: 8px;">
+            <img width="1665" height="713" alt="image" src="https://github.com/user-attachments/assets/f925e66f-2738-4640-90cd-2811511ea6b7" />
+        </div>
+      </td>
+      <td> 
+          Tidak ada perubahan
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -574,7 +688,8 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       </td>
       <td>
         <strong>Server-Side:</strong> Login, Register, Navbar, Footer, Profile, Error handling dan State Indicator, Advanced Search<br>
-        <strong>Client-Side:</strong> Login, Register, Navbar, Footer, Profile, Error handling dan State Indicator, Advanced Search
+        <strong>Client-Side:</strong> Login, Register, Navbar, Footer, Profile, Error handling dan State Indicator, Advanced Search<br>
+        <strong>Milestone 2:</strong> Admin, Feature-Flag<br>
       </td>
     </tr>
     <tr>
@@ -587,7 +702,8 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       </td>
       <td>
         <strong>Server-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History<br>
-        <strong>Client-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History, Google Lighthouse
+        <strong>Client-Side:</strong> Product Discovery, Detail Produk, Detail store, Shopping Cart, Checkout, Order History, Google Lighthouse<br>
+        <strong>Milestone 2:</strong> Chat, Push Notification<br>
       </td>
     </tr>
     <tr>
@@ -600,7 +716,8 @@ Nimonspedia adalah sebuah platform e-commerce yang dibangun sebagai Tugas Besar 
       </td>
       <td>
         <strong>Server-Side:</strong> Dashboard, Product Management, Add Product, Edit Product, Order Management, Data Export<br>
-        <strong>Client-Side:</strong> Dashboard, Product Management, Add Product, Edit Product, Order Management, Data Export
+        <strong>Client-Side:</strong> Dashboard, Product Management, Add Product, Edit Product, Order Management, Data Export<br>
+        <strong>Milestone 2:</strong> Auction, Payment Gateway, Review<br>
       </td>
     </tr>
   </tbody>
