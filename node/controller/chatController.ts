@@ -313,36 +313,41 @@ chatController.get('/rooms/:storeId/:buyerId/messages', async (c) => {
 });
 
 // POST /api/chat/rooms/:storeId/:buyerId/upload - Upload image for chat
+import { writeFile, mkdir } from "fs/promises";
+import path from "path";
+
 chatController.post('/rooms/:storeId/:buyerId/upload', async (c) => {
   try {
-    const storeId = parseInt(c.req.param('storeId'));
-    const buyerId = parseInt(c.req.param('buyerId'));
+    const storeId = Number(c.req.param("storeId"));
+    const buyerId = Number(c.req.param("buyerId"));
 
-    if (!storeId || !buyerId) {
-      return c.json({ success: false, message: 'Invalid storeId or buyerId' }, 400);
-    }
-
-    // Get the file from the request
     const body = await c.req.parseBody();
-    const file = body['file'];
+    const file = body["file"];
 
     if (!file || !(file instanceof File)) {
-      return c.json({ success: false, message: 'No file uploaded' }, 400);
+      console.log("Received body:", body);
+      return c.json({ success: false, message: "No valid file uploaded" }, 400);
     }
 
-    // TODO: Implement actual file upload to storage
-    const fileUrl = `/uploads/chat/${storeId}_${buyerId}_${Date.now()}_${file.name}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
 
-    return c.json({
-      success: true,
-      url: fileUrl,
-    });
+    const uploadDir = path.join(
+      '/var/www/html',
+      'src/public/uploads/chat_images'
+    );
+
+    await mkdir(uploadDir, { recursive: true });
+
+    const filename = `${storeId}_${buyerId}_${Date.now()}_${file.name}`;
+    const savedPath = path.join(uploadDir, filename);
+
+    await writeFile(savedPath, buffer);
+    const fileUrl = `/uploads/chat_images/${filename}`;
+
+    return c.json({ success: true, url: fileUrl });
   } catch (error) {
-    console.error('Error uploading file:', error);
-    return c.json({
-      success: false,
-      message: error instanceof Error ? error.message : 'Server error',
-    }, 500);
+    console.error("Upload error:", error);
+    return c.json({ success: false, message: "Server error" }, 500);
   }
 });
 

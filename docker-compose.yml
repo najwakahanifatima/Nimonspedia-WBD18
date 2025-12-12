@@ -58,6 +58,8 @@ services:
     expose:
       - "3000"
       - "3001"
+    volumes:
+      - ./php/src/public/uploads:/var/www/html/src/public/uploads
     depends_on:
       db:
         condition: service_healthy
