@@ -1,3 +1,6 @@
+DROP TABLE IF EXISTS "review_images";
+DROP TABLE IF EXISTS "review_responses";
+DROP TABLE IF EXISTS "reviews";
 DROP TABLE IF EXISTS "auction_bids";
 DROP TABLE IF EXISTS "auctions";
 DROP TABLE IF EXISTS "chat_messages";
