@@ -203,6 +203,7 @@ try {
             exit;
         }
 
+        error_log('[send-auction] payload: ' . json_encode($body));
         $pushHelper = new PushNotificationHelper();
         switch ($type) {
             case 'outbid':
@@ -214,13 +215,16 @@ try {
             case 'ending_soon':
                 $payload = PushNotificationHelper::createAuctionEndingSoonNotification($productName, $minutesLeft, $auctionId);
                 break;
+            case 'started':
+                $payload = PushNotificationHelper::createAuctionStartedNotification($productName, $auctionId);
+                break;
             default:
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Invalid notification type']);
                 exit;
         }
-
         $result = $pushHelper->sendToUser($recipientUserId, $payload, 'auction');
+        error_log('[send-auction] sendToUser result for user ' . $recipientUserId . ': ' . ($result ? 'success' : 'failed'));
 
         echo json_encode([
             'success' => $result,

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Navbar from '../../components/auction/Navbar';
 import auctionService from '../../services/auctionService';
-import type { Auction, AuctionStatus, Pagination, WsBidUpdate } from '../../types/auction';
+import type { Auction, Pagination, WsBidUpdate } from '../../types/auction';
 import { Toast } from '../../components/admin/Toast';
 import { useSocket } from '../../contexts/SocketContext';
 
