@@ -47,19 +47,28 @@ export function startAuctionEndScheduler() {
   setInterval(async () => {
     try {
       const endResult = await pool.query(`
-        SELECT a.auction_id, a.product_id, MAX(ab.bidder_id) as winner_id
+        SELECT 
+          a.auction_id, 
+          a.product_id, 
+          a.quantity,
+          a.current_price,
+          (SELECT bidder_id FROM auction_bids WHERE auction_id = a.auction_id ORDER BY bid_amount DESC LIMIT 1) as winner_id,
+          (SELECT store_id FROM product WHERE product_id = a.product_id) as store_id
         FROM auctions a
-        LEFT JOIN auction_bids ab ON a.auction_id = ab.auction_id
         WHERE a.status = 'active'
           AND a.end_time <= NOW()
-        GROUP BY a.auction_id, a.product_id
       `);
 
       if (endResult.rows.length > 0) {
         for (const row of endResult.rows) {
           const auctionId = row.auction_id;
           const winnerId = row.winner_id;
+          const productId = row.product_id;
+          const storeId = row.store_id;
+          const quantity = row.quantity;
+          const currentPrice = row.current_price;
 
+          // Update auction status
           await pool.query(`
             UPDATE auctions 
             SET status = 'ended',
@@ -68,6 +77,40 @@ export function startAuctionEndScheduler() {
           `, [winnerId, auctionId]);
 
           console.log(`[Scheduler] Auction ${auctionId} ended automatically. Winner: ${winnerId || 'None'}`);
+
+          // Create order if there's a winner
+          if (winnerId) {
+            try {
+              const phpBase = process.env.PHP_API_URL || process.env.PHP_BACKEND_URL || 'http://php:80';
+              const endpoint = `${phpBase.replace(/\/$/, '')}/api/buyer/auctions/create-order`;
+              
+              console.log(`[Scheduler] Calling create-order endpoint: ${endpoint}`);
+              
+              const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  auction_id: auctionId,
+                  winner_id: winnerId,
+                  product_id: productId,
+                  store_id: storeId,
+                  quantity: quantity,
+                  final_price: currentPrice
+                })
+              });
+              
+              const result = await response.json();
+              if (result.success) {
+                console.log(`[Scheduler]  Order created for auction ${auctionId}, winner ${winnerId}, order_id: ${result.order_id}`);
+              } else {
+                console.error(`[Scheduler]  Failed to create order for auction ${auctionId}:`, result.message);
+              }
+            } catch (error) {
+              console.error(`[Scheduler] Error creating order for auction ${auctionId}:`, error);
+            }
+          } else {
+            console.log(`[Scheduler] No winner for auction ${auctionId}`);
+          }
 
           if (io) {
             io.to(`auction-${auctionId}`).emit('auction-ended', {

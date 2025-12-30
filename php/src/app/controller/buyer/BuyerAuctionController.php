@@ -15,45 +15,97 @@ class BuyerAuctionController {
         $this->pdo = $db->connect();
     }
 
-    private function createOrderForWinner(array $auction, array $winner): void {
-        $buyerStmt = $this->pdo->prepare('SELECT address FROM "user" WHERE user_id = :user_id');
-        $buyerStmt->execute([':user_id' => $winner['bidder_id']]);
-        $buyer = $buyerStmt->fetch(PDO::FETCH_ASSOC);
-    
-        $totalPrice = (int)$winner['bid_amount'];
-    
-        $orderStmt = $this->pdo->prepare('
-            INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at)
-            VALUES (:buyer_id, :store_id, :total_price, :address, \'approved\', NOW(), NOW())
-            RETURNING order_id
-        ');
-        $orderStmt->execute([
-            ':buyer_id' => $winner['bidder_id'],
-            ':store_id' => $auction['store_id'],
-            ':total_price' => $totalPrice,
-            ':address' => $buyer['address']
-        ]);
-        $orderId = $orderStmt->fetchColumn();
-    
-        $itemStmt = $this->pdo->prepare('
-            INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
-            VALUES (:order_id, :product_id, :quantity, :price, :subtotal)
-        ');
-        $itemStmt->execute([
-            ':order_id' => $orderId,
-            ':product_id' => $auction['product_id'],
-            ':quantity' => $auction['quantity'],
-            ':price' => $totalPrice / $auction['quantity'],
-            ':subtotal' => $totalPrice
-        ]);
-    
-        $stockStmt = $this->pdo->prepare('
-            UPDATE product SET stock = stock - :quantity WHERE product_id = :product_id
-        ');
-        $stockStmt->execute([
-            ':quantity' => $auction['quantity'],
-            ':product_id' => $auction['product_id']
-        ]);
+    public function createOrderFromAuction(): void {
+        try {
+            $input = json_decode(file_get_contents('php://input'), true);
+            $auctionId = (int)($input['auction_id'] ?? 0);
+            $winnerId = (int)($input['winner_id'] ?? 0);
+            $productId = (int)($input['product_id'] ?? 0);
+            $storeId = (int)($input['store_id'] ?? 0);
+            $quantity = (int)($input['quantity'] ?? 0);
+            $finalPrice = (int)($input['final_price'] ?? 0);
+
+            if (!$auctionId || !$winnerId || !$productId || !$storeId || !$quantity || !$finalPrice) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Missing required fields']);
+                return;
+            }
+
+            $this->pdo->beginTransaction();
+
+            // Get winner's address
+            $buyerStmt = $this->pdo->prepare('SELECT address FROM "user" WHERE user_id = :user_id');
+            $buyerStmt->execute([':user_id' => $winnerId]);
+            $buyer = $buyerStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$buyer) {
+                $this->pdo->rollBack();
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Winner not found']);
+                return;
+            }
+
+            // Create order
+            $orderStmt = $this->pdo->prepare('
+                INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at)
+                VALUES (:buyer_id, :store_id, :total_price, :address, \'approved\', NOW(), NOW())
+                RETURNING order_id
+            ');
+            $orderStmt->execute([
+                ':buyer_id' => $winnerId,
+                ':store_id' => $storeId,
+                ':total_price' => $finalPrice,
+                ':address' => $buyer['address']
+            ]);
+            $orderId = $orderStmt->fetchColumn();
+
+            // Create order items
+            $itemStmt = $this->pdo->prepare('
+                INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+                VALUES (:order_id, :product_id, :quantity, :price, :subtotal)
+            ');
+            $itemStmt->execute([
+                ':order_id' => $orderId,
+                ':product_id' => $productId,
+                ':quantity' => $quantity,
+                ':price' => (int)($finalPrice / $quantity),
+                ':subtotal' => $finalPrice
+            ]);
+
+            // Deduct stock
+            $stockStmt = $this->pdo->prepare('
+                UPDATE product SET stock = stock - :quantity WHERE product_id = :product_id
+            ');
+            $stockStmt->execute([
+                ':quantity' => $quantity,
+                ':product_id' => $productId
+            ]);
+
+            $this->pdo->commit();
+
+            // Send win notification
+            $this->sendWinNotification($winnerId, 
+                ['product_id' => $productId, 'auction_id' => $auctionId], 
+                $finalPrice
+            );
+
+            http_response_code(201);
+            echo json_encode([
+                'success' => true,
+                'message' => 'Order created successfully',
+                'order_id' => $orderId
+            ]);
+
+        } catch (Exception $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ]);
+        }
     }
 
     public function listAuctions(): void {
@@ -558,8 +610,13 @@ try {
     
     $auctionId = null;
     $action = null;
+    $isCreateOrder = false;
     
     foreach ($pathParts as $i => $part) {
+        if ($part === 'create-order') {
+            $isCreateOrder = true;
+            break;
+        }
         if (is_numeric($part)) {
             $auctionId = (int)$part;
             if (isset($pathParts[$i + 1]) && $pathParts[$i + 1] === 'bid') {
@@ -579,6 +636,11 @@ try {
             break;
             
         case 'POST':
+            if ($isCreateOrder) {
+                $controller->createOrderFromAuction();
+                break;
+            }
+
             if (!$auctionId) {
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Auction ID required for POST']);
